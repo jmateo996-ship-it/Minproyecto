@@ -24,6 +24,8 @@
     taken: 'Este enlace ya se está usando en otro móvil', takenSub: 'Cada enlace sirve para un solo móvil. Pide uno nuevo.',
     signedOut: 'Inicia sesión en Claude para activar el enlace', signedOutSub: 'El enlace se une a tu móvil la primera vez que lo abres con la sesión iniciada.',
     error: 'No se ha podido comprobar el enlace', errorSub: 'Revisa tu conexión y vuelve a abrirlo.',
+    expired: 'Tu prueba ha terminado', expiredSub: 'Gracias por probar Éxodo 2942. Si quieres seguir jugando, pide un enlace nuevo.',
+    trial: n => 'Prueba gratuita: ' + (n === 1 ? 'te queda 1 día' : 'te quedan ' + n + ' días'),
     wrong: p => 'Este enlace es para ' + p, wrongSub: p => 'Ábrelo en un ' + p + ' o pide un enlace para tu móvil.',
   } : {
     checking: 'Checking your link…', noCode: 'The link code is missing',
@@ -32,6 +34,8 @@
     taken: 'This link is already in use on another phone', takenSub: 'Each link works on one phone only. Ask for a new one.',
     signedOut: 'Sign in to Claude to activate the link', signedOutSub: 'The link joins your phone the first time you open it while signed in.',
     error: 'The link could not be checked', errorSub: 'Check your connection and open it again.',
+    expired: 'Your trial has ended', expiredSub: 'Thanks for testing Éxodo 2942. Ask for a new link if you want to keep playing.',
+    trial: n => 'Free trial: ' + n + (n === 1 ? ' day' : ' days') + ' left',
     wrong: p => 'This link is for ' + p, wrongSub: p => 'Open it on an ' + p + ' or ask for a link for your phone.',
   };
   // Plataforma del móvil (los iPad modernos se presentan como Mac con pantalla táctil)
@@ -63,9 +67,26 @@
         clearTimeout(timer);
         const known = (window.EXODO_CODES || {})[await sha(code)];
         if (known === undefined) return say(L.invalid, L.invalidSub);
-        const [kp, km] = known.split(':');
+        const [kp, km, kt, kc] = known.split(':');
         if (kp && PNAME[kp] && kp !== platform) return say(L.wrong(PNAME[kp]), L.wrongSub(PNAME[kp]));
         ls.set('exodo.code', code);
+        if (kt) {
+          // Prueba de kt días desde la primera vez que se abre en este móvil. Además el enlace caduca
+          // del todo en la fecha kc, aunque se borren los datos del navegador o se abra en otro móvil.
+          const key = 'exodo.trial.' + code, now = Date.now();
+          let first = +ls.get(key) || 0;
+          if (!first) { first = now; ls.set(key, String(now)); }
+          const cap = kc ? Date.parse(kc.slice(0, 4) + '-' + kc.slice(4, 6) + '-' + kc.slice(6, 8) + 'T23:59:59') : Infinity;
+          const end = Math.min(first + kt * 864e5, cap);
+          if (now >= end) return say(L.expired, L.expiredSub);
+          setInterval(() => {
+            if (Date.now() < end) return;
+            if (window.__G) window.__G.paused = true;
+            gate.hidden = false; say(L.expired, L.expiredSub);
+          }, 30000);
+          say(L.trial(Math.max(1, Math.ceil((end - now) / 864e5))), '', true);
+          return setTimeout(() => open(km), 2200);
+        }
         return open(km);
       }
       const ref = db.doc('codes/' + await sha(code));

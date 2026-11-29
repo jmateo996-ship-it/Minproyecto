@@ -37,7 +37,8 @@ gate = """<div id="accessGate" data-state="ok">
 codes = {}
 for f in sorted(glob.glob(os.path.join(root, 'web', 'tandas', '*_db.json'))):
     for d in json.load(open(f)):
-        codes[d['path'].split('/')[1]] = d['data'].get('platform', '') + (':' + d['data']['mode'] if d['data'].get('mode') else '')
+        x = d['data']
+        codes[d['path'].split('/')[1]] = ':'.join([x.get('platform', ''), x.get('mode', ''), str(x.get('trial', '')), x.get('cap', '')]).rstrip(':')
 codes_js = '<script>window.EXODO_CODES=' + json.dumps(codes, separators=(',', ':')) + ';</script>\n'
 gate = codes_js + gate
 page = ('<title>Éxodo 2942</title>\n'
