@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Éxodo 2942</string>
+    <string name="title_activity_main">Éxodo 2942</string>
+    <string name="package_name">com.minproyecto.exodo2942</string>
+    <string name="custom_url_scheme">com.minproyecto.exodo2942</string>
+</resources>
