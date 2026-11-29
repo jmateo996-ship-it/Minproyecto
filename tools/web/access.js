@@ -1,0 +1,86 @@
+/* =========================================================================
+   Puerta de acceso de la versión web de prueba (enlaces por tandas).
+   Cada enlace termina en #CÓDIGO. La primera vez que un móvil lo abre, el
+   código queda unido a ese móvil (guardado en la base de datos de la página
+   como huella SHA‑256, nunca el código en claro). Si otro móvil abre el
+   mismo enlace, se le muestra que ya está en uso. El propietario entra sin
+   código. No es un sistema de seguridad: sirve para repartir pruebas.
+   ========================================================================= */
+(() => {
+  const gate = document.getElementById('accessGate');
+  const msg = document.getElementById('accessMsg');
+  const sub = document.getElementById('accessSub');
+  const say = (title, text, ok) => { msg.textContent = title; sub.textContent = text || ''; gate.dataset.state = ok ? 'ok' : 'stop'; };
+  const open = () => { gate.hidden = true; };
+  const ls = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } },
+  };
+  const es = (navigator.language || 'es').toLowerCase().startsWith('es') || !(navigator.language || '').toLowerCase().startsWith('en');
+  const L = es ? {
+    checking: 'Comprobando tu enlace…', noCode: 'Falta el código del enlace',
+    noCodeSub: 'Abre el enlace completo que te enviaron (termina en #CÓDIGO).',
+    invalid: 'Este enlace no es válido', invalidSub: 'Revisa que esté completo o pide uno nuevo.',
+    taken: 'Este enlace ya se está usando en otro móvil', takenSub: 'Cada enlace sirve para un solo móvil. Pide uno nuevo.',
+    signedOut: 'Inicia sesión en Claude para activar el enlace', signedOutSub: 'El enlace se une a tu móvil la primera vez que lo abres con la sesión iniciada.',
+    error: 'No se ha podido comprobar el enlace', errorSub: 'Revisa tu conexión y vuelve a abrirlo.',
+  } : {
+    checking: 'Checking your link…', noCode: 'The link code is missing',
+    noCodeSub: 'Open the full link you were sent (it ends in #CODE).',
+    invalid: 'This link is not valid', invalidSub: 'Check that it is complete or ask for a new one.',
+    taken: 'This link is already in use on another phone', takenSub: 'Each link works on one phone only. Ask for a new one.',
+    signedOut: 'Sign in to Claude to activate the link', signedOutSub: 'The link joins your phone the first time you open it while signed in.',
+    error: 'The link could not be checked', errorSub: 'Check your connection and open it again.',
+  };
+  say(L.checking, '', true);
+
+  const sha = async s => {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+  };
+  let device = ls.get('exodo.device');
+  if (!device) { device = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); ls.set('exodo.device', device); }
+
+  (async () => {
+    const timer = setTimeout(() => say(L.error, L.errorSub), 15000);
+    try {
+      const user = await window.claude?.use?.('user');
+      if (user && (await user.isOwner())) { clearTimeout(timer); return open(); }
+      const fromHash = decodeURIComponent((location.hash || '').slice(1)).trim().toUpperCase();
+      const code = fromHash || ls.get('exodo.code') || '';
+      if (!/^[A-Z0-9]{6,16}$/.test(code)) { clearTimeout(timer); return say(L.noCode, L.noCodeSub); }
+      const db = await window.claude?.use?.('db');
+      if (!db) { clearTimeout(timer); return say(L.signedOut, L.signedOutSub); }
+      const ref = db.doc('codes/' + await sha(code));
+      let snap = await ref.get();
+      if (!snap.exists) { clearTimeout(timer); return say(L.invalid, L.invalidSub); }
+      let d = snap.data() || {};
+      // Quien solo puede leer (visitas de fuera de la cuenta) no puede reclamar en el servidor:
+      // se comprueba que el código exista y esté libre, y queda unido solo en este móvil.
+      const canWrite = user ? await user.can('data.write') : null;
+      if (!d.device && canWrite === false) {
+        clearTimeout(timer); ls.set('exodo.code', code); return open();
+      }
+      if (!d.device) {
+        // Reclamar el código: lease corto para que dos móviles no lo reclamen a la vez
+        const lease = await ref.acquire({ holder: device, ttlMs: 5000 });
+        if (lease.acquired) {
+          snap = await ref.get(); d = snap.data() || {};
+          if (!d.device) {
+            try { await ref.update({ device, claimedAt: new Date().toISOString(), ua: (navigator.userAgent || '').slice(0, 160) }); d.device = device; }
+            catch (e) { if (e && e.code === 'invalid_argument') { clearTimeout(timer); ls.set('exodo.code', code); return open(); } throw e; }
+          }
+        } else {
+          await new Promise(r => setTimeout(r, 1500));
+          snap = await ref.get(); d = snap.data() || {};
+        }
+      }
+      clearTimeout(timer);
+      if (d.device === device) { ls.set('exodo.code', code); return open(); }
+      say(L.taken, L.takenSub);
+    } catch (e) {
+      clearTimeout(timer);
+      say(L.error, L.errorSub);
+    }
+  })();
+})();
