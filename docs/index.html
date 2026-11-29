@@ -6219,6 +6219,7 @@ window.Rooms = Rooms;
   const platform = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iphone'
     : /Android/i.test(ua) ? 'android' : 'otro';
   const PNAME = { iphone: 'iPhone', android: 'Android' };
+  const SERVER = 'https://exodo-pruebas.exodo2942.workers.dev/check';
   say(L.checking, '', true);
 
   const sha = async s => {
@@ -6247,6 +6248,29 @@ window.Rooms = Rooms;
         if (kp && PNAME[kp] && kp !== platform) return say(L.wrong(PNAME[kp]), L.wrongSub(PNAME[kp]));
         ls.set('exodo.code', code);
         if (kt) {
+          // Servidor de Cloudflare: une el enlace al primer móvil y cuenta los días con su propia hora.
+          // Si no responde (sin cobertura, caído…), se usa la comprobación local de abajo.
+          const expireAt = end => setInterval(() => {
+            if (Date.now() < end) return;
+            if (window.__G) window.__G.paused = true;
+            gate.hidden = false; say(L.expired, L.expiredSub);
+          }, 30000);
+          try {
+            const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+            const res = await fetch(SERVER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+              body: JSON.stringify({ h: await sha(code), device, platform }) });
+            clearTimeout(to);
+            const r = await res.json();
+            if (r.status === 'invalid') return say(L.invalid, L.invalidSub);
+            if (r.status === 'wrong') return say(L.wrong(PNAME[r.platform] || r.platform), L.wrongSub(PNAME[r.platform] || r.platform));
+            if (r.status === 'taken') return say(L.taken, L.takenSub);
+            if (r.status === 'expired') return say(L.expired, L.expiredSub);
+            if (r.status === 'ok') {
+              if (r.end) expireAt(r.end);
+              if (r.left) { say(L.trial(r.left), '', true); return setTimeout(() => open(r.mode || km), 2200); }
+              return open(r.mode || km);
+            }
+          } catch (e) { /* sin servidor: comprobación local */ }
           // Prueba de kt días desde la primera vez que se abre en este móvil. Además el enlace caduca
           // del todo en la fecha kc, aunque se borren los datos del navegador o se abra en otro móvil.
           const key = 'exodo.trial.' + code, now = Date.now();
@@ -6255,11 +6279,7 @@ window.Rooms = Rooms;
           const cap = kc ? Date.parse(kc.slice(0, 4) + '-' + kc.slice(4, 6) + '-' + kc.slice(6, 8) + 'T23:59:59') : Infinity;
           const end = Math.min(first + kt * 864e5, cap);
           if (now >= end) return say(L.expired, L.expiredSub);
-          setInterval(() => {
-            if (Date.now() < end) return;
-            if (window.__G) window.__G.paused = true;
-            gate.hidden = false; say(L.expired, L.expiredSub);
-          }, 30000);
+          expireAt(end);
           say(L.trial(Math.max(1, Math.ceil((end - now) / 864e5))), '', true);
           return setTimeout(() => open(km), 2200);
         }
