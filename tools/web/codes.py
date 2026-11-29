@@ -9,13 +9,14 @@ import hashlib, json, os, secrets, sys
 ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'  # sin 0/O ni 1/I para que no se confundan
 tanda, n, url = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3].split('#')[0]
 plat = sys.argv[4].lower() if len(sys.argv) > 4 else ''
+mode = sys.argv[5].lower() if len(sys.argv) > 5 else ''  # 'campana': solo misión a misión
 assert plat in ('', 'iphone', 'android'), 'plataforma: iphone o android'
 PN = {'iphone': 'iPhone', 'android': 'Android'}.get(plat, '')
-name = f'tanda_{plat}_{tanda}' if plat else f'tanda_{tanda}'
+name = (f'tanda_{plat}_{tanda}' if plat else f'tanda_{tanda}') + ('_campana' if mode else '')
 root = os.path.join(os.path.dirname(__file__), '..', '..')
 out = os.path.join(root, 'web', 'tandas'); os.makedirs(out, exist_ok=True)
 codes = [''.join(secrets.choice(ALPHABET) for _ in range(10)) for _ in range(n)]
-docs = [{'path': 'codes/' + hashlib.sha256(c.encode()).hexdigest(), 'data': {'tanda': tanda, 'n': i + 1, 'device': '', **({'platform': plat} if plat else {})}} for i, c in enumerate(codes)]
+docs = [{'path': 'codes/' + hashlib.sha256(c.encode()).hexdigest(), 'data': {'tanda': tanda, 'n': i + 1, 'device': '', **({'platform': plat} if plat else {}), **({'mode': mode} if mode else {})}} for i, c in enumerate(codes)]
 json.dump(docs, open(os.path.join(out, f'{name}_db.json'), 'w'), indent=1)
 quien = PN or 'iPhone o Android'
 lines = [f'# Éxodo 2942 · enlaces {PN + " " if PN else ""}tanda {tanda}', '',
@@ -27,7 +28,7 @@ lines = [f'# Éxodo 2942 · enlaces {PN + " " if PN else ""}tanda {tanda}', '',
          '## Mensaje para enviar', '',
          f'> ¡Hola! Te paso tu enlace para probar **Éxodo 2942**, un matamarcianos futurista. Ábrelo en tu {quien}'
          + (' con la sesión de Claude iniciada' if 'claude.ai' in url else
-            ' (en Safari; si quieres, Compartir → «Añadir a pantalla de inicio» y se abre como una app)')
+            ' (se abre en Safari, tarda unos segundos en cargar la primera vez)')
          + (': se queda unido a ese móvil' if 'claude.ai' in url else ': es solo para ti') + ', así que no lo compartas. Juega con el dedo'
          ' (la nave sigue tu dedo y dispara sola). ¡Cuéntame qué te parece!', '',
          '## Enlaces', '',

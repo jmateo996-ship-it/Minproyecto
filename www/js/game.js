@@ -1038,6 +1038,7 @@
     const id = ++runId;
     G.gameMode = 'story';
     G.chapterIdx = idx; G.chapter = CHAPTERS[idx]; G.difficulty = 1 + idx * 0.15;
+    save.campaignNext = idx; persist(); // modo campaña: «Continuar» vuelve a esta misión
     resetField();
     if (!opts.keep || !G.player) G.player = newPlayer();
     else {
@@ -1186,7 +1187,7 @@
   const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   async function ending() {
-    G.mode = 'menu'; $('controls').classList.remove('show');
+    G.mode = 'menu'; save.campaignNext = 0; persist(); $('controls').classList.remove('show');
     unlockAch(flag('vexSaved') ? 'end_vex' : 'end_alone');
     if (save.settings.difficulty === 2) unlockAch('hard_clear');
     G.chapter = null; G.bg = Backgrounds.create('title', G.W, G.H, G.R);
@@ -1246,7 +1247,15 @@
     parts.push('¢ ' + save.credits);
     $('hiscore').textContent = parts.join('   ');
     $('demoBadge').style.display = isFull() ? 'none' : '';
+    // Modo campaña (enlaces de prueba): solo se avanza misión a misión desde el principio
+    ['btnChapters', 'btnDuels', 'btnModes'].forEach(id => { $(id).style.display = G.campaign ? 'none' : ''; });
+    const n = save.campaignNext || 0, cont = G.campaign && n > 0 && n < CHAPTERS.length;
+    $('btnContinue').style.display = cont ? '' : 'none';
+    if (cont) $('btnContinue').textContent = T('CONTINUAR') + ' · ' + T('MISIÓN') + ' ' + (n + 1);
+    $('btnPlay').classList.toggle('primary', !cont);
   }
+  // La puerta de acceso activa el modo campaña según el enlace
+  window.__setCampaign = on => { G.campaign = !!on; if (G.mode === 'menu') refreshTitle(); };
   function toTitle() {
     runId++; clearComms();
     G.mode = 'menu'; G.gameMode = 'story'; G.chapter = null; G.player = null; G.paused = false; resetField();
@@ -1512,6 +1521,7 @@
 
   /* ------------------------------- Botones ------------------------------- */
   $('btnPlay').addEventListener('click', newGame);
+  $('btnContinue').addEventListener('click', () => { A.init(); A.sfx.select(); G.score = 0; G.player = null; startChapter(save.campaignNext || 0); });
   document.querySelectorAll('#langSwitch button').forEach(b => b.addEventListener('click', () => {
     save.settings.lang = b.dataset.lang; save.settings.langChosen = true; persist(); A.init(); A.sfx.select(); applySettings();
   }));

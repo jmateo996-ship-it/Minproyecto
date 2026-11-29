@@ -11,7 +11,7 @@
   const msg = document.getElementById('accessMsg');
   const sub = document.getElementById('accessSub');
   const say = (title, text, ok) => { msg.textContent = title; sub.textContent = text || ''; gate.dataset.state = ok ? 'ok' : 'stop'; };
-  const open = () => { gate.hidden = true; };
+  const open = mode => { gate.hidden = true; if (mode === 'campana' && window.__setCampaign) window.__setCampaign(true); };
   const ls = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } },
@@ -63,9 +63,10 @@
         clearTimeout(timer);
         const known = (window.EXODO_CODES || {})[await sha(code)];
         if (known === undefined) return say(L.invalid, L.invalidSub);
-        if (known && PNAME[known] && known !== platform) return say(L.wrong(PNAME[known]), L.wrongSub(PNAME[known]));
+        const [kp, km] = known.split(':');
+        if (kp && PNAME[kp] && kp !== platform) return say(L.wrong(PNAME[kp]), L.wrongSub(PNAME[kp]));
         ls.set('exodo.code', code);
-        return open();
+        return open(km);
       }
       const ref = db.doc('codes/' + await sha(code));
       let snap = await ref.get();
@@ -79,7 +80,7 @@
       // se comprueba que el código exista y esté libre, y queda unido solo en este móvil.
       const canWrite = user ? await user.can('data.write') : null;
       if (!d.device && canWrite === false) {
-        clearTimeout(timer); ls.set('exodo.code', code); return open();
+        clearTimeout(timer); ls.set('exodo.code', code); return open(d.mode);
       }
       if (!d.device) {
         // Reclamar el código: lease corto para que dos móviles no lo reclamen a la vez
@@ -88,7 +89,7 @@
           snap = await ref.get(); d = snap.data() || {};
           if (!d.device) {
             try { await ref.update({ device, claimedAt: new Date().toISOString(), ua: (navigator.userAgent || '').slice(0, 160) }); d.device = device; }
-            catch (e) { if (e && e.code === 'invalid_argument') { clearTimeout(timer); ls.set('exodo.code', code); return open(); } throw e; }
+            catch (e) { if (e && e.code === 'invalid_argument') { clearTimeout(timer); ls.set('exodo.code', code); return open(d.mode); } throw e; }
           }
         } else {
           await new Promise(r => setTimeout(r, 1500));
@@ -96,7 +97,7 @@
         }
       }
       clearTimeout(timer);
-      if (d.device === device) { ls.set('exodo.code', code); return open(); }
+      if (d.device === device) { ls.set('exodo.code', code); return open(d.mode); }
       say(L.taken, L.takenSub);
     } catch (e) {
       clearTimeout(timer);
