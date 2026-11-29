@@ -3,6 +3,8 @@
    cuenta sus días de prueba con la hora del servidor.
    KV "c:<huella>" -> { platform, mode, trial, cap, device?, first? }
    POST /check { h, device, platform } -> { status: ok|invalid|wrong|taken|expired, mode, left, platform } */
+import PAGE from './index.html';
+import ICON from './apple-touch-icon.png';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', ...CORS } });
 
@@ -10,6 +12,11 @@ export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url);
+    // El juego se sirve desde aquí mismo: https://exodo-pruebas.exodo2942.workers.dev/#CÓDIGO
+    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html'))
+      return new Response(PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } });
+    if (req.method === 'GET' && url.pathname === '/apple-touch-icon.png')
+      return new Response(ICON, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } });
     if (url.pathname !== '/check' || req.method !== 'POST') return json({ status: 'not_found' }, 404);
     let b; try { b = await req.json(); } catch { return json({ status: 'bad_request' }, 400); }
     const h = String(b.h || ''), device = String(b.device || '').slice(0, 64), platform = String(b.platform || '');

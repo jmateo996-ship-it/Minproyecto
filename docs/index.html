@@ -4404,7 +4404,7 @@ window.Rooms = Rooms;
   const canvas = $('game');
   const ctx = canvas.getContext('2d', { alpha: false });
   const G = {
-    W: 820, H: 1400, R: 1, cssScale: 1, dt: 0, time: 0, difficulty: 1,
+    W: 900, H: 1600, R: 1, cssScale: 1, dt: 0, time: 0, difficulty: 1,
     mode: 'menu', paused: false,
     player: null, enemies: [], eBullets: [], pBullets: [], items: [], particles: [], texts: [],
     boss: null, bg: null, chapter: null, chapterIdx: 0, levelT: 0, phaseState: 'level',
@@ -4417,8 +4417,8 @@ window.Rooms = Rooms;
     // Campo de juego: más ancho que antes para que naves y balas se vean más pequeñas y haya más
     // espacio. En horizontal el campo se ensancha y los botones quedan a los lados.
     G.landscape = vw > vh * 1.1;
-    if (G.landscape) { G.H = 920; G.W = Math.round(clamp(G.H * vw / vh, 820, 1100)); }
-    else { G.W = 820; G.H = Math.round(clamp(G.W * vh / vw, 1100, 1900)); }
+    if (G.landscape) { G.H = 1000; G.W = Math.round(clamp(G.H * vw / vh, 900, 1200)); }
+    else { G.W = 900; G.H = Math.round(clamp(G.W * vh / vw, 1200, 2100)); }
     document.body.classList.toggle('landscape', G.landscape);
     const scale = Math.min(vw / G.W, vh / G.H);
     const dpr = window.devicePixelRatio || 1;
