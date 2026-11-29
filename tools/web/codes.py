@@ -19,12 +19,16 @@ docs = [{'path': 'codes/' + hashlib.sha256(c.encode()).hexdigest(), 'data': {'ta
 json.dump(docs, open(os.path.join(out, f'{name}_db.json'), 'w'), indent=1)
 quien = PN or 'iPhone o Android'
 lines = [f'# Éxodo 2942 · enlaces {PN + " " if PN else ""}tanda {tanda}', '',
-         f'Cada enlace sirve para **un solo {quien}**: se queda unido al primer móvil que lo abre.'
+         (f'Cada enlace sirve para **un solo {quien}**: se queda unido al primer móvil que lo abre.' if 'claude.ai' in url
+          else f'Cada enlace es para **un {quien}**: da uno distinto a cada persona. Un código inventado o mal copiado no abre el juego.')
          + (f' En un móvil que no sea {PN} muestra «Este enlace es para {PN}».' if PN else ''),
-         'Quien lo abra necesita tener la sesión de Claude iniciada en ese móvil.', '',
+         ('Quien lo abra necesita tener la sesión de Claude iniciada en ese móvil.' if 'claude.ai' in url
+          else 'Se abre en el navegador del móvil (Safari en iPhone). No hace falta Claude ni instalar nada.'), '',
          '## Mensaje para enviar', '',
          f'> ¡Hola! Te paso tu enlace para probar **Éxodo 2942**, un matamarcianos futurista. Ábrelo en tu {quien}'
-         ' con la sesión de Claude iniciada: se queda unido a ese móvil, así que no lo compartas. Juega con el dedo'
+         + (' con la sesión de Claude iniciada' if 'claude.ai' in url else
+            ' (en Safari; si quieres, Compartir → «Añadir a pantalla de inicio» y se abre como una app)')
+         + (': se queda unido a ese móvil' if 'claude.ai' in url else ': es solo para ti') + ', así que no lo compartas. Juega con el dedo'
          ' (la nave sigue tu dedo y dispara sola). ¡Cuéntame qué te parece!', '',
          '## Enlaces', '',
          '| # | Enlace |', '|---|---|']

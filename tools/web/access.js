@@ -51,13 +51,22 @@
   (async () => {
     const timer = setTimeout(() => say(L.error, L.errorSub), 15000);
     try {
-      const user = await window.claude?.use?.('user');
+      const user = window.claude?.use ? await window.claude.use('user') : null;
       if (user && (await user.isOwner())) { clearTimeout(timer); return open(); }
       const fromHash = decodeURIComponent((location.hash || '').slice(1)).trim().toUpperCase();
       const code = fromHash || ls.get('exodo.code') || '';
       if (!/^[A-Z0-9]{6,16}$/.test(code)) { clearTimeout(timer); return say(L.noCode, L.noCodeSub); }
-      const db = await window.claude?.use?.('db');
-      if (!db) { clearTimeout(timer); return say(L.signedOut, L.signedOutSub); }
+      const db = window.claude?.use ? await window.claude.use('db') : null;
+      if (!db) {
+        // Sin sesión de Claude (por ejemplo, Safari del iPhone con el enlace público): se comprueba el
+        // código con la lista de huellas que va dentro de la página y queda unido a este móvil.
+        clearTimeout(timer);
+        const known = (window.EXODO_CODES || {})[await sha(code)];
+        if (known === undefined) return say(L.invalid, L.invalidSub);
+        if (known && PNAME[known] && known !== platform) return say(L.wrong(PNAME[known]), L.wrongSub(PNAME[known]));
+        ls.set('exodo.code', code);
+        return open();
+      }
       const ref = db.doc('codes/' + await sha(code));
       let snap = await ref.get();
       if (!snap.exists) { clearTimeout(timer); return say(L.invalid, L.invalidSub); }

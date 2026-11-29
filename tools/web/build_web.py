@@ -1,8 +1,11 @@
-"""Genera la página web de prueba (web/exodo-web.html) para publicarla en claude.ai.
+"""Genera las páginas web de prueba:
+  web/exodo-web.html  para publicarla en claude.ai (artifact)
+  docs/index.html     web independiente para GitHub Pages (no hace falta Claude)
+Ambas llevan dentro las huellas SHA-256 de los códigos de web/tandas/*_db.json (nunca los códigos).
 Parte de Exodo2942.html (juego completo), quita la envoltura <html>/<head>/<body>
 (la pone el publicador), añade la puerta de acceso por códigos y fija el tema oscuro.
 Uso: python3 tools/build_single.py && python3 tools/web/build_web.py"""
-import os, re
+import glob, json, os, re
 
 root = os.path.join(os.path.dirname(__file__), '..', '..')
 src = open(os.path.join(root, 'Exodo2942.html'), encoding='utf-8').read()
@@ -31,9 +34,26 @@ gate = """<div id="accessGate" data-state="ok">
 #accessGate[data-state="stop"] .ag-msg{color:#ff8aa6}
 </style>
 """
+codes = {}
+for f in sorted(glob.glob(os.path.join(root, 'web', 'tandas', '*_db.json'))):
+    for d in json.load(open(f)):
+        codes[d['path'].split('/')[1]] = d['data'].get('platform', '')
+codes_js = '<script>window.EXODO_CODES=' + json.dumps(codes, separators=(',', ':')) + ';</script>\n'
+gate = codes_js + gate
 page = ('<title>Éxodo 2942</title>\n'
         '<style>:root{color-scheme:dark}html,body{background:#000}</style>\n'
         + styles + '\n' + gate + body + '\n<script>\n' + access + '\n</script>\n')
 out = os.path.join(root, 'web'); os.makedirs(out, exist_ok=True)
 open(os.path.join(out, 'exodo-web.html'), 'w', encoding='utf-8').write(page)
 print('web/exodo-web.html generado (%d KB)' % (len(page) // 1024))
+
+# Web independiente (GitHub Pages): documento completo con la puerta y un icono para la pantalla de inicio
+full = src.replace('</head>', '<link rel="apple-touch-icon" href="apple-touch-icon.png">\n'
+                   '<meta name="apple-mobile-web-app-title" content="Éxodo 2942">\n</head>', 1)
+full = full.replace('<body>', '<body>\n' + gate, 1).replace('</body>', '<script>\n' + access + '\n</script>\n</body>', 1)
+docs = os.path.join(root, 'docs'); os.makedirs(docs, exist_ok=True)
+open(os.path.join(docs, 'index.html'), 'w', encoding='utf-8').write(full)
+open(os.path.join(docs, '.nojekyll'), 'w').write('')
+from PIL import Image
+Image.open(os.path.join(root, 'resources', 'icon.png')).convert('RGB').resize((180, 180), Image.LANCZOS).save(os.path.join(docs, 'apple-touch-icon.png'))
+print('docs/index.html generado (%d KB, %d códigos)' % (len(full) // 1024, len(codes)))
