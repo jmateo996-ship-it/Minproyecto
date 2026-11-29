@@ -47,7 +47,7 @@
   const canvas = $('game');
   const ctx = canvas.getContext('2d', { alpha: false });
   const G = {
-    W: 720, H: 1280, R: 1, cssScale: 1, dt: 0, time: 0, difficulty: 1,
+    W: 820, H: 1400, R: 1, cssScale: 1, dt: 0, time: 0, difficulty: 1,
     mode: 'menu', paused: false,
     player: null, enemies: [], eBullets: [], pBullets: [], items: [], particles: [], texts: [],
     boss: null, bg: null, chapter: null, chapterIdx: 0, levelT: 0, phaseState: 'level',
@@ -57,7 +57,12 @@
 
   function resize() {
     const vw = window.innerWidth, vh = window.innerHeight;
-    G.H = Math.round(clamp(G.W * vh / vw, 1000, 1700));
+    // Campo de juego: más ancho que antes para que naves y balas se vean más pequeñas y haya más
+    // espacio. En horizontal el campo se ensancha y los botones quedan a los lados.
+    G.landscape = vw > vh * 1.1;
+    if (G.landscape) { G.H = 920; G.W = Math.round(clamp(G.H * vw / vh, 820, 1100)); }
+    else { G.W = 820; G.H = Math.round(clamp(G.W * vh / vw, 1100, 1900)); }
+    document.body.classList.toggle('landscape', G.landscape);
     const scale = Math.min(vw / G.W, vh / G.H);
     const dpr = window.devicePixelRatio || 1;
     // Límite 4K: 2160 px de ancho físico en vertical
@@ -747,15 +752,17 @@
   }
 
   /* ------------------------------ Entrada ------------------------------ */
-  canvas.addEventListener('pointerdown', e => { A.init(); input.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => {
+  // Se puede pilotar arrastrando en cualquier parte (también en los márgenes laterales en horizontal)
+  const freeArea = t => t === canvas || t === document.body || t === document.documentElement || t.id === 'controls';
+  window.addEventListener('pointerdown', e => { if (!freeArea(e.target)) return; A.init(); input.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  window.addEventListener('pointermove', e => {
     if (!input.pointer || input.pointer.id !== e.pointerId) return;
     const k = save.settings.sens / G.cssScale; // sensibilidad: el dedo nunca tapa la nave
     input.dx += (e.clientX - input.pointer.x) * k; input.dy += (e.clientY - input.pointer.y) * k;
     input.pointer.x = e.clientX; input.pointer.y = e.clientY;
   });
   const endPointer = e => { if (input.pointer && input.pointer.id === e.pointerId) input.pointer = null; };
-  canvas.addEventListener('pointerup', endPointer); canvas.addEventListener('pointercancel', endPointer);
+  window.addEventListener('pointerup', endPointer); window.addEventListener('pointercancel', endPointer);
   window.addEventListener('keydown', e => {
     input.keys[e.code] = true;
     if (e.code === 'KeyZ' || e.code === 'ShiftLeft') usePhase();

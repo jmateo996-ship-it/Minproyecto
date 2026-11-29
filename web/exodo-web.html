@@ -4,7 +4,7 @@
 :root {
   --cyan: #4fd8ff; --amber: #ffb347; --red: #ff2a5a; --violet: #c46bff;
   --ink: #e8f4ff; --dim: rgba(5, 3, 15, 0.82);
-  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px);
   --font: "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -67,18 +67,18 @@ h2.red { color: #ffd0da; text-shadow: 0 0 20px var(--red); }
 .portrait::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 4px); }
 .portrait.mini { width: 40px; height: 40px; } .portrait.mini span { font-size: 18px; }
 
-.comm { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(118px + var(--safe-bottom)); z-index: 6; width: min(92vw, 520px); display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: rgba(4, 10, 24, .72); border-left: 3px solid var(--cyan); border-radius: 4px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.comm { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(100px + var(--safe-bottom)); z-index: 6; width: min(86vw, 480px); display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: rgba(4, 10, 24, .72); border-left: 3px solid var(--cyan); border-radius: 4px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 .comm.show { opacity: 1; }
 .comm-name { font-size: 11px; font-weight: 800; letter-spacing: .18em; }
-.comm-text { font-size: clamp(13px, 3.6vw, 16px); line-height: 1.35; }
+.comm-text { font-size: clamp(12px, 3.3vw, 15px); line-height: 1.35; }
 
 .controls { position: fixed; inset: 0; z-index: 5; pointer-events: none; display: none; }
 .controls.show { display: block; }
-.ctl { pointer-events: auto; position: absolute; bottom: calc(22px + var(--safe-bottom)); width: 78px; height: 78px; border-radius: 50%; color: #fff; font: 800 11px var(--font); letter-spacing: .12em; display: grid; place-items: center; background: rgba(10, 20, 40, .45); border: 2px solid rgba(255,255,255,.35); }
+.ctl { pointer-events: auto; position: absolute; bottom: calc(22px + var(--safe-bottom)); width: 64px; height: 64px; border-radius: 50%; color: #fff; font: 800 10px var(--font); letter-spacing: .12em; display: grid; place-items: center; background: rgba(10, 20, 40, .45); border: 2px solid rgba(255,255,255,.35); }
 .ctl:active { transform: scale(.92); }
 .ctl.bomb { left: 18px; border-color: rgba(255,179,71,.8); box-shadow: 0 0 16px rgba(255,179,71,.35); }
 .ctl.phase { right: 18px; border-color: rgba(79,216,255,.8); box-shadow: 0 0 16px rgba(79,216,255,.35); }
-.ctl-count { position: absolute; top: -6px; right: -6px; width: 26px; height: 26px; border-radius: 50%; background: var(--amber); color: #000; display: grid; place-items: center; font-size: 14px; }
+.ctl-count { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: var(--amber); color: #000; display: grid; place-items: center; font-size: 14px; }
 .ctl svg { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); transform: rotate(-90deg); }
 .ctl svg circle { fill: none; stroke: var(--cyan); stroke-width: 6; stroke-dasharray: 276.5; stroke-dashoffset: 0; transition: stroke-dashoffset .1s linear; }
 .pause { pointer-events: auto; position: absolute; right: 12px; top: calc(12px + var(--safe-top)); width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.3); color: #fff; font: 900 15px var(--font); }
@@ -240,7 +240,33 @@ body.big-text .hot span { font-size: 12px; }
 .portrait.has-art span { display: none; }
 
 .rotate { position: fixed; inset: 0; display: none; place-items: center; background: #000; z-index: 100; font-size: 18px; letter-spacing: .2em; }
-@media (orientation: landscape) and (max-height: 500px) { .rotate { display: grid; } }
+/* Horizontal: se juega con el campo en el centro y los botones a los lados */
+body.landscape .comm { bottom: calc(10px + var(--safe-bottom)); width: min(52vw, 460px); padding: 6px 10px; }
+body.landscape .comm-text { font-size: 13px; }
+body.landscape .ctl { bottom: calc(16px + var(--safe-bottom)); }
+body.landscape .ctl.bomb { left: calc(16px + var(--safe-left, 0px)); }
+body.landscape .ctl.phase { right: calc(16px + var(--safe-right, 0px)); }
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen { justify-content: flex-start; overflow-y: auto; gap: 12px; padding-top: calc(14px + var(--safe-top)); }
+  .screen .menu { width: min(560px, 90vw); } .screen .menu-grid { width: 100%; }
+  #title.show { display: grid; grid-template-columns: 1fr minmax(260px, 46%); grid-template-rows: 1fr auto auto 1fr; column-gap: 24px; row-gap: 6px; align-items: center;
+    padding: calc(10px + var(--safe-top)) calc(20px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(20px + var(--safe-left)); }
+  #title .logo { grid-column: 1; grid-row: 2; } #title .hiscore { grid-column: 1; grid-row: 3; justify-self: center; } #title .demo-badge { grid-column: 1; grid-row: 4; justify-self: center; align-self: start; }
+  #title .lang-switch { right: auto; left: calc(12px + var(--safe-left)); }
+  #title .menu { grid-column: 2; grid-row: 1 / span 4; align-self: center; width: 100%; }
+  #title .tagline { font-size: 13px; }
+  #title .logo-top { font-size: 44px; } #title .logo-num { font-size: 28px; }
+  #title .tagline, #title .sub { margin: 0; }
+  .btn { padding: 10px 10px; font-size: 14px; } .btn.small { padding: 8px 10px; font-size: 13px; }
+  .menu { gap: 8px; } .menu-grid { gap: 8px; } .menu-grid .btn { padding: 9px 4px; }
+  .overlay { padding-bottom: calc(8px + var(--safe-bottom)); }
+  .dlg-box { width: min(70vw, 560px); padding: 8px 10px; gap: 10px; }
+  .dlg-body { min-height: 0; } .dlg-name { font-size: 12px; } .dlg-role { font-size: 10px; margin-bottom: 3px; }
+  .dlg-text { font-size: 13px; line-height: 1.4; }
+  .portrait { width: 46px; height: 46px; } .portrait span { font-size: 20px; }
+  .story-text { font-size: 15px; min-height: 5em; } .story-title { margin-bottom: 10px; }
+  .card-title { font-size: 34px; }
+}
 
 </style>
 <script>window.EXODO_CODES={"4f7933a060fea87bba9b7bdeb75f27dbc9a01b8563384a7cbcfdcef72d5e6a85":"","16ef4ece3e016d5c7f6ff74d5aedc6d4de2ffa196d586ea6357e062a06711ccb":"","3de24d487ef203bd101c52278c29899669efe72cde09d23064e3b0a464b11dc9":"","badd8c8442be3448499b267b12916d9277cb01c5a575ea46b8fe27f018ebbcbc":"","f23c75d6387ce790cfe9a711474a02d047e8571c3a3b724bf549ace61100960d":"","faaf8732d33498d72562e703334e89744b7022ec33b1f2ad12c5ccfba6dd9bb9":"","7115ca141b2ea126693a10abba2662b865b3f4c5a92a6c70082c1dce91091fce":"","63dac0f1b62e15a2af3182add68e4f51b2861c6caf45a5406ffdf9bea2e7b173":"","321eb150e36da9c245b8d534de0af228070eba5ff2656fc1236fc71283f8f4c7":"","3433dd6670ca96fe0cae1fbccd4cf1636b3183029e5fd3dd2807825330ac3d01":"","c12333d64c90c712ff71e5f50f08eafa02309e462b926bbef53df4815f30939d":"android","d5dfa607618efb621a7b416afcc046a3d16dc3824017b5ea3bf94276376240df":"android","50a935cc74d8de9b20335b319bd405b104bfb8e8f52e26a3ffa664b7a0464bc9":"android","23f809e9d27f7a16bcf5c88626807c5a9b9bc45f3b87e494fc6a5fb7d3190447":"android","79f2f1f1b48b8c971c538770109d7ac3b175fb350262c094bf52252047fe6dc8":"android","79367c046188c5e8942a191250491528d2aadcfa609d4b1c6ac7e1792d45b076":"android","f583c0c2454f402e607b778b35e1df1abe85ea1a0c8350d9d25789c40ea1a7eb":"android","df18ff9607d3264891af717d6c88b09c97c5a3861b5fc6132b9b027c353369ba":"android","83f4e230954338e8c283baa2e0e4eab93fa30fd006ae429ca23ef89260f7961a":"android","583d0b7638901100079f128438b2dd622bcbdf9bb6871ccd99e10e378a9a5ee0":"android","fc4045953aeaca6c86d11c0d106de3040be06fa0428eb72af65b63f9beb7efc7":"android","b0c827d2bbe00780c7e64f61a955dfbac7323c176ddea3c2903caff3997fdec5":"android","45557e261a592e3469e26f9063f69b6eeb9c1b249a8a9c6a3237aa8bbd1d958b":"android","777f004a302b287bf8def900f83334372abdb137a78e02093bf6c3dd58030a32":"android","53955f76a23254f4fb3bc7b1ca315ca1ce7918550f5cc509266a7d5275e9f124":"android","a3311228459da5b2f8f78c538a627a833b1f5ddfbc60270eaa04054adc2a7175":"android","98d8a8f9b79ac0e568005fc9d54f820a6c00fd9cdd758a1447b3f149deb6ae57":"android","a944526b4c0a538b1d89d0541e2b8e7d4c2df3a46e6b4f29c52215419f5ac449":"android","201509eb9d43922d21cc0b784aea72a207ad09b4c223931211e421e7e9a793bc":"android","77ecd7c37ba8701ebfeac988c4246911c403364dbbe0fcfa47183583c98b21bf":"android","e1fa033ea635ec0779238df79e3fa55b8a8122628d82e58a7def7ff2277ee7d5":"iphone","b236c6e8ab2b11f13d83cf8ab50bb07f9178a2af4ea1a5decf1fa737680ff296":"iphone","9ee54c045b509e53efc39e24cbbfc2bab824ba9d3f0bd65e7d37427674ceb10d":"iphone","e94687c9fd6abd10b5a692451860235a4936e8428a96ad30aed46530ce2b409b":"iphone","e4af4f42f67cdb1364223cc0c76b4acf801ce20fe600208e44aaa5b18acba881":"iphone","0c3648f1998643c86442d3498b9d0690d1b1cf691454569f5ec73ef03083facb":"iphone","9172ac22c920abc93abb54d1e849265c2bd25fbe09e6467b6ffeaa6e8eb2182c":"iphone","6dd503848744d9d517bc1ddc2f0825d1bc4c00ec7f74860da46b6b862ccab083":"iphone","fb56a5dad58ed51294dcad4241eba6eda8376874b5e552ac6abbd374fef7d63e":"iphone","07574b9ba3b0c121395936a767f2fa58d25f289dd8cf11875ab95eae37727a15":"iphone","f6bcd2be86223697833efff5bb66919acd393b8a6debcf8c5ec7ce50758095e1":"iphone","028935e8d4783aa0a27eeb79080af48c871b340596369358c5269187cd5b5985":"iphone","0b558c0ee8d09c1d97db26ea7846d7f6964cffc2bb87d2b2af4265247cfc55f1":"iphone","e9d1c34c5c45f321e3715114fd436ce5f42696ee7e2c5dc4fc04be5e14266888":"iphone","b8db45ffaa070cadaeccd71884555fb513d6618a1230bdefe21220993b73dc54":"iphone","1b5856efc2f5593a80feb84bce13e5e7f2d785cddf0f36c9301b2454e6fb74d1":"iphone","21da36847d8f269d53baa96c13d19afad0fba8ad9942d039238a225e91741292":"iphone","09e3fed8543dea570f0f4415ba73e38bc6b357d9c2c8093392e3a2f7d2eb5661":"iphone","a80b34448147a789f7b7f8a722d600eb7b9d7de6958b286f217d592d5614d2a9":"iphone","18556500e90dee360110bf67fd2ba1a07ead068ab2d3846169553c1ee09d4036":"iphone","c4ed81acfc3959b3cb77e67247f7d09e174da7bbc3a103b177f4d0cf4ed5dbbf":"iphone","0616a27a34f56adb525cd7dfa1d286327ce262f9f0fa4c48c51d83f6ee7f71a5":"iphone","2a80bf6c220233c6eaa6a7c5e13b3c2c21b6155145dff6df7039a2001e304480":"iphone","f00dbd23e65aea79bf0ea58ef8f768c793ede84ab10934b7a404643cf94c6660":"iphone","595f5a211c15d479b5d63c43bbab5402177bc39287c1189847f6aaef8e1d39ba":"iphone","f558481470458fc3688e46268d9b98054f611f68027e52f8d5ce78d1e314ad3a":"iphone","ed02f1609ac67969e8511889c1e60f970a241085989be7885b71ed96e55a2c8a":"iphone","b2c34a98f74a1587a157c2bb6cefbbcc2522a2ea5515ac359bcce26002ffcde7":"iphone","54c6e00563cf0afb66b8b62636cbcf6101e1984f093dc95627cf753b4e2b71c8":"iphone","e822de45c94bf91837cc43a1e786a7b588888a057c960754a52c573cb069480c":"iphone","d4604170a23bd2ed8eeca9ae15a93e3e1e264e3cae709fcea427a514acdd0ead":"iphone","76c2298f23a7251fcd80ff4a3912691a8ac4ec8e6516bd1b2dfc7b9a1f2c96b4":"iphone","2808b2df07657d2f25e9bde4ef5afc5cd32f4fb59b0cb6c14a2b5540feba1f2d":"iphone","39a1abe16e3f8626c0af4ba46fd6dac31d32704fbef2dae83da4d559cb959236":"iphone","a54fb3fa01ba2d05b98ab18e151549c551ca1f298a66910b0378ed5b77512f66":"iphone","89158f10070c221e50995ab1d83bc1cfe7a518d929e4158e47e659e57b0f3e3b":"iphone","ce4abd51025357b039337f1812462a47bfef5a7a700135b55291ff00ab294d9a":"iphone","4977fd1d15730deee80bd6209621fab80933e1212c183bf1155c9af96cd4beca":"iphone","b44ffeb7d95043ce1fd156cf33678bafe92d92f06ecb05c3329d17419a29004d":"iphone","9865cd3bd02328eeee0e4e548f2dbb6130fda16a6c5c6fc78301699a2d5fdbea":"iphone"};</script>
@@ -4364,7 +4390,7 @@ window.Rooms = Rooms;
   const canvas = $('game');
   const ctx = canvas.getContext('2d', { alpha: false });
   const G = {
-    W: 720, H: 1280, R: 1, cssScale: 1, dt: 0, time: 0, difficulty: 1,
+    W: 820, H: 1400, R: 1, cssScale: 1, dt: 0, time: 0, difficulty: 1,
     mode: 'menu', paused: false,
     player: null, enemies: [], eBullets: [], pBullets: [], items: [], particles: [], texts: [],
     boss: null, bg: null, chapter: null, chapterIdx: 0, levelT: 0, phaseState: 'level',
@@ -4374,7 +4400,12 @@ window.Rooms = Rooms;
 
   function resize() {
     const vw = window.innerWidth, vh = window.innerHeight;
-    G.H = Math.round(clamp(G.W * vh / vw, 1000, 1700));
+    // Campo de juego: más ancho que antes para que naves y balas se vean más pequeñas y haya más
+    // espacio. En horizontal el campo se ensancha y los botones quedan a los lados.
+    G.landscape = vw > vh * 1.1;
+    if (G.landscape) { G.H = 920; G.W = Math.round(clamp(G.H * vw / vh, 820, 1100)); }
+    else { G.W = 820; G.H = Math.round(clamp(G.W * vh / vw, 1100, 1900)); }
+    document.body.classList.toggle('landscape', G.landscape);
     const scale = Math.min(vw / G.W, vh / G.H);
     const dpr = window.devicePixelRatio || 1;
     // Límite 4K: 2160 px de ancho físico en vertical
@@ -5064,15 +5095,17 @@ window.Rooms = Rooms;
   }
 
   /* ------------------------------ Entrada ------------------------------ */
-  canvas.addEventListener('pointerdown', e => { A.init(); input.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => {
+  // Se puede pilotar arrastrando en cualquier parte (también en los márgenes laterales en horizontal)
+  const freeArea = t => t === canvas || t === document.body || t === document.documentElement || t.id === 'controls';
+  window.addEventListener('pointerdown', e => { if (!freeArea(e.target)) return; A.init(); input.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  window.addEventListener('pointermove', e => {
     if (!input.pointer || input.pointer.id !== e.pointerId) return;
     const k = save.settings.sens / G.cssScale; // sensibilidad: el dedo nunca tapa la nave
     input.dx += (e.clientX - input.pointer.x) * k; input.dy += (e.clientY - input.pointer.y) * k;
     input.pointer.x = e.clientX; input.pointer.y = e.clientY;
   });
   const endPointer = e => { if (input.pointer && input.pointer.id === e.pointerId) input.pointer = null; };
-  canvas.addEventListener('pointerup', endPointer); canvas.addEventListener('pointercancel', endPointer);
+  window.addEventListener('pointerup', endPointer); window.addEventListener('pointercancel', endPointer);
   window.addEventListener('keydown', e => {
     input.keys[e.code] = true;
     if (e.code === 'KeyZ' || e.code === 'ShiftLeft') usePhase();
