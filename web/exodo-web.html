@@ -4514,7 +4514,7 @@ window.Rooms = Rooms;
       for (let i = 0; i < 5; i++) spawnEnemy('weaver', G.W / 2 + (Math.random() < 0.5 ? -1 : 1) * 120, -40 - i * 50, { ai: 'loop', delay: i * 0.25, group: gid, side: i % 2 ? 1 : -1 });
     },
     gunship() { const n = G.difficulty > 2 ? 2 : 1; for (let i = 0; i < n; i++) spawnEnemy('gunship', n === 1 ? rand(160, G.W - 160) : (i ? G.W * 0.72 : G.W * 0.28), -50, { ai: 'hover', stopY: rand(170, 300) }); },
-    carrier() { spawnEnemy('carrier', rand(200, G.W - 200), -80, { ai: 'carrier', drop: Math.random() < 0.5 ? 'S' : 'B' }); },
+    carrier() { spawnEnemy('carrier', rand(200, G.W - 200), -80, { ai: 'carrier', drop: Math.random() < 0.2 ? 'S' : 'B' }); }, // escudo menos frecuente
     mines() { for (let i = 0; i < 5; i++) spawnEnemy('mine', rand(60, G.W - 60), -30 - i * 70, { ai: 'drift', vy: rand(70, 110), vx: rand(-30, 30) }); },
     kami() { for (let i = 0; i < 4; i++) spawnEnemy('kamikaze', rand(40, G.W - 40), -30 - i * 40, { ai: 'homing', speed: 230 }); },
     rocks() { for (let i = 0; i < 4; i++) { const big = Math.random() < 0.5; spawnEnemy(big ? 'rock' : 'rockS', rand(40, G.W - 40), -60 - i * 90, { ai: 'drift', vy: rand(110, 190), vx: rand(-40, 40) }); } },
@@ -4685,7 +4685,7 @@ window.Rooms = Rooms;
     else if (e.group) {
       const g = groups.get(e.group); g.killed++;
       if (g.killed === g.n) { dropItem(e.x, e.y, g.drop); floatText(e.x, e.y - 30, T('¡ESCUADRÓN!'), '#ffe066'); G.score += 1000; unlockAch('squadron'); }
-    } else if (Math.random() < 0.035) dropItem(e.x, e.y, ['P', 'S', 'B'][Math.floor(Math.random() * 3)]);
+    } else if (Math.random() < 0.035) { const r = Math.random(); dropItem(e.x, e.y, r < 0.45 ? 'P' : r < 0.87 ? 'B' : 'S'); }
     else if (Math.random() < 0.12) dropItem(e.x, e.y, 'M');
   }
   function dropItem(x, y, kind) { G.items.push({ x, y, kind, vy: 70, t: 0 }); }
@@ -4828,7 +4828,7 @@ window.Rooms = Rooms;
         FORMATIONS[f]();
         G.waveT = Math.max(1.2, 2.6 - G.difficulty * 0.18 - G.levelT / G.chapter.duration * 0.6) + (f === 'carrier' ? 3 : 0);
         // Mejora garantizada a intervalos para que la progresión sea justa
-        if (G.levelT - G.lastFreeDrop > 22) { G.lastFreeDrop = G.levelT; dropItem(rand(100, G.W - 100), -20, p.power < 5 ? 'P' : 'S'); }
+        if (G.levelT - G.lastFreeDrop > 22) { G.lastFreeDrop = G.levelT; G.freeDrops = (G.freeDrops || 0) + 1; dropItem(rand(100, G.W - 100), -20, p.power < 5 ? 'P' : (G.freeDrops % 3 === 0 && p.shield < p.maxShield ? 'S' : 'M')); }
       }
       // Comunicaciones de radio
       while (G.commIdx < G.comms.length && G.comms[G.commIdx].t <= G.levelT) showComm(G.comms[G.commIdx++]);
@@ -5700,7 +5700,7 @@ window.Rooms = Rooms;
       FORMATIONS[f]();
       G.waveT = Math.max(0.9, 2.4 - G.difficulty * 0.2) + (f === 'carrier' ? 2 : 0);
     }
-    if (G.runT - G.lastFreeDrop > 20) { G.lastFreeDrop = G.runT; dropItem(rand(100, G.W - 100), -20, G.player.power < 5 ? 'P' : ['S', 'B', 'D'][Math.floor(Math.random() * 3)]); }
+    if (G.runT - G.lastFreeDrop > 20) { G.lastFreeDrop = G.runT; dropItem(rand(100, G.W - 100), -20, G.player.power < 5 ? 'P' : ['B', 'D', 'D', 'S', 'B'][Math.floor(Math.random() * 5)]); }
   }
 
   /* ---------------------------- Modo Jefes ---------------------------- */
