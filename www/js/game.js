@@ -287,7 +287,9 @@
   /* ------------------------------ Disparos ----------------------------- */
   const FIRE_RATE = { dario: 0.1, lia: 0.14, nora: 0.12, teo: 0.11 };
   function firePlayer(p) {
-    const lv = p.power, add = (x, y, vx, vy, spr = 'pShot', dmg = 10, extra) => G.pBullets.push(Object.assign({ x, y, vx, vy, spr, dmg: dmg * PLAYER_DAMAGE, r: 7 }, extra));
+    // En los niveles altos de potencia cada bala hace algo menos de daño (nivel 4: −8 %, nivel 5: −18 %)
+    const lvMul = [1, 1, 1, 0.92, 0.82][Math.min(p.power, 5) - 1];
+    const lv = p.power, add = (x, y, vx, vy, spr = 'pShot', dmg = 10, extra) => G.pBullets.push(Object.assign({ x, y, vx, vy, spr, dmg: dmg * PLAYER_DAMAGE * lvMul, r: 7 }, extra));
     if (p.mode === 'lia') {
       // LÁSER: rayos que atraviesan hasta 3 enemigos
       const L = (x, vx = 0) => add(x, p.y - 44, vx, -1500, 'pLaser', 17, { pierce: 3, hit: [], r: 8 });
@@ -316,7 +318,7 @@
       let tx = 0, best = 1e9; // los drones apuntan al enemigo más cercano
       for (const e of G.enemies) { const dd = (e.x - d.x) ** 2 + (e.y - d.y) ** 2; if (e.y < d.y && dd < best) { best = dd; tx = Math.atan2(e.y - d.y, e.x - d.x); } }
       const a = best < 1e9 ? tx : -Math.PI / 2;
-      add(d.x, d.y, Math.cos(a) * 1000, Math.sin(a) * 1000, 'dShot', p.droneDmg);
+      add(d.x, d.y, Math.cos(a) * 1000, Math.sin(a) * 1000, 'dShot', p.droneDmg / lvMul);
     }
     A.sfx.shoot();
   }

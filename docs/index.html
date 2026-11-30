@@ -1526,7 +1526,7 @@ const CHAPTERS = [
       { t: 86, who: 'lia',  text: 'El motor de fase responde más rápido de lo que debería. No lo entiendo.' },
       { t: 102, who: 'nora', text: 'Salimos del bloque 77. Las torres del distrito 4, justo delante.' },
     ],
-    miniboss: { type: 'censor', name: 'GUARDIÁN DEL CENSO', hp: 1600, turretHp: 600, escorts: true, line: { who: 'nora', text: 'Un Guardián del Censo nos corta el paso. ¡Derríbalo!' } },
+    miniboss: { type: 'censor', name: 'GUARDIÁN DEL CENSO', hp: 2100, turretHp: 780, escorts: true, line: { who: 'nora', text: 'Un Guardián del Censo nos corta el paso. ¡Derríbalo!' } },
     outro: [
       { who: 'teo', text: 'Papá… ¿nos buscan por mi culpa?' },
       { who: 'dario', text: 'Te buscan porque eres libre, Teo. Y eso no es ninguna culpa.' },
@@ -1549,7 +1549,7 @@ const CHAPTERS = [
       { t: 98, who: 'dario', text: 'Hablaremos de eso cuando salgamos vivos.' },
       { t: 110, who: 'nora', text: 'La cúpula de Nexo‑9 ya se ve. Es la última barrera.' },
     ],
-    miniboss: { type: 'sentinel', name: 'TORRE CENTINELA', hp: 700, line: { who: 'dario', text: 'Esa torre se mueve… es una Centinela. ¡Y está lanzando cazas escolta! Derriba sus subnaves para romper su escudo.' } },
+    miniboss: { type: 'sentinel', name: 'TORRE CENTINELA', hp: 910, subHp: 390, line: { who: 'dario', text: 'Esa torre se mueve… es una Centinela. ¡Y está lanzando cazas escolta! Derriba sus subnaves para romper su escudo.' } },
     outro: [
       { who: 'nora', text: 'La cúpula tiene compuertas de mantenimiento. Si abrimos una, salimos al espacio.' },
       { who: 'dario', text: 'Y si no la abrimos, la atravesamos.' },
@@ -1572,7 +1572,7 @@ const CHAPTERS = [
       { t: 86, who: 'nora', text: 'Ochenta por ciento. Ya casi.' },
       { t: 104, who: 'nora', text: '¡Compuerta abierta! ¡Ahora o nunca!' },
     ],
-    miniboss: { type: 'domeguard', name: 'GUARDIÁN DE LA CÚPULA', hp: 470, line: { who: 'nora', text: 'El guardián de la compuerta despierta. Su escudo de cristal gira: ¡dispara por los huecos!' } },
+    miniboss: { type: 'domeguard', name: 'GUARDIÁN DE LA CÚPULA', hp: 610, line: { who: 'nora', text: 'El guardián de la compuerta despierta. Su escudo de cristal gira: ¡dispara por los huecos!' } },
     outro: [
       { who: 'dario', text: 'Hemos cruzado la compuerta 9… pero ¿por qué no avanzamos?' },
       { who: 'nora', text: 'Estamos dentro de la esclusa. ORDO ha bloqueado la compuerta exterior.' },
@@ -3191,7 +3191,7 @@ const Bosses = (() => {
       g.shadowBlur = 0; g.strokeStyle = '#9ff0ff'; g.lineWidth = 1.5; g.stroke();
       glow(VI, 10); g.fillStyle = '#f0d6ff'; g.beginPath(); g.arc(0, 4, 4, 0, TAU); g.fill();
     });
-    const subHp = Math.round(300 * (0.85 + G.difficulty * 0.15));
+    const subHp = Math.round((def.subHp || 300) * (0.85 + G.difficulty * 0.15));
     b.subs = Array.from({ length: 4 }, (_, i) => ({ i, r: 20, hp: subHp, max: subHp, alive: false, state: 'dock', x: 0, y: 0, ang: 0, t: 0, respawn: 0 }));
     b.relays = 4;           // relevos disponibles
     b.parts = b.subs;       // para que el motor las trate como piezas destructibles
@@ -4644,7 +4644,9 @@ window.Rooms = Rooms;
   /* ------------------------------ Disparos ----------------------------- */
   const FIRE_RATE = { dario: 0.1, lia: 0.14, nora: 0.12, teo: 0.11 };
   function firePlayer(p) {
-    const lv = p.power, add = (x, y, vx, vy, spr = 'pShot', dmg = 10, extra) => G.pBullets.push(Object.assign({ x, y, vx, vy, spr, dmg: dmg * PLAYER_DAMAGE, r: 7 }, extra));
+    // En los niveles altos de potencia cada bala hace algo menos de daño (nivel 4: −8 %, nivel 5: −18 %)
+    const lvMul = [1, 1, 1, 0.92, 0.82][Math.min(p.power, 5) - 1];
+    const lv = p.power, add = (x, y, vx, vy, spr = 'pShot', dmg = 10, extra) => G.pBullets.push(Object.assign({ x, y, vx, vy, spr, dmg: dmg * PLAYER_DAMAGE * lvMul, r: 7 }, extra));
     if (p.mode === 'lia') {
       // LÁSER: rayos que atraviesan hasta 3 enemigos
       const L = (x, vx = 0) => add(x, p.y - 44, vx, -1500, 'pLaser', 17, { pierce: 3, hit: [], r: 8 });
@@ -4673,7 +4675,7 @@ window.Rooms = Rooms;
       let tx = 0, best = 1e9; // los drones apuntan al enemigo más cercano
       for (const e of G.enemies) { const dd = (e.x - d.x) ** 2 + (e.y - d.y) ** 2; if (e.y < d.y && dd < best) { best = dd; tx = Math.atan2(e.y - d.y, e.x - d.x); } }
       const a = best < 1e9 ? tx : -Math.PI / 2;
-      add(d.x, d.y, Math.cos(a) * 1000, Math.sin(a) * 1000, 'dShot', p.droneDmg);
+      add(d.x, d.y, Math.cos(a) * 1000, Math.sin(a) * 1000, 'dShot', p.droneDmg / lvMul);
     }
     A.sfx.shoot();
   }

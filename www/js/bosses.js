@@ -405,7 +405,7 @@ const Bosses = (() => {
       g.shadowBlur = 0; g.strokeStyle = '#9ff0ff'; g.lineWidth = 1.5; g.stroke();
       glow(VI, 10); g.fillStyle = '#f0d6ff'; g.beginPath(); g.arc(0, 4, 4, 0, TAU); g.fill();
     });
-    const subHp = Math.round(300 * (0.85 + G.difficulty * 0.15));
+    const subHp = Math.round((def.subHp || 300) * (0.85 + G.difficulty * 0.15));
     b.subs = Array.from({ length: 4 }, (_, i) => ({ i, r: 20, hp: subHp, max: subHp, alive: false, state: 'dock', x: 0, y: 0, ang: 0, t: 0, respawn: 0 }));
     b.relays = 4;           // relevos disponibles
     b.parts = b.subs;       // para que el motor las trate como piezas destructibles

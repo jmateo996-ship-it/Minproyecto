@@ -54,7 +54,7 @@ const CHAPTERS = [
       { t: 86, who: 'lia',  text: 'El motor de fase responde más rápido de lo que debería. No lo entiendo.' },
       { t: 102, who: 'nora', text: 'Salimos del bloque 77. Las torres del distrito 4, justo delante.' },
     ],
-    miniboss: { type: 'censor', name: 'GUARDIÁN DEL CENSO', hp: 1600, turretHp: 600, escorts: true, line: { who: 'nora', text: 'Un Guardián del Censo nos corta el paso. ¡Derríbalo!' } },
+    miniboss: { type: 'censor', name: 'GUARDIÁN DEL CENSO', hp: 2100, turretHp: 780, escorts: true, line: { who: 'nora', text: 'Un Guardián del Censo nos corta el paso. ¡Derríbalo!' } },
     outro: [
       { who: 'teo', text: 'Papá… ¿nos buscan por mi culpa?' },
       { who: 'dario', text: 'Te buscan porque eres libre, Teo. Y eso no es ninguna culpa.' },
@@ -77,7 +77,7 @@ const CHAPTERS = [
       { t: 98, who: 'dario', text: 'Hablaremos de eso cuando salgamos vivos.' },
       { t: 110, who: 'nora', text: 'La cúpula de Nexo‑9 ya se ve. Es la última barrera.' },
     ],
-    miniboss: { type: 'sentinel', name: 'TORRE CENTINELA', hp: 700, line: { who: 'dario', text: 'Esa torre se mueve… es una Centinela. ¡Y está lanzando cazas escolta! Derriba sus subnaves para romper su escudo.' } },
+    miniboss: { type: 'sentinel', name: 'TORRE CENTINELA', hp: 910, subHp: 390, line: { who: 'dario', text: 'Esa torre se mueve… es una Centinela. ¡Y está lanzando cazas escolta! Derriba sus subnaves para romper su escudo.' } },
     outro: [
       { who: 'nora', text: 'La cúpula tiene compuertas de mantenimiento. Si abrimos una, salimos al espacio.' },
       { who: 'dario', text: 'Y si no la abrimos, la atravesamos.' },
@@ -100,7 +100,7 @@ const CHAPTERS = [
       { t: 86, who: 'nora', text: 'Ochenta por ciento. Ya casi.' },
       { t: 104, who: 'nora', text: '¡Compuerta abierta! ¡Ahora o nunca!' },
     ],
-    miniboss: { type: 'domeguard', name: 'GUARDIÁN DE LA CÚPULA', hp: 470, line: { who: 'nora', text: 'El guardián de la compuerta despierta. Su escudo de cristal gira: ¡dispara por los huecos!' } },
+    miniboss: { type: 'domeguard', name: 'GUARDIÁN DE LA CÚPULA', hp: 610, line: { who: 'nora', text: 'El guardián de la compuerta despierta. Su escudo de cristal gira: ¡dispara por los huecos!' } },
     outro: [
       { who: 'dario', text: 'Hemos cruzado la compuerta 9… pero ¿por qué no avanzamos?' },
       { who: 'nora', text: 'Estamos dentro de la esclusa. ORDO ha bloqueado la compuerta exterior.' },
