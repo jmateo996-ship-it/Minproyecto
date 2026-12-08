@@ -10,5 +10,6 @@ curl -s -X PUT https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts/
   -F "worker.js=@tools/cloudflare/worker.js;type=application/javascript+module" \
   -F "index.html=@docs/index.html;filename=index.html;type=text/plain" \
   -F "apple-touch-icon.png=@docs/apple-touch-icon.png;filename=apple-touch-icon.png;type=application/octet-stream" \
+  -F "privacidad.html=@store/privacidad.html;filename=privacidad.html;type=text/plain" \
   | python3 -c "import json,sys;d=json.load(sys.stdin);print('Cloudflare:', 'publicado' if d['success'] else d['errors'])"
 rm -f $META

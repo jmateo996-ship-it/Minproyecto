@@ -3,6 +3,17 @@
   "appName": "Éxodo 2942",
   "webDir": "www",
   "backgroundColor": "#05030f",
-  "ios": { "contentInset": "never", "backgroundColor": "#05030f" },
-  "android": { "backgroundColor": "#05030f" }
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#05030f"
+  },
+  "android": {
+    "backgroundColor": "#05030f"
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "style": "DARK"
+    }
+  }
 }

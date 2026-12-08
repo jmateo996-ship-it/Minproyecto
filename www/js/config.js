@@ -3,7 +3,7 @@
                   desbloquea con una compra única (productId).
    demo: false -> juego completo sin compras (pruebas, versión de pago). */
 window.GAME_CONFIG = {
-  demo: false,
+  demo: true,      // versión de tienda (las páginas de prueba lo fuerzan a false al compilarse)
   productId: 'exodo2942.full',
   priceFallback: '4,99 €',
   art: false,      // true cuando existan los retratos y fondos encargados en www/assets (ver ASSETS.md)

@@ -59,6 +59,9 @@ def inline(m):
     code = '<script>\n' + open(w + src, encoding='utf-8').read().replace('</script', '<\\/script') + '\n</script>'
     if DEMO and src == 'js/config.js':
         code += "\n<script>window.GAME_CONFIG.demo = true; window.GAME_CONFIG.saveKey = 'exodo2942.demo';</script>"
+    elif src == 'js/config.js':
+        # www/js/config.js es la versión de tienda (demo: true); las páginas de prueba son el juego completo
+        code += "\n<script>window.GAME_CONFIG.demo = false;</script>"
     if TEST and src == 'js/story.js':
         code = TEST_PRE + code
     return code

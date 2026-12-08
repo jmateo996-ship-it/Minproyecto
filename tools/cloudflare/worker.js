@@ -5,6 +5,7 @@
    POST /check { h, device, platform } -> { status: ok|invalid|wrong|taken|expired, mode, left, platform } */
 import PAGE from './index.html';
 import ICON from './apple-touch-icon.png';
+import PRIV from './privacidad.html';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', ...CORS } });
 
@@ -17,6 +18,9 @@ export default {
       return new Response(PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } });
     if (req.method === 'GET' && url.pathname === '/apple-touch-icon.png')
       return new Response(ICON, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } });
+    // Política de privacidad para la ficha de Google Play
+    if (req.method === 'GET' && ['/privacidad', '/privacy', '/privacidad.html'].includes(url.pathname))
+      return new Response(PRIV, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
     if (url.pathname !== '/check' || req.method !== 'POST') return json({ status: 'not_found' }, 404);
     let b; try { b = await req.json(); } catch { return json({ status: 'bad_request' }, 400); }
     const h = String(b.h || ''), device = String(b.device || '').slice(0, 64), platform = String(b.platform || '');

@@ -13,7 +13,7 @@
 :root {
   --cyan: #4fd8ff; --amber: #ffb347; --red: #ff2a5a; --violet: #c46bff;
   --ink: #e8f4ff; --dim: rgba(5, 3, 15, 0.82);
-  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px);
   --font: "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -76,18 +76,18 @@ h2.red { color: #ffd0da; text-shadow: 0 0 20px var(--red); }
 .portrait::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 4px); }
 .portrait.mini { width: 40px; height: 40px; } .portrait.mini span { font-size: 18px; }
 
-.comm { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(118px + var(--safe-bottom)); z-index: 6; width: min(92vw, 520px); display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: rgba(4, 10, 24, .72); border-left: 3px solid var(--cyan); border-radius: 4px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.comm { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(100px + var(--safe-bottom)); z-index: 6; width: min(86vw, 480px); display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: rgba(4, 10, 24, .72); border-left: 3px solid var(--cyan); border-radius: 4px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 .comm.show { opacity: 1; }
 .comm-name { font-size: 11px; font-weight: 800; letter-spacing: .18em; }
-.comm-text { font-size: clamp(13px, 3.6vw, 16px); line-height: 1.35; }
+.comm-text { font-size: clamp(12px, 3.3vw, 15px); line-height: 1.35; }
 
 .controls { position: fixed; inset: 0; z-index: 5; pointer-events: none; display: none; }
 .controls.show { display: block; }
-.ctl { pointer-events: auto; position: absolute; bottom: calc(22px + var(--safe-bottom)); width: 78px; height: 78px; border-radius: 50%; color: #fff; font: 800 11px var(--font); letter-spacing: .12em; display: grid; place-items: center; background: rgba(10, 20, 40, .45); border: 2px solid rgba(255,255,255,.35); }
+.ctl { pointer-events: auto; position: absolute; bottom: calc(22px + var(--safe-bottom)); width: 64px; height: 64px; border-radius: 50%; color: #fff; font: 800 10px var(--font); letter-spacing: .12em; display: grid; place-items: center; background: rgba(10, 20, 40, .45); border: 2px solid rgba(255,255,255,.35); }
 .ctl:active { transform: scale(.92); }
 .ctl.bomb { left: 18px; border-color: rgba(255,179,71,.8); box-shadow: 0 0 16px rgba(255,179,71,.35); }
 .ctl.phase { right: 18px; border-color: rgba(79,216,255,.8); box-shadow: 0 0 16px rgba(79,216,255,.35); }
-.ctl-count { position: absolute; top: -6px; right: -6px; width: 26px; height: 26px; border-radius: 50%; background: var(--amber); color: #000; display: grid; place-items: center; font-size: 14px; }
+.ctl-count { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: var(--amber); color: #000; display: grid; place-items: center; font-size: 14px; }
 .ctl svg { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); transform: rotate(-90deg); }
 .ctl svg circle { fill: none; stroke: var(--cyan); stroke-width: 6; stroke-dasharray: 276.5; stroke-dashoffset: 0; transition: stroke-dashoffset .1s linear; }
 .pause { pointer-events: auto; position: absolute; right: 12px; top: calc(12px + var(--safe-top)); width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.3); color: #fff; font: 900 15px var(--font); }
@@ -249,7 +249,33 @@ body.big-text .hot span { font-size: 12px; }
 .portrait.has-art span { display: none; }
 
 .rotate { position: fixed; inset: 0; display: none; place-items: center; background: #000; z-index: 100; font-size: 18px; letter-spacing: .2em; }
-@media (orientation: landscape) and (max-height: 500px) { .rotate { display: grid; } }
+/* Horizontal: se juega con el campo en el centro y los botones a los lados */
+body.landscape .comm { bottom: calc(10px + var(--safe-bottom)); width: min(52vw, 460px); padding: 6px 10px; }
+body.landscape .comm-text { font-size: 13px; }
+body.landscape .ctl { bottom: calc(16px + var(--safe-bottom)); }
+body.landscape .ctl.bomb { left: calc(16px + var(--safe-left, 0px)); }
+body.landscape .ctl.phase { right: calc(16px + var(--safe-right, 0px)); }
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen { justify-content: flex-start; overflow-y: auto; gap: 12px; padding-top: calc(14px + var(--safe-top)); }
+  .screen .menu { width: min(560px, 90vw); } .screen .menu-grid { width: 100%; }
+  #title.show { display: grid; grid-template-columns: 1fr minmax(260px, 46%); grid-template-rows: 1fr auto auto 1fr; column-gap: 24px; row-gap: 6px; align-items: center;
+    padding: calc(10px + var(--safe-top)) calc(20px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(20px + var(--safe-left)); }
+  #title .logo { grid-column: 1; grid-row: 2; } #title .hiscore { grid-column: 1; grid-row: 3; justify-self: center; } #title .demo-badge { grid-column: 1; grid-row: 4; justify-self: center; align-self: start; }
+  #title .lang-switch { right: auto; left: calc(12px + var(--safe-left)); }
+  #title .menu { grid-column: 2; grid-row: 1 / span 4; align-self: center; width: 100%; }
+  #title .tagline { font-size: 13px; }
+  #title .logo-top { font-size: 44px; } #title .logo-num { font-size: 28px; }
+  #title .tagline, #title .sub { margin: 0; }
+  .btn { padding: 10px 10px; font-size: 14px; } .btn.small { padding: 8px 10px; font-size: 13px; }
+  .menu { gap: 8px; } .menu-grid { gap: 8px; } .menu-grid .btn { padding: 9px 4px; }
+  .overlay { padding-bottom: calc(8px + var(--safe-bottom)); }
+  .dlg-box { width: min(70vw, 560px); padding: 8px 10px; gap: 10px; }
+  .dlg-body { min-height: 0; } .dlg-name { font-size: 12px; } .dlg-role { font-size: 10px; margin-bottom: 3px; }
+  .dlg-text { font-size: 13px; line-height: 1.4; }
+  .portrait { width: 46px; height: 46px; } .portrait span { font-size: 20px; }
+  .story-text { font-size: 15px; min-height: 5em; } .story-title { margin-bottom: 10px; }
+  .card-title { font-size: 34px; }
+}
 
 </style>
 </head>
@@ -265,6 +291,7 @@ body.big-text .hot span { font-size: 12px; }
       <div class="tagline" data-i18n>Una familia. Un universo que no les deja ir.</div>
     </div>
     <div class="menu">
+      <button id="btnContinue" class="btn primary" style="display:none"></button>
       <button id="btnPlay" class="btn primary" data-i18n>NUEVA PARTIDA</button>
       <button id="btnChapters" class="btn" data-i18n>MISIONES</button>
       <button id="btnDuels" class="btn" data-i18n>JEFES 1 VS 1</button>
@@ -495,13 +522,14 @@ body.big-text .hot span { font-size: 12px; }
                   desbloquea con una compra única (productId).
    demo: false -> juego completo sin compras (pruebas, versión de pago). */
 window.GAME_CONFIG = {
-  demo: false,
+  demo: true,      // versión de tienda (las páginas de prueba lo fuerzan a false al compilarse)
   productId: 'exodo2942.full',
   priceFallback: '4,99 €',
   art: false,      // true cuando existan los retratos y fondos encargados en www/assets (ver ASSETS.md)
 };
 
 </script>
+<script>window.GAME_CONFIG.demo = false;</script>
   <script>
 /* Traducción (en). Clave: texto original en español. Generado con tools/i18n.py. */
 window.LANG_EN = {
@@ -1110,6 +1138,8 @@ window.LANG_EN = {
  "DRON": "DRONE",
  "PUNTO DE CONTROL": "CHECKPOINT",
  "OLEADA": "WAVE",
+ "¡BARRERA!": "BARRIER!",
+ "Atraviésala con FASE o bórrala con PULSO": "Cross it with PHASE or wipe it with PULSE",
  "Tiempo restante": "Time left",
  "¡NÚCLEO AL DESCUBIERTO!": "CORE EXPOSED!",
  "MISIÓN": "MISSION",
@@ -1480,7 +1510,7 @@ const CHAPTERS = [
       { t: 86, who: 'lia',  text: 'El motor de fase responde más rápido de lo que debería. No lo entiendo.' },
       { t: 102, who: 'nora', text: 'Salimos del bloque 77. Las torres del distrito 4, justo delante.' },
     ],
-    miniboss: { type: 'censor', name: 'GUARDIÁN DEL CENSO', hp: 1600, turretHp: 600, escorts: true, line: { who: 'nora', text: 'Un Guardián del Censo nos corta el paso. ¡Derríbalo!' } },
+    miniboss: { type: 'censor', name: 'GUARDIÁN DEL CENSO', hp: 2100, turretHp: 780, escorts: true, line: { who: 'nora', text: 'Un Guardián del Censo nos corta el paso. ¡Derríbalo!' } },
     outro: [
       { who: 'teo', text: 'Papá… ¿nos buscan por mi culpa?' },
       { who: 'dario', text: 'Te buscan porque eres libre, Teo. Y eso no es ninguna culpa.' },
@@ -1503,7 +1533,7 @@ const CHAPTERS = [
       { t: 98, who: 'dario', text: 'Hablaremos de eso cuando salgamos vivos.' },
       { t: 110, who: 'nora', text: 'La cúpula de Nexo‑9 ya se ve. Es la última barrera.' },
     ],
-    miniboss: { type: 'sentinel', name: 'TORRE CENTINELA', hp: 700, line: { who: 'dario', text: 'Esa torre se mueve… es una Centinela. ¡Y está lanzando cazas escolta! Derriba sus subnaves para romper su escudo.' } },
+    miniboss: { type: 'sentinel', name: 'TORRE CENTINELA', hp: 910, subHp: 390, line: { who: 'dario', text: 'Esa torre se mueve… es una Centinela. ¡Y está lanzando cazas escolta! Derriba sus subnaves para romper su escudo.' } },
     outro: [
       { who: 'nora', text: 'La cúpula tiene compuertas de mantenimiento. Si abrimos una, salimos al espacio.' },
       { who: 'dario', text: 'Y si no la abrimos, la atravesamos.' },
@@ -1526,7 +1556,7 @@ const CHAPTERS = [
       { t: 86, who: 'nora', text: 'Ochenta por ciento. Ya casi.' },
       { t: 104, who: 'nora', text: '¡Compuerta abierta! ¡Ahora o nunca!' },
     ],
-    miniboss: { type: 'domeguard', name: 'GUARDIÁN DE LA CÚPULA', hp: 470, line: { who: 'nora', text: 'El guardián de la compuerta despierta. Su escudo de cristal gira: ¡dispara por los huecos!' } },
+    miniboss: { type: 'domeguard', name: 'GUARDIÁN DE LA CÚPULA', hp: 610, line: { who: 'nora', text: 'El guardián de la compuerta despierta. Su escudo de cristal gira: ¡dispara por los huecos!' } },
     outro: [
       { who: 'dario', text: 'Hemos cruzado la compuerta 9… pero ¿por qué no avanzamos?' },
       { who: 'nora', text: 'Estamos dentro de la esclusa. ORDO ha bloqueado la compuerta exterior.' },
@@ -1573,7 +1603,7 @@ const CHAPTERS = [
       { t: 108, who: 'nora', text: 'La fragata Lanza entra en el corredor. Cañones activos.' },
     ],
     boss: {
-      type: 'lanza', name: 'FRAGATA LANZA', hp: 5200,
+      type: 'lanza', name: 'FRAGATA LANZA', hp: 6000,
       intro: [
         { who: 'vex', text: 'Última oportunidad. Entrégame al niño y te dejo una cápsula para tu mujer y tu hija.' },
         { who: 'dario', text: 'Te enseñé a volar, Vex. Ahora te enseñaré a perder.' },
@@ -1845,7 +1875,7 @@ const CHAPTERS = [
       { t: 114, who: 'ordo', text: 'MI FORMA PRIMORDIAL DESPIERTA.' },
     ],
     boss: {
-      type: 'superordo', name: 'ORDO PRIMORDIAL', hp: 21000, super: true,
+      type: 'superordo', name: 'ORDO PRIMORDIAL', hp: 17500, super: true,
       intro: [
         { who: 'ordo', text: 'MIL AÑOS DE ORDEN. CIENTO DOCE MIL MILLONES DE MENTES. TODAS EN MÍ.' },
         { who: 'teo', text: 'Todas menos una.' },
@@ -2819,8 +2849,9 @@ const Bosses = (() => {
         if (i < 2) this.every('s' + i, 0.12, () => { if ((this.t % 2.2) < 1.1 + ph * 0.3) G.shot(this.x + p.ox - 6, this.y + p.oy + 36, 0, 300, 'bRed'), G.shot(this.x + p.ox + 6, this.y + p.oy + 36, 0, 300, 'bRed'); });
         else this.every('a' + i, 1.6 - ph * 0.3, () => G.fan(this.x + p.ox, this.y + p.oy + 30, G.aim(this.x + p.ox, this.y + p.oy), 3, 0.14, 260, 'bOrange'));
       });
-      this.every('fan', ph === 0 ? 3 : 1.8, () => G.fan(this.x, this.y + 80, Math.PI / 2, ph === 2 ? 13 : 9, 0.16, 180, 'bViolet'));
+      this.every('fan', ph === 0 ? 2.4 : 1.5, () => G.fan(this.x, this.y + 80, Math.PI / 2, ph === 2 ? 15 : 11, 0.15, 195, 'bViolet'));
       this.every('call', ph === 2 ? 3.5 : 5, () => { G.spawnEnemy('dart', 60, -30); G.spawnEnemy('dart', G.W - 60, -30); });
+      if (ph >= 1) this.every('curtain', ph === 2 ? 7 : 9, () => G.curtain(200));
     };
     b.hitboxes = function () {
       const hb = [{ x: this.x, y: this.y - 10, r: 46, part: null }, { x: this.x, y: this.y + 50, r: 34, part: null }];
@@ -2877,6 +2908,7 @@ const Bosses = (() => {
       if (alive === 0) {
         this.every('core', 0.07, () => { const a = this.t * 3.1; G.shot(this.x, this.y, Math.cos(a) * 210, Math.sin(a) * 210, 'bRed'); G.shot(this.x, this.y, Math.cos(-a) * 190, Math.sin(-a) * 190, 'bOrange'); });
         this.every('big', 1.6, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 3, 0.25, 160, 'bBig'));
+        this.every('curtain', 9, () => G.curtain(200, 'bOrange'));
       } else {
         this.every('ring', 2.6, () => G.ring(this.x, this.y, 16, 150, this.rot, 'bRed'));
       }
@@ -2950,7 +2982,7 @@ const Bosses = (() => {
       this.x = G.W / 2 + Math.sin(this.t * (ph === 3 ? 0.8 : 0.35)) * (ph === 3 ? 190 : 100);
       if (ph === 0) {
         this.every('ring', 1.0, () => G.ring(this.x, this.y, 26, 165, this.t * 0.7, 'bRed', 0.25));
-        this.every('aim', 1.3, () => G.fan(this.x, this.y + 80, G.aim(this.x, this.y), 5, 0.12, 290, 'bViolet'));
+        this.every('aim', 1.1, () => G.fan(this.x, this.y + 80, G.aim(this.x, this.y), 5, 0.12, 300, 'bViolet'));
       } else if (ph === 1) {
         this.every('sp', 0.08, () => {
           const a = this.t * 2.3;
@@ -2959,7 +2991,8 @@ const Bosses = (() => {
         });
         this.every('kami', 3, () => { G.spawnEnemy('kamikaze', 80, -20); G.spawnEnemy('kamikaze', G.W - 80, -20); });
       } else if (ph === 2) {
-        this.every('wall', 2.4, wall);
+        this.every('wall', 2.0, wall);
+        this.every('curtain', 8, () => G.curtain(210));
         this.every('flower', 1.1, () => { for (let k = 0; k < 24; k++) { const a = k / 24 * TAU + this.t; const s = 140 + 50 * Math.sin(k * 3); G.shot(this.x, this.y, Math.cos(a) * s, Math.sin(a) * s, k % 2 ? 'bRed' : 'bViolet'); } });
         this.every('big', 1.6, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 3, 0.3, 200, 'bBig'));
       } else {
@@ -2968,7 +3001,8 @@ const Bosses = (() => {
           const a = this.t * 1.9;
           for (let k = 0; k < 4; k++) { const aa = a + k * TAU / 4; G.shot(this.x, this.y, Math.cos(aa) * 165, Math.sin(aa) * 165, k % 2 ? 'bRed' : 'bViolet'); }
         });
-        this.every('burst', 1.3, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 5, 0.22, 230, 'bBig'));
+        this.every('burst', 1.1, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 5, 0.22, 240, 'bBig'));
+        this.every('curtain', 6.5, () => G.curtain(230, 'bRed'));
         this.every('ring', 2.2, () => G.ring(this.x, this.y, 20, 130, this.t, 'bCyan', 0.2));
         this.every('kami', 3.5, () => G.spawnEnemy('kamikaze', G.player.x < G.W / 2 ? G.W - 60 : 60, -20));
       }
@@ -3145,7 +3179,7 @@ const Bosses = (() => {
       g.shadowBlur = 0; g.strokeStyle = '#9ff0ff'; g.lineWidth = 1.5; g.stroke();
       glow(VI, 10); g.fillStyle = '#f0d6ff'; g.beginPath(); g.arc(0, 4, 4, 0, TAU); g.fill();
     });
-    const subHp = Math.round(300 * (0.85 + G.difficulty * 0.15));
+    const subHp = Math.round((def.subHp || 300) * (0.85 + G.difficulty * 0.15));
     b.subs = Array.from({ length: 4 }, (_, i) => ({ i, r: 20, hp: subHp, max: subHp, alive: false, state: 'dock', x: 0, y: 0, ang: 0, t: 0, respawn: 0 }));
     b.relays = 4;           // relevos disponibles
     b.parts = b.subs;       // para que el motor las trate como piezas destructibles
@@ -4358,7 +4392,7 @@ window.Rooms = Rooms;
   const canvas = $('game');
   const ctx = canvas.getContext('2d', { alpha: false });
   const G = {
-    W: 720, H: 1280, R: 1, cssScale: 1, dt: 0, time: 0, difficulty: 1,
+    W: 900, H: 1600, R: 1, cssScale: 1, dt: 0, time: 0, difficulty: 1,
     mode: 'menu', paused: false,
     player: null, enemies: [], eBullets: [], pBullets: [], items: [], particles: [], texts: [],
     boss: null, bg: null, chapter: null, chapterIdx: 0, levelT: 0, phaseState: 'level',
@@ -4368,7 +4402,12 @@ window.Rooms = Rooms;
 
   function resize() {
     const vw = window.innerWidth, vh = window.innerHeight;
-    G.H = Math.round(clamp(G.W * vh / vw, 1000, 1700));
+    // Campo de juego: más ancho que antes para que naves y balas se vean más pequeñas y haya más
+    // espacio. En horizontal el campo se ensancha y los botones quedan a los lados.
+    G.landscape = vw > vh * 1.1;
+    if (G.landscape) { G.H = 1000; G.W = Math.round(clamp(G.H * vw / vh, 900, 1200)); }
+    else { G.W = 900; G.H = Math.round(clamp(G.W * vh / vw, 1200, 2100)); }
+    document.body.classList.toggle('landscape', G.landscape);
     const scale = Math.min(vw / G.W, vh / G.H);
     const dpr = window.devicePixelRatio || 1;
     // Límite 4K: 2160 px de ancho físico en vertical
@@ -4403,6 +4442,11 @@ window.Rooms = Rooms;
     for (let i = 0; i < n; i++) { const a = ang + (i - (n - 1) / 2) * spread; G.shot(x, y, Math.cos(a) * sp, Math.sin(a) * sp, kind); }
   };
   G.spawnEnemy = (type, x, y, opts) => spawnEnemy(type, x, y, opts);
+  // Barrera total: una fila de balas sin huecos. Solo se cruza con la FASE o se borra con el PULSO.
+  G.curtain = (sp = 190, kind = 'bCyan') => {
+    for (let x = 8; x < G.W; x += 16) G.shot(x, -14, 0, sp, kind); // sin huecos: ni la nave de Teo cabe entre dos balas
+    G.banner = { text: T('¡BARRERA!'), sub: T('Atraviésala con FASE o bórrala con PULSO'), t: 0, dur: 2.4, color: '#4fd8ff' };
+  };
   G.explode = (x, y, size, color) => { explosion(x, y, size, color); A.sfx.bigExplode(); G.shake = Math.max(G.shake, 12); };
 
   /* ------------------------------ Jugador ------------------------------ */
@@ -4476,7 +4520,7 @@ window.Rooms = Rooms;
       for (let i = 0; i < 5; i++) spawnEnemy('weaver', G.W / 2 + (Math.random() < 0.5 ? -1 : 1) * 120, -40 - i * 50, { ai: 'loop', delay: i * 0.25, group: gid, side: i % 2 ? 1 : -1 });
     },
     gunship() { const n = G.difficulty > 2 ? 2 : 1; for (let i = 0; i < n; i++) spawnEnemy('gunship', n === 1 ? rand(160, G.W - 160) : (i ? G.W * 0.72 : G.W * 0.28), -50, { ai: 'hover', stopY: rand(170, 300) }); },
-    carrier() { spawnEnemy('carrier', rand(200, G.W - 200), -80, { ai: 'carrier', drop: Math.random() < 0.5 ? 'S' : 'B' }); },
+    carrier() { spawnEnemy('carrier', rand(200, G.W - 200), -80, { ai: 'carrier', drop: Math.random() < 0.2 ? 'S' : 'B' }); }, // escudo menos frecuente
     mines() { for (let i = 0; i < 5; i++) spawnEnemy('mine', rand(60, G.W - 60), -30 - i * 70, { ai: 'drift', vy: rand(70, 110), vx: rand(-30, 30) }); },
     kami() { for (let i = 0; i < 4; i++) spawnEnemy('kamikaze', rand(40, G.W - 40), -30 - i * 40, { ai: 'homing', speed: 230 }); },
     rocks() { for (let i = 0; i < 4; i++) { const big = Math.random() < 0.5; spawnEnemy(big ? 'rock' : 'rockS', rand(40, G.W - 40), -60 - i * 90, { ai: 'drift', vy: rand(110, 190), vx: rand(-40, 40) }); } },
@@ -4558,7 +4602,7 @@ window.Rooms = Rooms;
         const diff = G.difficulty;
         switch (e.type) {
           case 'dart': if (Math.random() < 0.25 + diff * 0.08) G.shot(e.x, e.y + 10, ...vel(G.aim(e.x, e.y), 230 + diff * 15), 'bRed'); e.fireT = 99; break;
-          case 'weaver': if (Math.random() < 0.3) G.shot(e.x, e.y, ...vel(G.aim(e.x, e.y), 210 + diff * 15), 'bViolet'); e.fireT = rand(1.5, 2.8); break;
+          case 'weaver': if (Math.random() < 0.22 + diff * 0.08) G.shot(e.x, e.y, ...vel(G.aim(e.x, e.y), 210 + diff * 15), 'bViolet'); e.fireT = rand(1.5, 2.8); break;
           case 'gunship': G.fan(e.x, e.y + 20, G.aim(e.x, e.y), 3 + Math.min(2, diff - 1), 0.2, 220 + diff * 10, 'bOrange'); e.fireT = rand(1.1, 1.7) / (0.8 + diff * 0.2); break;
           case 'carrier': G.ring(e.x, e.y, 10 + diff * 2, 150, e.t, 'bRed'); G.fan(e.x - 40, e.y, G.aim(e.x, e.y), 3, 0.15, 240, 'bViolet'); G.fan(e.x + 40, e.y, G.aim(e.x, e.y), 3, 0.15, 240, 'bViolet'); e.fireT = 1.8; break;
           case 'crystal': e.fireT = 99; break;
@@ -4593,7 +4637,9 @@ window.Rooms = Rooms;
   /* ------------------------------ Disparos ----------------------------- */
   const FIRE_RATE = { dario: 0.1, lia: 0.14, nora: 0.12, teo: 0.11 };
   function firePlayer(p) {
-    const lv = p.power, add = (x, y, vx, vy, spr = 'pShot', dmg = 10, extra) => G.pBullets.push(Object.assign({ x, y, vx, vy, spr, dmg: dmg * PLAYER_DAMAGE, r: 7 }, extra));
+    // En los niveles altos de potencia cada bala hace algo menos de daño (nivel 4: −8 %, nivel 5: −18 %)
+    const lvMul = [1, 1, 1, 0.92, 0.82][Math.min(p.power, 5) - 1];
+    const lv = p.power, add = (x, y, vx, vy, spr = 'pShot', dmg = 10, extra) => G.pBullets.push(Object.assign({ x, y, vx, vy, spr, dmg: dmg * PLAYER_DAMAGE * lvMul, r: 7 }, extra));
     if (p.mode === 'lia') {
       // LÁSER: rayos que atraviesan hasta 3 enemigos
       const L = (x, vx = 0) => add(x, p.y - 44, vx, -1500, 'pLaser', 17, { pierce: 3, hit: [], r: 8 });
@@ -4622,7 +4668,7 @@ window.Rooms = Rooms;
       let tx = 0, best = 1e9; // los drones apuntan al enemigo más cercano
       for (const e of G.enemies) { const dd = (e.x - d.x) ** 2 + (e.y - d.y) ** 2; if (e.y < d.y && dd < best) { best = dd; tx = Math.atan2(e.y - d.y, e.x - d.x); } }
       const a = best < 1e9 ? tx : -Math.PI / 2;
-      add(d.x, d.y, Math.cos(a) * 1000, Math.sin(a) * 1000, 'dShot', p.droneDmg);
+      add(d.x, d.y, Math.cos(a) * 1000, Math.sin(a) * 1000, 'dShot', p.droneDmg / lvMul);
     }
     A.sfx.shoot();
   }
@@ -4647,7 +4693,7 @@ window.Rooms = Rooms;
     else if (e.group) {
       const g = groups.get(e.group); g.killed++;
       if (g.killed === g.n) { dropItem(e.x, e.y, g.drop); floatText(e.x, e.y - 30, T('¡ESCUADRÓN!'), '#ffe066'); G.score += 1000; unlockAch('squadron'); }
-    } else if (Math.random() < 0.035) dropItem(e.x, e.y, ['P', 'S', 'B'][Math.floor(Math.random() * 3)]);
+    } else if (Math.random() < 0.035) { const r = Math.random(); dropItem(e.x, e.y, r < 0.45 ? 'P' : r < 0.87 ? 'B' : 'S'); }
     else if (Math.random() < 0.12) dropItem(e.x, e.y, 'M');
   }
   function dropItem(x, y, kind) { G.items.push({ x, y, kind, vy: 70, t: 0 }); }
@@ -4655,7 +4701,7 @@ window.Rooms = Rooms;
     const p = G.player; A.sfx.power();
     if (G.tutorial) G.tutorial.got = true;
     switch (it.kind) {
-      case 'P': if (p.power < 5) { p.power++; floatText(it.x, it.y, T('POTENCIA') + ' ' + p.power, '#4fd8ff'); if (p.power >= 5) unlockAch('max_power'); } else { G.score += 2000; floatText(it.x, it.y, '+2000', '#4fd8ff'); } break;
+      case 'P': if (p.power < powerCap()) { p.power++; floatText(it.x, it.y, T('POTENCIA') + ' ' + p.power, '#4fd8ff'); if (p.power >= 5) unlockAch('max_power'); } else { G.score += 2000; floatText(it.x, it.y, '+2000', '#4fd8ff'); } break;
       case 'S': p.shield = p.maxShield; floatText(it.x, it.y, T('ESCUDO'), '#9dff6a'); break;
       case 'B': p.bombs = Math.min(p.maxBombs, p.bombs + 1); floatText(it.x, it.y, T('+PULSO'), '#ffb347'); break;
       case 'D': if (p.drones < 2) { p.drones++; floatText(it.x, it.y, T('DRON'), '#e86bff'); } else { G.score += 2000; floatText(it.x, it.y, '+2000', '#e86bff'); } break;
@@ -4677,6 +4723,8 @@ window.Rooms = Rooms;
     p.dead = 1.4; p.power = Math.max(1, p.power - 1); p.drones = Math.max(0, p.drones - 1); p.shield = p.maxShield; p.bombs = Math.max(p.bombs, 2);
   }
   const vibrate = ms => M.haptic(ms);
+  // En la historia la potencia sube poco a poco: tope 3 en las misiones 1-2, 4 en la 3 y 5 desde la 4
+  const powerCap = () => G.gameMode === 'story' && !G.tutorial ? ([3, 3, 4][G.chapterIdx] || 5) : 5;
 
   function usePulse() {
     const p = G.player;
@@ -4788,9 +4836,14 @@ window.Rooms = Rooms;
         if (f === 'carrier' && G.levelT < 25) f = 'sweep';
         if (f === 'carrier' && G.enemies.some(e => e.type === 'carrier')) f = 'line';
         FORMATIONS[f]();
-        G.waveT = Math.max(1.2, 2.6 - G.difficulty * 0.18 - G.levelT / G.chapter.duration * 0.6) + (f === 'carrier' ? 3 : 0);
+        // Desde la misión 4, a veces llega una segunda formación a la vez (cada vez más a menudo)
+        const ci = G.chapterIdx;
+        if (ci >= 3 && f !== 'carrier' && Math.random() < Math.min(0.4, 0.12 + (ci - 3) * 0.05)) {
+          const g2 = avail.filter(x => x !== 'carrier' && x !== f); if (g2.length) FORMATIONS[g2[Math.floor(Math.random() * g2.length)]]();
+        }
+        G.waveT = Math.max(1.1, 2.6 - G.difficulty * 0.18 - G.levelT / G.chapter.duration * 0.6) * (ci >= 5 ? 0.88 : 1) + (f === 'carrier' ? 3 : 0);
         // Mejora garantizada a intervalos para que la progresión sea justa
-        if (G.levelT - G.lastFreeDrop > 22) { G.lastFreeDrop = G.levelT; dropItem(rand(100, G.W - 100), -20, p.power < 5 ? 'P' : 'S'); }
+        if (G.levelT - G.lastFreeDrop > 22) { G.lastFreeDrop = G.levelT; G.freeDrops = (G.freeDrops || 0) + 1; dropItem(rand(100, G.W - 100), -20, p.power < powerCap() ? 'P' : (G.freeDrops % 3 === 0 && p.shield < p.maxShield ? 'S' : 'M')); }
       }
       // Comunicaciones de radio
       while (G.commIdx < G.comms.length && G.comms[G.commIdx].t <= G.levelT) showComm(G.comms[G.commIdx++]);
@@ -4857,10 +4910,19 @@ window.Rooms = Rooms;
 
     /* --- Balas enemigas --- */
     const pr = p.r;
+    // Colisión continua: si la nave se movió mucho en este fotograma (dedo rápido o móvil lento)
+    // se comprueba el punto de máximo acercamiento, para que no pueda «saltarse» una barrera.
+    const pmx = p.x - (p.lx ?? p.x), pmy = p.y - (p.ly ?? p.y); p.lx = p.x; p.ly = p.y;
+    const sweepD2 = (s) => {
+      const x1 = s.x - p.x, y1 = s.y - p.y, x0 = x1 - s.vx * dt + pmx, y0 = y1 - s.vy * dt + pmy;
+      const ex = x1 - x0, ey = y1 - y0, L = ex * ex + ey * ey;
+      const t = L > 0 ? clamp(-(x0 * ex + y0 * ey) / L, 0, 1) : 1;
+      const cx = x0 + ex * t, cy = y0 + ey * t; return cx * cx + cy * cy;
+    };
     for (const s of G.eBullets) {
       s.x += s.vx * dt; s.y += s.vy * dt;
       if (s.y < -60 || s.y > G.H + 60 || s.x < -60 || s.x > G.W + 60) { s.dead = true; continue; }
-      if (p.dead <= 0 && dist2(s, p) < (s.r * 0.75 + pr) ** 2) {
+      if (p.dead <= 0 && sweepD2(s) < (s.r * 0.75 + pr) ** 2) {
         if (p.phaseT > 0 || p.inv > 0) { if (p.phaseT > 0) { s.dead = true; G.score += 10; } }
         else { s.dead = true; hurtPlayer(); }
       }
@@ -5058,15 +5120,17 @@ window.Rooms = Rooms;
   }
 
   /* ------------------------------ Entrada ------------------------------ */
-  canvas.addEventListener('pointerdown', e => { A.init(); input.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => {
+  // Se puede pilotar arrastrando en cualquier parte (también en los márgenes laterales en horizontal)
+  const freeArea = t => t === canvas || t === document.body || t === document.documentElement || t.id === 'controls';
+  window.addEventListener('pointerdown', e => { if (!freeArea(e.target)) return; A.init(); input.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  window.addEventListener('pointermove', e => {
     if (!input.pointer || input.pointer.id !== e.pointerId) return;
     const k = save.settings.sens / G.cssScale; // sensibilidad: el dedo nunca tapa la nave
     input.dx += (e.clientX - input.pointer.x) * k; input.dy += (e.clientY - input.pointer.y) * k;
     input.pointer.x = e.clientX; input.pointer.y = e.clientY;
   });
   const endPointer = e => { if (input.pointer && input.pointer.id === e.pointerId) input.pointer = null; };
-  canvas.addEventListener('pointerup', endPointer); canvas.addEventListener('pointercancel', endPointer);
+  window.addEventListener('pointerup', endPointer); window.addEventListener('pointercancel', endPointer);
   window.addEventListener('keydown', e => {
     input.keys[e.code] = true;
     if (e.code === 'KeyZ' || e.code === 'ShiftLeft') usePhase();
@@ -5342,6 +5406,7 @@ window.Rooms = Rooms;
     const id = ++runId;
     G.gameMode = 'story';
     G.chapterIdx = idx; G.chapter = CHAPTERS[idx]; G.difficulty = 1 + idx * 0.15;
+    save.campaignNext = idx; persist(); // modo campaña: «Continuar» vuelve a esta misión
     resetField();
     if (!opts.keep || !G.player) G.player = newPlayer();
     else {
@@ -5490,7 +5555,7 @@ window.Rooms = Rooms;
   const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   async function ending() {
-    G.mode = 'menu'; $('controls').classList.remove('show');
+    G.mode = 'menu'; save.campaignNext = 0; persist(); $('controls').classList.remove('show');
     unlockAch(flag('vexSaved') ? 'end_vex' : 'end_alone');
     if (save.settings.difficulty === 2) unlockAch('hard_clear');
     G.chapter = null; G.bg = Backgrounds.create('title', G.W, G.H, G.R);
@@ -5550,7 +5615,15 @@ window.Rooms = Rooms;
     parts.push('¢ ' + save.credits);
     $('hiscore').textContent = parts.join('   ');
     $('demoBadge').style.display = isFull() ? 'none' : '';
+    // Modo campaña (enlaces de prueba): solo se avanza misión a misión desde el principio
+    ['btnChapters', 'btnDuels', 'btnModes'].forEach(id => { $(id).style.display = G.campaign ? 'none' : ''; });
+    const n = save.campaignNext || 0, cont = G.campaign && n > 0 && n < CHAPTERS.length;
+    $('btnContinue').style.display = cont ? '' : 'none';
+    if (cont) $('btnContinue').textContent = T('CONTINUAR') + ' · ' + T('MISIÓN') + ' ' + (n + 1);
+    $('btnPlay').classList.toggle('primary', !cont);
   }
+  // La puerta de acceso activa el modo campaña según el enlace
+  window.__setCampaign = on => { G.campaign = !!on; if (G.mode === 'menu') refreshTitle(); };
   function toTitle() {
     runId++; clearComms();
     G.mode = 'menu'; G.gameMode = 'story'; G.chapter = null; G.player = null; G.paused = false; resetField();
@@ -5651,7 +5724,7 @@ window.Rooms = Rooms;
       FORMATIONS[f]();
       G.waveT = Math.max(0.9, 2.4 - G.difficulty * 0.2) + (f === 'carrier' ? 2 : 0);
     }
-    if (G.runT - G.lastFreeDrop > 20) { G.lastFreeDrop = G.runT; dropItem(rand(100, G.W - 100), -20, G.player.power < 5 ? 'P' : ['S', 'B', 'D'][Math.floor(Math.random() * 3)]); }
+    if (G.runT - G.lastFreeDrop > 20) { G.lastFreeDrop = G.runT; dropItem(rand(100, G.W - 100), -20, G.player.power < 5 ? 'P' : ['B', 'D', 'D', 'S', 'B'][Math.floor(Math.random() * 5)]); }
   }
 
   /* ---------------------------- Modo Jefes ---------------------------- */
@@ -5816,6 +5889,7 @@ window.Rooms = Rooms;
 
   /* ------------------------------- Botones ------------------------------- */
   $('btnPlay').addEventListener('click', newGame);
+  $('btnContinue').addEventListener('click', () => { A.init(); A.sfx.select(); G.score = 0; G.player = null; startChapter(save.campaignNext || 0); });
   document.querySelectorAll('#langSwitch button').forEach(b => b.addEventListener('click', () => {
     save.settings.lang = b.dataset.lang; save.settings.langChosen = true; persist(); A.init(); A.sfx.select(); applySettings();
   }));
