@@ -99,7 +99,7 @@
   G.spawnEnemy = (type, x, y, opts) => spawnEnemy(type, x, y, opts);
   // Barrera total: una fila de balas sin huecos. Solo se cruza con la FASE o se borra con el PULSO.
   G.curtain = (sp = 190, kind = 'bCyan') => {
-    for (let x = 14; x < G.W; x += 26) G.shot(x, -14, 0, sp, kind);
+    for (let x = 8; x < G.W; x += 16) G.shot(x, -14, 0, sp, kind); // sin huecos: ni la nave de Teo cabe entre dos balas
     G.banner = { text: T('¡BARRERA!'), sub: T('Atraviésala con FASE o bórrala con PULSO'), t: 0, dur: 2.4, color: '#4fd8ff' };
   };
   G.explode = (x, y, size, color) => { explosion(x, y, size, color); A.sfx.bigExplode(); G.shake = Math.max(G.shake, 12); };
