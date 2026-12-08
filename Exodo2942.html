@@ -4905,10 +4905,19 @@ window.Rooms = Rooms;
 
     /* --- Balas enemigas --- */
     const pr = p.r;
+    // Colisión continua: si la nave se movió mucho en este fotograma (dedo rápido o móvil lento)
+    // se comprueba el punto de máximo acercamiento, para que no pueda «saltarse» una barrera.
+    const pmx = p.x - (p.lx ?? p.x), pmy = p.y - (p.ly ?? p.y); p.lx = p.x; p.ly = p.y;
+    const sweepD2 = (s) => {
+      const x1 = s.x - p.x, y1 = s.y - p.y, x0 = x1 - s.vx * dt + pmx, y0 = y1 - s.vy * dt + pmy;
+      const ex = x1 - x0, ey = y1 - y0, L = ex * ex + ey * ey;
+      const t = L > 0 ? clamp(-(x0 * ex + y0 * ey) / L, 0, 1) : 1;
+      const cx = x0 + ex * t, cy = y0 + ey * t; return cx * cx + cy * cy;
+    };
     for (const s of G.eBullets) {
       s.x += s.vx * dt; s.y += s.vy * dt;
       if (s.y < -60 || s.y > G.H + 60 || s.x < -60 || s.x > G.W + 60) { s.dead = true; continue; }
-      if (p.dead <= 0 && dist2(s, p) < (s.r * 0.75 + pr) ** 2) {
+      if (p.dead <= 0 && sweepD2(s) < (s.r * 0.75 + pr) ** 2) {
         if (p.phaseT > 0 || p.inv > 0) { if (p.phaseT > 0) { s.dead = true; G.score += 10; } }
         else { s.dead = true; hurtPlayer(); }
       }
