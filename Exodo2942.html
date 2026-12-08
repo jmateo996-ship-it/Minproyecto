@@ -1137,6 +1137,8 @@ window.LANG_EN = {
  "DRON": "DRONE",
  "PUNTO DE CONTROL": "CHECKPOINT",
  "OLEADA": "WAVE",
+ "¡BARRERA!": "BARRIER!",
+ "Atraviésala con FASE o bórrala con PULSO": "Cross it with PHASE or wipe it with PULSE",
  "Tiempo restante": "Time left",
  "¡NÚCLEO AL DESCUBIERTO!": "CORE EXPOSED!",
  "MISIÓN": "MISSION",
@@ -1596,7 +1598,7 @@ const CHAPTERS = [
       { t: 108, who: 'nora', text: 'La fragata Lanza entra en el corredor. Cañones activos.' },
     ],
     boss: {
-      type: 'lanza', name: 'FRAGATA LANZA', hp: 5200,
+      type: 'lanza', name: 'FRAGATA LANZA', hp: 6000,
       intro: [
         { who: 'vex', text: 'Última oportunidad. Entrégame al niño y te dejo una cápsula para tu mujer y tu hija.' },
         { who: 'dario', text: 'Te enseñé a volar, Vex. Ahora te enseñaré a perder.' },
@@ -1868,7 +1870,7 @@ const CHAPTERS = [
       { t: 114, who: 'ordo', text: 'MI FORMA PRIMORDIAL DESPIERTA.' },
     ],
     boss: {
-      type: 'superordo', name: 'ORDO PRIMORDIAL', hp: 21000, super: true,
+      type: 'superordo', name: 'ORDO PRIMORDIAL', hp: 17500, super: true,
       intro: [
         { who: 'ordo', text: 'MIL AÑOS DE ORDEN. CIENTO DOCE MIL MILLONES DE MENTES. TODAS EN MÍ.' },
         { who: 'teo', text: 'Todas menos una.' },
@@ -2842,8 +2844,9 @@ const Bosses = (() => {
         if (i < 2) this.every('s' + i, 0.12, () => { if ((this.t % 2.2) < 1.1 + ph * 0.3) G.shot(this.x + p.ox - 6, this.y + p.oy + 36, 0, 300, 'bRed'), G.shot(this.x + p.ox + 6, this.y + p.oy + 36, 0, 300, 'bRed'); });
         else this.every('a' + i, 1.6 - ph * 0.3, () => G.fan(this.x + p.ox, this.y + p.oy + 30, G.aim(this.x + p.ox, this.y + p.oy), 3, 0.14, 260, 'bOrange'));
       });
-      this.every('fan', ph === 0 ? 3 : 1.8, () => G.fan(this.x, this.y + 80, Math.PI / 2, ph === 2 ? 13 : 9, 0.16, 180, 'bViolet'));
+      this.every('fan', ph === 0 ? 2.4 : 1.5, () => G.fan(this.x, this.y + 80, Math.PI / 2, ph === 2 ? 15 : 11, 0.15, 195, 'bViolet'));
       this.every('call', ph === 2 ? 3.5 : 5, () => { G.spawnEnemy('dart', 60, -30); G.spawnEnemy('dart', G.W - 60, -30); });
+      if (ph >= 1) this.every('curtain', ph === 2 ? 7 : 9, () => G.curtain(200));
     };
     b.hitboxes = function () {
       const hb = [{ x: this.x, y: this.y - 10, r: 46, part: null }, { x: this.x, y: this.y + 50, r: 34, part: null }];
@@ -2900,6 +2903,7 @@ const Bosses = (() => {
       if (alive === 0) {
         this.every('core', 0.07, () => { const a = this.t * 3.1; G.shot(this.x, this.y, Math.cos(a) * 210, Math.sin(a) * 210, 'bRed'); G.shot(this.x, this.y, Math.cos(-a) * 190, Math.sin(-a) * 190, 'bOrange'); });
         this.every('big', 1.6, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 3, 0.25, 160, 'bBig'));
+        this.every('curtain', 9, () => G.curtain(200, 'bOrange'));
       } else {
         this.every('ring', 2.6, () => G.ring(this.x, this.y, 16, 150, this.rot, 'bRed'));
       }
@@ -2973,7 +2977,7 @@ const Bosses = (() => {
       this.x = G.W / 2 + Math.sin(this.t * (ph === 3 ? 0.8 : 0.35)) * (ph === 3 ? 190 : 100);
       if (ph === 0) {
         this.every('ring', 1.0, () => G.ring(this.x, this.y, 26, 165, this.t * 0.7, 'bRed', 0.25));
-        this.every('aim', 1.3, () => G.fan(this.x, this.y + 80, G.aim(this.x, this.y), 5, 0.12, 290, 'bViolet'));
+        this.every('aim', 1.1, () => G.fan(this.x, this.y + 80, G.aim(this.x, this.y), 5, 0.12, 300, 'bViolet'));
       } else if (ph === 1) {
         this.every('sp', 0.08, () => {
           const a = this.t * 2.3;
@@ -2982,7 +2986,8 @@ const Bosses = (() => {
         });
         this.every('kami', 3, () => { G.spawnEnemy('kamikaze', 80, -20); G.spawnEnemy('kamikaze', G.W - 80, -20); });
       } else if (ph === 2) {
-        this.every('wall', 2.4, wall);
+        this.every('wall', 2.0, wall);
+        this.every('curtain', 8, () => G.curtain(210));
         this.every('flower', 1.1, () => { for (let k = 0; k < 24; k++) { const a = k / 24 * TAU + this.t; const s = 140 + 50 * Math.sin(k * 3); G.shot(this.x, this.y, Math.cos(a) * s, Math.sin(a) * s, k % 2 ? 'bRed' : 'bViolet'); } });
         this.every('big', 1.6, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 3, 0.3, 200, 'bBig'));
       } else {
@@ -2991,7 +2996,8 @@ const Bosses = (() => {
           const a = this.t * 1.9;
           for (let k = 0; k < 4; k++) { const aa = a + k * TAU / 4; G.shot(this.x, this.y, Math.cos(aa) * 165, Math.sin(aa) * 165, k % 2 ? 'bRed' : 'bViolet'); }
         });
-        this.every('burst', 1.3, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 5, 0.22, 230, 'bBig'));
+        this.every('burst', 1.1, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 5, 0.22, 240, 'bBig'));
+        this.every('curtain', 6.5, () => G.curtain(230, 'bRed'));
         this.every('ring', 2.2, () => G.ring(this.x, this.y, 20, 130, this.t, 'bCyan', 0.2));
         this.every('kami', 3.5, () => G.spawnEnemy('kamikaze', G.player.x < G.W / 2 ? G.W - 60 : 60, -20));
       }
@@ -4431,6 +4437,11 @@ window.Rooms = Rooms;
     for (let i = 0; i < n; i++) { const a = ang + (i - (n - 1) / 2) * spread; G.shot(x, y, Math.cos(a) * sp, Math.sin(a) * sp, kind); }
   };
   G.spawnEnemy = (type, x, y, opts) => spawnEnemy(type, x, y, opts);
+  // Barrera total: una fila de balas sin huecos. Solo se cruza con la FASE o se borra con el PULSO.
+  G.curtain = (sp = 190, kind = 'bCyan') => {
+    for (let x = 14; x < G.W; x += 26) G.shot(x, -14, 0, sp, kind);
+    G.banner = { text: T('¡BARRERA!'), sub: T('Atraviésala con FASE o bórrala con PULSO'), t: 0, dur: 2.4, color: '#4fd8ff' };
+  };
   G.explode = (x, y, size, color) => { explosion(x, y, size, color); A.sfx.bigExplode(); G.shake = Math.max(G.shake, 12); };
 
   /* ------------------------------ Jugador ------------------------------ */
@@ -4586,7 +4597,7 @@ window.Rooms = Rooms;
         const diff = G.difficulty;
         switch (e.type) {
           case 'dart': if (Math.random() < 0.25 + diff * 0.08) G.shot(e.x, e.y + 10, ...vel(G.aim(e.x, e.y), 230 + diff * 15), 'bRed'); e.fireT = 99; break;
-          case 'weaver': if (Math.random() < 0.3) G.shot(e.x, e.y, ...vel(G.aim(e.x, e.y), 210 + diff * 15), 'bViolet'); e.fireT = rand(1.5, 2.8); break;
+          case 'weaver': if (Math.random() < 0.22 + diff * 0.08) G.shot(e.x, e.y, ...vel(G.aim(e.x, e.y), 210 + diff * 15), 'bViolet'); e.fireT = rand(1.5, 2.8); break;
           case 'gunship': G.fan(e.x, e.y + 20, G.aim(e.x, e.y), 3 + Math.min(2, diff - 1), 0.2, 220 + diff * 10, 'bOrange'); e.fireT = rand(1.1, 1.7) / (0.8 + diff * 0.2); break;
           case 'carrier': G.ring(e.x, e.y, 10 + diff * 2, 150, e.t, 'bRed'); G.fan(e.x - 40, e.y, G.aim(e.x, e.y), 3, 0.15, 240, 'bViolet'); G.fan(e.x + 40, e.y, G.aim(e.x, e.y), 3, 0.15, 240, 'bViolet'); e.fireT = 1.8; break;
           case 'crystal': e.fireT = 99; break;
@@ -4685,7 +4696,7 @@ window.Rooms = Rooms;
     const p = G.player; A.sfx.power();
     if (G.tutorial) G.tutorial.got = true;
     switch (it.kind) {
-      case 'P': if (p.power < 5) { p.power++; floatText(it.x, it.y, T('POTENCIA') + ' ' + p.power, '#4fd8ff'); if (p.power >= 5) unlockAch('max_power'); } else { G.score += 2000; floatText(it.x, it.y, '+2000', '#4fd8ff'); } break;
+      case 'P': if (p.power < powerCap()) { p.power++; floatText(it.x, it.y, T('POTENCIA') + ' ' + p.power, '#4fd8ff'); if (p.power >= 5) unlockAch('max_power'); } else { G.score += 2000; floatText(it.x, it.y, '+2000', '#4fd8ff'); } break;
       case 'S': p.shield = p.maxShield; floatText(it.x, it.y, T('ESCUDO'), '#9dff6a'); break;
       case 'B': p.bombs = Math.min(p.maxBombs, p.bombs + 1); floatText(it.x, it.y, T('+PULSO'), '#ffb347'); break;
       case 'D': if (p.drones < 2) { p.drones++; floatText(it.x, it.y, T('DRON'), '#e86bff'); } else { G.score += 2000; floatText(it.x, it.y, '+2000', '#e86bff'); } break;
@@ -4707,6 +4718,8 @@ window.Rooms = Rooms;
     p.dead = 1.4; p.power = Math.max(1, p.power - 1); p.drones = Math.max(0, p.drones - 1); p.shield = p.maxShield; p.bombs = Math.max(p.bombs, 2);
   }
   const vibrate = ms => M.haptic(ms);
+  // En la historia la potencia sube poco a poco: tope 3 en las misiones 1-2, 4 en la 3 y 5 desde la 4
+  const powerCap = () => G.gameMode === 'story' && !G.tutorial ? ([3, 3, 4][G.chapterIdx] || 5) : 5;
 
   function usePulse() {
     const p = G.player;
@@ -4818,9 +4831,14 @@ window.Rooms = Rooms;
         if (f === 'carrier' && G.levelT < 25) f = 'sweep';
         if (f === 'carrier' && G.enemies.some(e => e.type === 'carrier')) f = 'line';
         FORMATIONS[f]();
-        G.waveT = Math.max(1.2, 2.6 - G.difficulty * 0.18 - G.levelT / G.chapter.duration * 0.6) + (f === 'carrier' ? 3 : 0);
+        // Desde la misión 4, a veces llega una segunda formación a la vez (cada vez más a menudo)
+        const ci = G.chapterIdx;
+        if (ci >= 3 && f !== 'carrier' && Math.random() < Math.min(0.4, 0.12 + (ci - 3) * 0.05)) {
+          const g2 = avail.filter(x => x !== 'carrier' && x !== f); if (g2.length) FORMATIONS[g2[Math.floor(Math.random() * g2.length)]]();
+        }
+        G.waveT = Math.max(1.1, 2.6 - G.difficulty * 0.18 - G.levelT / G.chapter.duration * 0.6) * (ci >= 5 ? 0.88 : 1) + (f === 'carrier' ? 3 : 0);
         // Mejora garantizada a intervalos para que la progresión sea justa
-        if (G.levelT - G.lastFreeDrop > 22) { G.lastFreeDrop = G.levelT; G.freeDrops = (G.freeDrops || 0) + 1; dropItem(rand(100, G.W - 100), -20, p.power < 5 ? 'P' : (G.freeDrops % 3 === 0 && p.shield < p.maxShield ? 'S' : 'M')); }
+        if (G.levelT - G.lastFreeDrop > 22) { G.lastFreeDrop = G.levelT; G.freeDrops = (G.freeDrops || 0) + 1; dropItem(rand(100, G.W - 100), -20, p.power < powerCap() ? 'P' : (G.freeDrops % 3 === 0 && p.shield < p.maxShield ? 'S' : 'M')); }
       }
       // Comunicaciones de radio
       while (G.commIdx < G.comms.length && G.comms[G.commIdx].t <= G.levelT) showComm(G.comms[G.commIdx++]);

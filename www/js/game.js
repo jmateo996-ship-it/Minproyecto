@@ -97,6 +97,11 @@
     for (let i = 0; i < n; i++) { const a = ang + (i - (n - 1) / 2) * spread; G.shot(x, y, Math.cos(a) * sp, Math.sin(a) * sp, kind); }
   };
   G.spawnEnemy = (type, x, y, opts) => spawnEnemy(type, x, y, opts);
+  // Barrera total: una fila de balas sin huecos. Solo se cruza con la FASE o se borra con el PULSO.
+  G.curtain = (sp = 190, kind = 'bCyan') => {
+    for (let x = 14; x < G.W; x += 26) G.shot(x, -14, 0, sp, kind);
+    G.banner = { text: T('¡BARRERA!'), sub: T('Atraviésala con FASE o bórrala con PULSO'), t: 0, dur: 2.4, color: '#4fd8ff' };
+  };
   G.explode = (x, y, size, color) => { explosion(x, y, size, color); A.sfx.bigExplode(); G.shake = Math.max(G.shake, 12); };
 
   /* ------------------------------ Jugador ------------------------------ */
@@ -252,7 +257,7 @@
         const diff = G.difficulty;
         switch (e.type) {
           case 'dart': if (Math.random() < 0.25 + diff * 0.08) G.shot(e.x, e.y + 10, ...vel(G.aim(e.x, e.y), 230 + diff * 15), 'bRed'); e.fireT = 99; break;
-          case 'weaver': if (Math.random() < 0.3) G.shot(e.x, e.y, ...vel(G.aim(e.x, e.y), 210 + diff * 15), 'bViolet'); e.fireT = rand(1.5, 2.8); break;
+          case 'weaver': if (Math.random() < 0.22 + diff * 0.08) G.shot(e.x, e.y, ...vel(G.aim(e.x, e.y), 210 + diff * 15), 'bViolet'); e.fireT = rand(1.5, 2.8); break;
           case 'gunship': G.fan(e.x, e.y + 20, G.aim(e.x, e.y), 3 + Math.min(2, diff - 1), 0.2, 220 + diff * 10, 'bOrange'); e.fireT = rand(1.1, 1.7) / (0.8 + diff * 0.2); break;
           case 'carrier': G.ring(e.x, e.y, 10 + diff * 2, 150, e.t, 'bRed'); G.fan(e.x - 40, e.y, G.aim(e.x, e.y), 3, 0.15, 240, 'bViolet'); G.fan(e.x + 40, e.y, G.aim(e.x, e.y), 3, 0.15, 240, 'bViolet'); e.fireT = 1.8; break;
           case 'crystal': e.fireT = 99; break;
@@ -351,7 +356,7 @@
     const p = G.player; A.sfx.power();
     if (G.tutorial) G.tutorial.got = true;
     switch (it.kind) {
-      case 'P': if (p.power < 5) { p.power++; floatText(it.x, it.y, T('POTENCIA') + ' ' + p.power, '#4fd8ff'); if (p.power >= 5) unlockAch('max_power'); } else { G.score += 2000; floatText(it.x, it.y, '+2000', '#4fd8ff'); } break;
+      case 'P': if (p.power < powerCap()) { p.power++; floatText(it.x, it.y, T('POTENCIA') + ' ' + p.power, '#4fd8ff'); if (p.power >= 5) unlockAch('max_power'); } else { G.score += 2000; floatText(it.x, it.y, '+2000', '#4fd8ff'); } break;
       case 'S': p.shield = p.maxShield; floatText(it.x, it.y, T('ESCUDO'), '#9dff6a'); break;
       case 'B': p.bombs = Math.min(p.maxBombs, p.bombs + 1); floatText(it.x, it.y, T('+PULSO'), '#ffb347'); break;
       case 'D': if (p.drones < 2) { p.drones++; floatText(it.x, it.y, T('DRON'), '#e86bff'); } else { G.score += 2000; floatText(it.x, it.y, '+2000', '#e86bff'); } break;
@@ -373,6 +378,8 @@
     p.dead = 1.4; p.power = Math.max(1, p.power - 1); p.drones = Math.max(0, p.drones - 1); p.shield = p.maxShield; p.bombs = Math.max(p.bombs, 2);
   }
   const vibrate = ms => M.haptic(ms);
+  // En la historia la potencia sube poco a poco: tope 3 en las misiones 1-2, 4 en la 3 y 5 desde la 4
+  const powerCap = () => G.gameMode === 'story' && !G.tutorial ? ([3, 3, 4][G.chapterIdx] || 5) : 5;
 
   function usePulse() {
     const p = G.player;
@@ -484,9 +491,14 @@
         if (f === 'carrier' && G.levelT < 25) f = 'sweep';
         if (f === 'carrier' && G.enemies.some(e => e.type === 'carrier')) f = 'line';
         FORMATIONS[f]();
-        G.waveT = Math.max(1.2, 2.6 - G.difficulty * 0.18 - G.levelT / G.chapter.duration * 0.6) + (f === 'carrier' ? 3 : 0);
+        // Desde la misión 4, a veces llega una segunda formación a la vez (cada vez más a menudo)
+        const ci = G.chapterIdx;
+        if (ci >= 3 && f !== 'carrier' && Math.random() < Math.min(0.4, 0.12 + (ci - 3) * 0.05)) {
+          const g2 = avail.filter(x => x !== 'carrier' && x !== f); if (g2.length) FORMATIONS[g2[Math.floor(Math.random() * g2.length)]]();
+        }
+        G.waveT = Math.max(1.1, 2.6 - G.difficulty * 0.18 - G.levelT / G.chapter.duration * 0.6) * (ci >= 5 ? 0.88 : 1) + (f === 'carrier' ? 3 : 0);
         // Mejora garantizada a intervalos para que la progresión sea justa
-        if (G.levelT - G.lastFreeDrop > 22) { G.lastFreeDrop = G.levelT; G.freeDrops = (G.freeDrops || 0) + 1; dropItem(rand(100, G.W - 100), -20, p.power < 5 ? 'P' : (G.freeDrops % 3 === 0 && p.shield < p.maxShield ? 'S' : 'M')); }
+        if (G.levelT - G.lastFreeDrop > 22) { G.lastFreeDrop = G.levelT; G.freeDrops = (G.freeDrops || 0) + 1; dropItem(rand(100, G.W - 100), -20, p.power < powerCap() ? 'P' : (G.freeDrops % 3 === 0 && p.shield < p.maxShield ? 'S' : 'M')); }
       }
       // Comunicaciones de radio
       while (G.commIdx < G.comms.length && G.comms[G.commIdx].t <= G.levelT) showComm(G.comms[G.commIdx++]);

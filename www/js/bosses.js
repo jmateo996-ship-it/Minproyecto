@@ -79,8 +79,9 @@ const Bosses = (() => {
         if (i < 2) this.every('s' + i, 0.12, () => { if ((this.t % 2.2) < 1.1 + ph * 0.3) G.shot(this.x + p.ox - 6, this.y + p.oy + 36, 0, 300, 'bRed'), G.shot(this.x + p.ox + 6, this.y + p.oy + 36, 0, 300, 'bRed'); });
         else this.every('a' + i, 1.6 - ph * 0.3, () => G.fan(this.x + p.ox, this.y + p.oy + 30, G.aim(this.x + p.ox, this.y + p.oy), 3, 0.14, 260, 'bOrange'));
       });
-      this.every('fan', ph === 0 ? 3 : 1.8, () => G.fan(this.x, this.y + 80, Math.PI / 2, ph === 2 ? 13 : 9, 0.16, 180, 'bViolet'));
+      this.every('fan', ph === 0 ? 2.4 : 1.5, () => G.fan(this.x, this.y + 80, Math.PI / 2, ph === 2 ? 15 : 11, 0.15, 195, 'bViolet'));
       this.every('call', ph === 2 ? 3.5 : 5, () => { G.spawnEnemy('dart', 60, -30); G.spawnEnemy('dart', G.W - 60, -30); });
+      if (ph >= 1) this.every('curtain', ph === 2 ? 7 : 9, () => G.curtain(200));
     };
     b.hitboxes = function () {
       const hb = [{ x: this.x, y: this.y - 10, r: 46, part: null }, { x: this.x, y: this.y + 50, r: 34, part: null }];
@@ -137,6 +138,7 @@ const Bosses = (() => {
       if (alive === 0) {
         this.every('core', 0.07, () => { const a = this.t * 3.1; G.shot(this.x, this.y, Math.cos(a) * 210, Math.sin(a) * 210, 'bRed'); G.shot(this.x, this.y, Math.cos(-a) * 190, Math.sin(-a) * 190, 'bOrange'); });
         this.every('big', 1.6, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 3, 0.25, 160, 'bBig'));
+        this.every('curtain', 9, () => G.curtain(200, 'bOrange'));
       } else {
         this.every('ring', 2.6, () => G.ring(this.x, this.y, 16, 150, this.rot, 'bRed'));
       }
@@ -210,7 +212,7 @@ const Bosses = (() => {
       this.x = G.W / 2 + Math.sin(this.t * (ph === 3 ? 0.8 : 0.35)) * (ph === 3 ? 190 : 100);
       if (ph === 0) {
         this.every('ring', 1.0, () => G.ring(this.x, this.y, 26, 165, this.t * 0.7, 'bRed', 0.25));
-        this.every('aim', 1.3, () => G.fan(this.x, this.y + 80, G.aim(this.x, this.y), 5, 0.12, 290, 'bViolet'));
+        this.every('aim', 1.1, () => G.fan(this.x, this.y + 80, G.aim(this.x, this.y), 5, 0.12, 300, 'bViolet'));
       } else if (ph === 1) {
         this.every('sp', 0.08, () => {
           const a = this.t * 2.3;
@@ -219,7 +221,8 @@ const Bosses = (() => {
         });
         this.every('kami', 3, () => { G.spawnEnemy('kamikaze', 80, -20); G.spawnEnemy('kamikaze', G.W - 80, -20); });
       } else if (ph === 2) {
-        this.every('wall', 2.4, wall);
+        this.every('wall', 2.0, wall);
+        this.every('curtain', 8, () => G.curtain(210));
         this.every('flower', 1.1, () => { for (let k = 0; k < 24; k++) { const a = k / 24 * TAU + this.t; const s = 140 + 50 * Math.sin(k * 3); G.shot(this.x, this.y, Math.cos(a) * s, Math.sin(a) * s, k % 2 ? 'bRed' : 'bViolet'); } });
         this.every('big', 1.6, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 3, 0.3, 200, 'bBig'));
       } else {
@@ -228,7 +231,8 @@ const Bosses = (() => {
           const a = this.t * 1.9;
           for (let k = 0; k < 4; k++) { const aa = a + k * TAU / 4; G.shot(this.x, this.y, Math.cos(aa) * 165, Math.sin(aa) * 165, k % 2 ? 'bRed' : 'bViolet'); }
         });
-        this.every('burst', 1.3, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 5, 0.22, 230, 'bBig'));
+        this.every('burst', 1.1, () => G.fan(this.x, this.y, G.aim(this.x, this.y), 5, 0.22, 240, 'bBig'));
+        this.every('curtain', 6.5, () => G.curtain(230, 'bRed'));
         this.every('ring', 2.2, () => G.ring(this.x, this.y, 20, 130, this.t, 'bCyan', 0.2));
         this.every('kami', 3.5, () => G.spawnEnemy('kamikaze', G.player.x < G.W / 2 ? G.W - 60 : 60, -20));
       }

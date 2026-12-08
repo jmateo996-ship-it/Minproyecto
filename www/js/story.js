@@ -147,7 +147,7 @@ const CHAPTERS = [
       { t: 108, who: 'nora', text: 'La fragata Lanza entra en el corredor. Cañones activos.' },
     ],
     boss: {
-      type: 'lanza', name: 'FRAGATA LANZA', hp: 5200,
+      type: 'lanza', name: 'FRAGATA LANZA', hp: 6000,
       intro: [
         { who: 'vex', text: 'Última oportunidad. Entrégame al niño y te dejo una cápsula para tu mujer y tu hija.' },
         { who: 'dario', text: 'Te enseñé a volar, Vex. Ahora te enseñaré a perder.' },
@@ -419,7 +419,7 @@ const CHAPTERS = [
       { t: 114, who: 'ordo', text: 'MI FORMA PRIMORDIAL DESPIERTA.' },
     ],
     boss: {
-      type: 'superordo', name: 'ORDO PRIMORDIAL', hp: 21000, super: true,
+      type: 'superordo', name: 'ORDO PRIMORDIAL', hp: 17500, super: true,
       intro: [
         { who: 'ordo', text: 'MIL AÑOS DE ORDEN. CIENTO DOCE MIL MILLONES DE MENTES. TODAS EN MÍ.' },
         { who: 'teo', text: 'Todas menos una.' },

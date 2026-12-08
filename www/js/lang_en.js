@@ -605,6 +605,8 @@ window.LANG_EN = {
  "DRON": "DRONE",
  "PUNTO DE CONTROL": "CHECKPOINT",
  "OLEADA": "WAVE",
+ "¡BARRERA!": "BARRIER!",
+ "Atraviésala con FASE o bórrala con PULSO": "Cross it with PHASE or wipe it with PULSE",
  "Tiempo restante": "Time left",
  "¡NÚCLEO AL DESCUBIERTO!": "CORE EXPOSED!",
  "MISIÓN": "MISSION",
