@@ -1,6 +1,7 @@
 # Compila y firma el AAB de Google Play en los servidores de GitHub.
 #
-# Se lanza a mano: pestaña Actions > "Compilar AAB para Google Play" > Run workflow.
+# Se lanza sola al subir cambios a www/, android/ o a este archivo en la rama del juego,
+# y también a mano (Actions > "Compilar AAB para Google Play" > Run workflow).
 # El AAB firmado queda como artefacto descargable de la ejecución.
 #
 # Necesita estos secretos del repositorio (Settings > Secrets and variables > Actions):
@@ -16,6 +17,9 @@ name: Compilar AAB para Google Play
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/futuristic-1492-game-wfft87]
+    paths: ['www/**', 'android/**', 'package.json', 'package-lock.json', '.github/workflows/android-aab.yml']
 
 permissions:
   contents: read
