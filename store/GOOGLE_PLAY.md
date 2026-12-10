@@ -142,3 +142,19 @@ Ve a **Crecer → Presencia en Play Store → Ficha principal**. Añade también
    El AAB sale en `android/app/build/outputs/bundle/release/app-release.aab`.
 4. Se firma solo con `firma/keystore.properties`.
 5. **No pierdas la carpeta `firma/`.** Si se pierde, Google puede cambiar la clave de subida, pero tarda unos días.
+
+## Compilar en GitHub (sin Android Studio)
+
+El repositorio incluye `.github/workflows/android-aab.yml`, que compila y firma el AAB en GitHub.
+
+1. Una sola vez, guarda la clave en **Settings → Secrets and variables → Actions → New repository secret**:
+   - `ANDROID_KEYSTORE_BASE64`: el archivo de `firma/` en base64. En Windows (PowerShell):
+     `[Convert]::ToBase64String([IO.File]::ReadAllBytes("ruta\al\archivo.jks")) | Set-Clipboard`
+   - `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`: los valores de `firma/keystore.properties`.
+2. Pestaña **Actions → Compilar AAB para Google Play → Run workflow** (elige esta rama).
+3. Al terminar, descarga el artefacto `aab` y súbelo a Play.
+
+## Idiomas
+
+El juego está en español, inglés, chino tradicional (`www/js/lang_zh.js`) y japonés (`www/js/lang_ja.js`).
+Los textos nuevos se añaden en español en el código y se traducen en los cuatro diccionarios.

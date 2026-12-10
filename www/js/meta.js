@@ -14,7 +14,7 @@ const Meta = (() => {
   const CONFIG = Object.assign({
     demo: false,                         // true en la versión de tienda: Acto I gratis
     productId: 'exodo2942.full',         // id del producto en App Store Connect / Play Console
-    priceFallback: '4,99 €',             // precio que se muestra si la tienda no responde
+    priceFallback: '2,99 €',             // precio que se muestra si la tienda no responde
   }, window.GAME_CONFIG || {});
 
   /* ------------------------------ Dificultad ------------------------------ */
