@@ -7,6 +7,9 @@
 //  bXr  bucle temporal (gira solo a cada acción mientras el tiempo fluye)
 //  k    incongruencia: objeto fuera de lugar (cae con la gravedad y estorba)
 //  w    niebla densa (inmóvil)
+//  pN   portal: el camino entra y sale por el otro portal N, en la misma dirección
+//  yXr  llave (anclada): al alcanzarla se abren todas las verjas      gXr  verja
+//  mXr  recuerdo entrelazado: al girar uno giran todos
 
 export const CHAPTERS = [
   {
@@ -22,73 +25,62 @@ export const CHAPTERS = [
     outro: 'Lucía se despierta despacio. Fuera llueve, pero ya no da miedo.',
     levels: [
       {
-        id: '1-1', name: 'El patio de la abuela', rules: [], seed: 11, calm: 150,
-        tip: 'Toca un recuerdo para girarlo. Solo puedes tocar los que tu camino ya ha alcanzado o tiene justo delante: el resto duerme en la niebla. Llega hasta la puerta del despertar.',
+        id: '1-1', name: 'El patio de la abuela', rules: [], seed: 1019, calm: 170,
+        tip: 'Toca un recuerdo para girarlo. Solo puedes tocar los que tu camino ya ha alcanzado o tiene justo delante: el resto duerme en la niebla. Hay recuerdos de sobra: no todos llevan al despertar.',
         memory: 'El patio olía a tierra mojada y a pan recién hecho.',
         map: [
-          '.   sD2 .   tL1 .',
-          '.   tI0 .   .   .',
-          '.   tL0 tI1 tL2 .',
-          '.   tT0 .   tI0 .',
-          '.   .   .   eD0 .',
+          'tT3 .   tL1 tT3 tL2 tL0',
+          'tL0 tL2 tT3 tI0 tI2 tT1',
+          'tT1 tL2 tI0 eD2 tT2 .',
+          'sD2 tT2 tI1 tL0 tI1 tL2',
+          'tL0 tL2 .   tT0 tT1 tI0',
+          'w   tL0 tI1 tI1 tI1 tL3',
         ],
       },
       {
-        id: '1-2', name: 'La bicicleta roja', rules: [], seed: 5, calm: 140,
+        id: '1-2', name: 'La bicicleta roja', rules: [], seed: 2000, calm: 180,
         tip: 'Cada acción calma o inquieta al soñador. Si su estabilidad llega a cero, se despierta de golpe.',
         memory: 'La bicicleta roja quedó apoyada en la valla, con el timbre lleno de lluvia.',
         map: [
-          'sD1 tI1 tL2 .   .  ',
-          '.   tT0 tI0 tL1 .  ',
-          '.   .   tL0 tI1 tL2',
-          'tX0 .   .   .   tI0',
-          '.   .   tL1 tI1 tL3',
-          '.   .   eD0 .   .  ',
+          'w   tT1 tI2 tL1 tI1 tL2',
+          'tL3 .   tT1 tL0 tL2 tI0',
+          'tL3 tT2 .   .   tI0 tI0',
+          '.   tL1 tL3 tI2 tI0 tI0',
+          'tL3 w   tI3 w   tI0 tI0',
+          'tI2 tL3 tL2 .   sD0 tI0',
+          'tL0 tL2 tT0 eD1 tI1 tL3',
         ],
       },
       {
-        id: '1-3', name: 'Truenos lejanos', rules: [], seed: 23, calm: 130,
-        tip: 'Las memorias con ancla dorada no se pueden girar. La niebla densa no deja pasar.',
+        id: '1-3', name: 'Truenos lejanos', rules: [], seed: 3010, calm: 190,
+        tip: 'Las memorias con ancla dorada no se pueden girar: el camino tiene que pasar por ellas tal como están. La niebla densa no deja pasar.',
         memory: 'Contaba los segundos entre el rayo y el trueno: uno, dos, tres… cada vez más lejos.',
         map: [
-          'w   .   .   sD2 .  ',
-          '.   tL1 tI1 tL3 w  ',
-          'w   tI0 w   tT0 .  ',
-          '.   fL0 tT1 tI1 tL2',
-          '.   tL0 w   .   tI0',
-          '.   .   .   .   eD0',
+          'w   .   tL0 .   tT2 w',
+          'tL2 tL0 tL2 .   tT0 tI1',
+          '.   tT1 tI2 w   tL1 tL3',
+          'tI1 tL2 tL1 w   .   tT0',
+          'tL1 tI1 tI1 tL2 fL1 eD3',
+          'fI0 tL1 fL2 sD0 tL0 fL2',
+          'tL0 tL3 fL0 tI1 tI1 tL3',
         ],
       },
       {
-        id: '1-4', name: 'El paraguas amarillo', rules: [], seed: 41, calm: 140,
-        tip: 'Si te equivocas, puedes deshacer, pero el soñador lo nota.',
-        memory: 'Papá abrió el paraguas amarillo y dijo: «Mientras estemos debajo, la tormenta no cuenta».',
-        map: [
-          'tL0 tI0 w   tT0 .   sD2',
-          '.   tL2 .   tI1 w   tI0',
-          'w   tT2 tL1 tI1 tI1 tL3',
-          'tX0 .   tI0 w   tL1 .  ',
-          'tL1 tI1 tL3 tT0 tI0 .  ',
-          'tI0 w   .   .   tL2 .  ',
-          'tL0 tI1 eD3 .   .   .  ',
-        ],
-      },
-      {
-        id: '1-5', name: 'Charcos y puentes', rules: [], seed: 51, calm: 150,
-        tip: 'Nuevo recuerdo: el puente. Dos caminos se cruzan en él sin tocarse.',
+        id: '1-4', name: 'Charcos y puentes', rules: [], seed: 4277, calm: 200,
+        tip: 'Nuevo recuerdo: el puente. Dos caminos se cruzan en él sin tocarse. Aquí el camino tendrá que pasar dos veces por el mismo sitio.',
         memory: 'Saltaba en todos los charcos menos en uno: ese reflejaba el cielo y daba vértigo.',
         map: [
-          'sD2 .   tL1 tI1 tL2 .  ',
-          'tI0 .   tI0 .   tP0 .  ',
-          'tL0 tI1 tP0 tI1 tL3 w  ',
-          'w   .   tI0 .   .   .  ',
-          'tL1 tI1 tL3 .   tT0 .  ',
-          'tI0 w   .   .   .   .  ',
-          'tL0 tI1 tI1 tI1 eD3 .  ',
+          'tI3 tT2 tL0 tT2 tT2 w',
+          '.   tL1 tL2 .   tL0 tT0',
+          'tL1 tP0 tL3 .   .   w',
+          'tI0 tL0 tL2 tT3 tL3 w',
+          'tL0 tI1 tP0 tI1 tL2 tT2',
+          '.   sD1 tL3 tL1 tL3 tI2',
+          'tI0 tL1 .   eD0 tL2 tI0',
         ],
       },
       {
-        id: '1-6', name: 'El arcoíris', rules: [], seed: 66, calm: 160,
+        id: '1-5', name: 'El arcoíris', rules: [], seed: 33, calm: 180,
         tip: 'La doble curva guarda dos caminos en una sola pieza. Cada uno gira hacia su propio lado.',
         memory: 'Cuando paró de llover, el arcoíris empezaba justo en su calle. Nadie la creyó.',
         map: [
@@ -100,6 +92,49 @@ export const CHAPTERS = [
           '.   tI0 w   tX0 .   .  ',
           'tT0 tL0 tI1 tI1 tI1 tL2',
           '.   .   .   w   .   eD0',
+        ],
+      },
+      {
+        id: '1-6', name: 'El charco espejo', rules: [], seed: 5016, calm: 210,
+        tip: 'Nuevo: los portales. El camino que entra en un portal sale por su gemelo (el del mismo número) y sigue en la misma dirección.',
+        memory: 'En el charco más grande se veía otra calle, idéntica pero al revés. Lucía estaba segura de que se podía entrar.',
+        map: [
+          'tL0 .   tL1 tI1 tI1 tL2',
+          'tT1 tL2 tL0 tL2 p1  tI0',
+          'w   tL2 tL3 eD0 tL0 tL3',
+          'tI0 tL2 .   tL1 tI1 sD3',
+          'w   tL0 .   tL0 tI1 tL2',
+          'tL0 tT2 tL3 .   tT1 p1',
+          'tL2 tT3 tL1 .   tL2 w',
+        ],
+      },
+      {
+        id: '1-7', name: 'El paraguas amarillo', rules: [], seed: 6030, calm: 230,
+        tip: 'Una verja 🔒 corta el camino. Lleva primero el camino hasta la llave 🗝️: al alcanzarla, todas las verjas se abren para siempre. Luego tendrás que volver a girar el camino hacia la puerta.',
+        memory: 'Papá abrió el paraguas amarillo y dijo: «Mientras estemos debajo, la tormenta no cuenta».',
+        map: [
+          '.   w   tI1 tI1 tT1 w',
+          'tI3 .   w   tI0 .   w',
+          'tL2 tL1 tI1 tL2 .   tL2',
+          'tL0 tI0 .   tL0 eD3 tT1',
+          '.   tI0 .   .   sD2 w',
+          'tL1 tL3 tL1 tL2 tI0 yD2',
+          'tL0 gI1 tL3 tL0 tL3 tL3',
+        ],
+      },
+      {
+        id: '1-8', name: 'Después de la tormenta', rules: [], seed: 7230, calm: 270,
+        tip: 'Todo lo aprendido a la vez: puentes, un portal y una verja con su llave. Piensa el camino antes de girar.',
+        memory: 'Al final de la calle, entre los charcos, apareció la bicicleta roja. Brillaba como nueva.',
+        map: [
+          'tL1 tL2 tL1 eD3 tL1 tL2',
+          'tL0 tP0 tL3 sD1 fL3 fI0',
+          'tL2 tL0 gL2 tL2 p1  tL3',
+          'tL1 tI1 tL3 tI0 .   tL3',
+          'tL0 p1  .   tI2 tT3 tT2',
+          'tL0 yD3 w   tI0 tI0 .',
+          'tT1 .   tI2 tT2 tL0 tI2',
+          'tL2 tI2 .   tL1 w   tL0',
         ],
       },
     ],
@@ -117,7 +152,7 @@ export const CHAPTERS = [
     outro: 'Tomás abre los ojos con una melodía en la cabeza. Hoy va a salir bien.',
     levels: [
       {
-        id: '2-1', name: 'Notas que flotan', rules: ['gravedad'], gravity: 'up', seed: 3, calm: 130,
+        id: '2-1', name: 'Notas que flotan', rules: ['gravedad'], gravity: 'up', seed: 107, calm: 160,
         tip: 'Las memorias flotantes obedecen a la gravedad del sueño. Usa el control de gravedad para hacerlas caer.',
         memory: 'La primera canción que aprendió tenía solo tres notas, y las tocaba con un dedo.',
         map: [
@@ -130,7 +165,7 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: '2-2', name: 'Un piano en el cielo', rules: ['gravedad4'], seed: 8, calm: 130,
+        id: '2-2', name: 'Un piano en el cielo', rules: ['gravedad4'], seed: 102, calm: 170,
         tip: 'Un piano fuera de lugar bloquea el camino. Ahora la gravedad puede apuntar a los cuatro lados: muévelo antes de colocar la nota.',
         memory: 'El piano del colegio tenía una tecla que nunca sonaba. Él la tocaba igual.',
         map: [
@@ -156,7 +191,7 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: '2-4', name: 'El teatro vacío', rules: ['gravedad4'], seed: 9, calm: 150,
+        id: '2-4', name: 'El teatro vacío', rules: ['gravedad4'], seed: 16, calm: 180,
         tip: 'Si te atascas, la pista muestra el siguiente paso, pero inquieta un poco al soñador.',
         memory: 'En el teatro vacío, su voz rebotaba en las butacas como si alguien contestara.',
         map: [
@@ -197,6 +232,19 @@ export const CHAPTERS = [
           'w   .   eD0 w   oL3 w  ',
         ],
       },
+      {
+        id: '2-7', name: 'El atril encantado', rules: ['gravedad4'], seed: 46, calm: 210,
+        tip: 'Un portal une dos partes del escenario: el camino que entra por uno sale por el otro. Coloca las dos notas flotantes en su hueco, junto a los portales.',
+        memory: 'Antes de salir al escenario, su maestra le dijo: «Toca como cuando nadie te escuchaba».',
+        map: [
+          'sD1 tI1 tL2 .   .   p1 ',
+          '.   .   tI0 w   .   k  ',
+          '.   w   .   oI0 oI0 tI0',
+          '.   .   p1  eD1 tI1 tL3',
+          '.   .   .   .   w   .  ',
+          '.   .   .   .   .   w  ',
+        ],
+      },
     ],
   },
   {
@@ -212,7 +260,7 @@ export const CHAPTERS = [
     outro: 'Elena se despierta sonriendo. Por un momento, la cocina huele igual que entonces.',
     levels: [
       {
-        id: '3-1', name: 'El reloj de la cocina', rules: [], seed: 2, calm: 130,
+        id: '3-1', name: 'El reloj de la cocina', rules: [], seed: 49, calm: 170,
         tip: 'El reloj gira con cada acción. Solo puedes tocar lo que tu camino ya ha alcanzado: gira un recuerdo que te sobre para “esperar” a que el reloj apunte bien.',
         memory: 'El reloj de la cocina adelantaba diez minutos. Nadie lo arregló nunca, a propósito.',
         map: [
@@ -291,6 +339,19 @@ export const CHAPTERS = [
           '.   .   .   .   eD0 .  ',
         ],
       },
+      {
+        id: '3-7', name: 'El reloj de cuco', rules: ['gravedad4', 'tiempo'], gravity: 'up', seed: 24, calm: 220,
+        tip: 'Los recuerdos entrelazados 🔗 giran todos a la vez cuando tocas uno de ellos. Ojo: cada giro también hace avanzar los bucles.',
+        memory: 'El cuco del abuelo salía a cantar las horas aunque nadie le diera cuerda. Elena decía que tenía prisa por verla.',
+        map: [
+          'sD1 mI1 tL2 .   tT0 k  ',
+          'tL0 .   bI0 .   mL1 oI0',
+          '.   tT0 mL0 tI1 mL2 .  ',
+          'tI0 .   .   w   .   .  ',
+          'tT0 tL1 .   .   bL0 tL2',
+          '.   .   w   .   .   eD0',
+        ],
+      },
     ],
   },
 {
@@ -306,7 +367,7 @@ export const CHAPTERS = [
     outro: 'Mateo se despierta antes de que suene la alarma. Por primera vez en semanas, sabe por dónde empezar.',
     levels: [
       {
-        id: '4-1', name: 'El pasillo', mode: 'swap', seed: 61, calm: 120,
+        id: '4-1', name: 'El pasillo', mode: 'swap', seed: 18, calm: 120,
         tip: 'Toca un recuerdo y luego otro para intercambiarlos. Uno de los dos tiene que estar ya en la zona que tu camino ha alcanzado.',
         memory: 'El pasillo olía a goma de borrar y a bocadillo de chorizo.',
         map: [
@@ -317,7 +378,7 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: '4-2', name: 'Las taquillas', mode: 'swap', seed: 62, calm: 140,
+        id: '4-2', name: 'Las taquillas', mode: 'swap', seed: 14, calm: 140,
         tip: 'Fíjate en la forma Y en la dirección: aquí no puedes girar nada, así que cada pieza solo encaja en su sitio.',
         memory: 'Su taquilla, la 214, nunca cerraba bien. Dentro guardaba un dibujo que nadie había visto.',
         map: [
@@ -340,7 +401,7 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: '4-4', name: 'Auriculares', mode: 'swap', seed: 74, calm: 170,
+        id: '4-4', name: 'Auriculares', mode: 'swap', seed: 33, calm: 170,
         tip: 'Las dobles curvas pueden servir en más de un sitio. Coloca primero las piezas más cercanas a tu farol.',
         memory: 'Con los auriculares puestos, el autobús era una película y él era el protagonista.',
         map: [
@@ -366,6 +427,20 @@ export const CHAPTERS = [
           '.   w   eD0 .   tT1 .   .  ',
         ],
       },
+      {
+        id: '4-6', name: 'El último timbre', mode: 'swap', seed: 19, calm: 230,
+        tip: 'Este pasillo tiene portales y una verja 🔒. Lleva el camino hasta la llave 🗝️ para abrirla, y recuerda que cada portal te deja en el otro.',
+        memory: 'Cuando sonó el último timbre, Mateo se quitó los auriculares para escucharlo entero.',
+        map: [
+          'sD2 w   tL1 tI1 p1  tT0',
+          'tI0 tX0 tI0 w   w   tL0',
+          'tL0 tI1 yL3 w   tT0 tZ0',
+          'w   tL1 tT0 tL2 .   p2 ',
+          'p1  tI1 gI1 tL2 w   tI0',
+          'tT0 tP0 w   tI0 tL1 tI0',
+          'tL3 .   w   p2  w   eD0',
+        ],
+      },
     ],
   },
 {
@@ -381,7 +456,7 @@ export const CHAPTERS = [
     outro: 'Nora se despierta con el amanecer entrando por la ventana del faro. Esta vez no le da pena que acabe la noche.',
     levels: [
       {
-        id: '5-1', name: 'La luz del faro', rules: ['perspectiva'], seed: 81, calm: 140,
+        id: '5-1', name: 'La luz del faro', rules: ['perspectiva'], seed: 41, calm: 140,
         tip: 'Algunos recuerdos solo existen de día ☀️ y otros solo de noche 🌙. Cambia de perspectiva para hacerlos aparecer.',
         memory: 'Desde lo alto del faro, los barcos parecían luciérnagas que se habían perdido en el mar.',
         map: [
@@ -393,7 +468,7 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: '5-2', name: 'Marea baja', rules: ['gravedad4', 'perspectiva'], seed: 82, calm: 160,
+        id: '5-2', name: 'Marea baja', rules: ['gravedad4', 'perspectiva'], seed: 69, calm: 190,
         tip: 'La niebla de día no existe de noche, y al revés. Lo que no existe no frena a los recuerdos flotantes.',
         memory: 'Con la marea baja aparecía un camino de piedras hasta la isla. Su padre decía que era un secreto del mar.',
         map: [
@@ -444,6 +519,19 @@ export const CHAPTERS = [
           'tL1 .   tL3 .   .   .  ',
           'fI0 wb  w   .   .   .  ',
           'sD0 .   wb  oL3 k   .  ',
+        ],
+      },
+      {
+        id: '5-6', name: 'La llave del farero', rules: ['perspectiva'], persp: 'b', seed: 88, calm: 240,
+        tip: 'La llave 🗝️ solo se alcanza de día; el portal, solo de noche. Las verjas que abre la llave siguen abiertas aunque cambies la mirada.',
+        memory: 'El farero le dejó la llave del faro «por si algún día necesitas encender la luz tú sola». Nora todavía la lleva al cuello.',
+        map: [
+          'sD2 tL1 tI1 yD3 w   tT0',
+          'tI0 tI0a w  .   p1b tL2',
+          'tL0 tL2 tT0 wb  .   tI0',
+          'w   gI0 tL1 .   wa  tI0',
+          '.   tL0 p1b tI1 .   tI0',
+          'tT0 .   w   tX0 tL1 eD0',
         ],
       },
     ],

@@ -17,6 +17,9 @@ Juego de **exploración y puzles** para Android (Google Play).
   - 🎹 objetos fuera de lugar y recuerdos flotantes → **gravedad** (2 o 4 direcciones, botones o deslizando);
   - ⏳ bucles temporales → **detener el tiempo**;
   - 🌙 recuerdos que solo existen de día o de noche → **perspectiva**; lo que no existe no frena a nada.
+- **Obstáculos en el camino**: 🌀 **portales** (el camino entra por uno y sale por su gemelo), 🔒 **verjas** que
+  solo abre una 🗝️ **llave** (hay que desviarse hasta ella y luego rehacer el camino) y 🔗 **recuerdos
+  entrelazados** que giran todos a la vez.
 - **Figuras**: recta, curva, bifurcación, cruce, **puente** (dos caminos que se cruzan sin tocarse) y
   **doble curva**.
 - **Dinámicas distintas**: girar piezas, mover el mundo con la gravedad, sincronizar relojes, **intercambiar**
@@ -24,15 +27,15 @@ Juego de **exploración y puzles** para Android (Google Play).
 
 ## Contenido
 
-5 soñadores, 29 niveles:
+5 soñadores, 34 niveles:
 
 | Soñador | Capítulo | Dinámica |
 |---|---|---|
-| Lucía, 8 años | La tormenta | Girar recuerdos, anclas, niebla, puentes, dobles curvas |
-| Tomás, 34 años | El concierto | Gravedad (2 y 4 direcciones), pianos fuera de lugar |
-| Elena, 81 años | La cocina de 1962 | Bucles temporales, detener el tiempo, todo combinado |
-| Mateo, 16 años | El laberinto del instituto | Intercambiar piezas: los recuerdos no giran |
-| Nora, 45 años | El faro | Perspectiva día/noche que cambia la física del sueño |
+| Lucía, 8 años | La tormenta | Girar recuerdos, anclas, niebla, puentes, dobles curvas, portales, llaves y verjas |
+| Tomás, 34 años | El concierto | Gravedad (2 y 4 direcciones), pianos fuera de lugar, portales |
+| Elena, 81 años | La cocina de 1962 | Bucles temporales, detener el tiempo, recuerdos entrelazados |
+| Mateo, 16 años | El laberinto del instituto | Intercambiar piezas: los recuerdos no giran; portales y verjas |
+| Nora, 45 años | El faro | Perspectiva día/noche que cambia la física del sueño; llave de día, portal de noche |
 
 Todos los niveles se verifican automáticamente (`npm run verificar`).
 
@@ -48,6 +51,7 @@ www/                 el juego (HTML + CSS + JavaScript, sin dependencias)
 android/             proyecto Android (Capacitor 7)
 tools/solve.mjs      verifica que todos los niveles tienen solución
 tools/gen.mjs        generador de puzles de gravedad
+tools/rotgen.mjs     generador de puzles de giro (puentes, portales, llave y verja)
 store/               icono, gráfico destacado, capturas y política de privacidad para Google Play
 dist/                APK de prueba lista para instalar
 ```

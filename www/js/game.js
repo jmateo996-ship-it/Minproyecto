@@ -201,9 +201,12 @@ function act(action) {
         w: 'Niebla densa: aquí no hay recuerdos',
         s: 'Tu linterna: desde aquí parte el camino',
         e: 'La puerta del despertar',
+        p: 'Un portal: el camino que entra sale por su gemelo, en la misma dirección',
+        y: s.unlocked ? 'La llave ya ha abierto las verjas' : 'La llave 🗝️: lleva el camino hasta ella y se abrirán todas las verjas',
+        g: s.unlocked ? 'Verja abierta: no se puede girar' : 'Verja cerrada 🔒: primero lleva el camino hasta la llave',
       }[cell.k];
       if (msg) toast(msg);
-      if (cell.k === 'f' || cell.k === 'b') { A.sfx.denied(); nudge(cell.id); }
+      if ('fbgy'.includes(cell.k)) { A.sfx.denied(); nudge(cell.id); }
       return;
     }
     if (!E.present(s, cell)) { toast(s.persp === 'a' ? 'Ese recuerdo solo existe de noche 🌙' : 'Ese recuerdo solo existe de día ☀️'); A.sfx.denied(); return; }
@@ -217,7 +220,16 @@ function act(action) {
   if (action.type === 'gravity' && action.dir === s.gravity) return;
   G.undo.push(E.cloneState(s));
   if (G.undo.length > 60) G.undo.shift();
+  const wasUnlocked = s.unlocked;
   E.applyAction(s, action);
+  if (!wasUnlocked && s.unlocked) {
+    toast('🗝️ ¡La llave abre todas las verjas!');
+    A.sfx.freeze(false); vibrate([10, 30, 10]);
+    forEachCell((cell, r, c) => { if (cell.k === 'g' || cell.k === 'y') burst(c + 0.5, r + 0.5, '#ffd27a', 14); });
+  }
+  if (action.type === 'rotate' && s.grid[action.r][action.c].k === 'm' && !G.toldEntangled) {
+    G.toldEntangled = true; toast('🔗 Los recuerdos entrelazados giran todos a la vez');
+  }
   G.hint = null;
   clearHintPulse();
   if (action.type === 'rotate') { A.sfx.tap(); vibrate(8); }
@@ -425,6 +437,7 @@ function burst(x, y, color, n) {
 }
 
 const VEC = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const PORTAL_COLORS = ['#7af0ff', '#ff8ad8', '#b6ff7a', '#ffb36b'];
 const BITS = [1, 2, 4, 8];
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -554,6 +567,28 @@ function drawCell(ctx, cell, v, px, py, lit, t, frozen, ghost) {
     return;
   }
 
+  if (cell.k === 'p') {
+    const col = PORTAL_COLORS[(Number(cell.pair) || 0) % PORTAL_COLORS.length];
+    const on = lit && lit.size;
+    ctx.save();
+    ctx.translate(cx, cy);
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, CS * 0.46);
+    g.addColorStop(0, 'rgba(10,5,30,0.95)'); g.addColorStop(0.7, col + '55'); g.addColorStop(1, col + '00');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, CS * 0.46, 0, TAU); ctx.fill();
+    ctx.rotate(t * (on ? 3 : 1.4) + v.phase);
+    ctx.strokeStyle = col; ctx.lineWidth = CS * 0.05; ctx.lineCap = 'round';
+    if (on) { ctx.shadowColor = col; ctx.shadowBlur = 14; }
+    for (let i = 0; i < 3; i++) {
+      ctx.rotate(TAU / 3);
+      ctx.beginPath(); ctx.arc(0, 0, CS * (0.16 + i * 0.07), 0, Math.PI * 1.1); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.font = `bold ${Math.round(CS * 0.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = col; ctx.fillText(cell.pair, px + CS * 0.82, py + CS * 0.18);
+    layerIcon();
+    return;
+  }
+
   const pad = CS * 0.06;
   let bob = 0;
   if (cell.k === 'o') bob = Math.sin(t * 2.2 + v.phase) * CS * 0.035;
@@ -571,7 +606,10 @@ function drawCell(ctx, cell, v, px, py, lit, t, frozen, ghost) {
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
       ctx.beginPath(); ctx.ellipse(cx, py + CS * 0.95, CS * 0.32, CS * 0.06, 0, 0, TAU); ctx.fill();
     }
-    const fill = { t: 'rgba(246,236,214,0.94)', f: 'rgba(236,224,196,0.96)', o: 'rgba(214,232,255,0.94)', b: 'rgba(226,210,255,0.95)' }[cell.k];
+    const fill = {
+      t: 'rgba(246,236,214,0.94)', f: 'rgba(236,224,196,0.96)', o: 'rgba(214,232,255,0.94)', b: 'rgba(226,210,255,0.95)',
+      m: 'rgba(255,214,232,0.95)', y: 'rgba(255,236,170,0.97)', g: G.s.unlocked ? 'rgba(200,196,210,0.9)' : 'rgba(120,112,140,0.95)',
+    }[cell.k];
     ctx.fillStyle = fill;
     roundRect(ctx, px + pad, y0 + pad, CS - pad * 2, CS - pad * 2, CS * 0.16); ctx.fill();
     if (ghost) {
@@ -582,8 +620,13 @@ function drawCell(ctx, cell, v, px, py, lit, t, frozen, ghost) {
       ctx.strokeStyle = pal.glow; ctx.lineWidth = 2;
       roundRect(ctx, px + pad, y0 + pad, CS - pad * 2, CS - pad * 2, CS * 0.16); ctx.stroke();
     }
-    if (cell.k === 'f') {
-      ctx.strokeStyle = '#c99a3c'; ctx.lineWidth = 3;
+    if (cell.k === 'm') {
+      ctx.strokeStyle = 'rgba(220,80,150,0.85)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
+      roundRect(ctx, px + pad + 2, y0 + pad + 2, CS - pad * 2 - 4, CS - pad * 2 - 4, CS * 0.13); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (cell.k === 'f' || cell.k === 'y' || cell.k === 'g') {
+      ctx.strokeStyle = cell.k === 'g' ? '#55506a' : '#c99a3c'; ctx.lineWidth = 3;
       roundRect(ctx, px + pad + 2, y0 + pad + 2, CS - pad * 2 - 4, CS - pad * 2 - 4, CS * 0.13); ctx.stroke();
     }
     if (cell.k === 'o') {
@@ -606,11 +649,11 @@ function drawCell(ctx, cell, v, px, py, lit, t, frozen, ghost) {
       }
       ctx.restore();
     }
-    if (cell.k !== 'b') {
+    if (cell.k !== 'b' && cell.k !== 'g') {
       const a0 = ctx.globalAlpha;
-      ctx.globalAlpha = a0 * 0.3;
-      ctx.font = `${Math.round(CS * 0.36)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(iconFor(cell), px + CS * 0.73, y0 + CS * 0.73);
+      ctx.globalAlpha = a0 * (cell.k === 'y' || cell.k === 'm' ? 0.85 : 0.3);
+      ctx.font = `${Math.round(CS * (cell.k === 'y' || cell.k === 'm' ? 0.26 : 0.36))}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(cell.k === 'y' ? '🗝️' : cell.k === 'm' ? '🔗' : iconFor(cell), px + CS * 0.76, y0 + CS * 0.76);
       ctx.globalAlpha = a0;
     }
   }
@@ -665,6 +708,16 @@ function drawCell(ctx, cell, v, px, py, lit, t, frozen, ghost) {
     ctx.font = `${Math.round(CS * 0.24)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(frozen ? '❄️' : '⏳', px + CS * 0.78, y0 + CS * 0.22);
   }
+  if (cell.k === 'g' && !G.s.unlocked) {
+    // Barrotes de la verja cerrada
+    ctx.strokeStyle = 'rgba(40,32,60,0.95)'; ctx.lineWidth = CS * 0.06; ctx.lineCap = 'round';
+    for (let i = 1; i <= 4; i++) {
+      const x = px + pad + (CS - pad * 2) * i / 5;
+      ctx.beginPath(); ctx.moveTo(x, y0 + pad + 3); ctx.lineTo(x, y0 + CS - pad - 3); ctx.stroke();
+    }
+    ctx.font = `${Math.round(CS * 0.3)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🔒', cx, cy);
+  }
   layerIcon();
 }
 
@@ -678,12 +731,20 @@ function drawDreamer(ctx, t) {
     const f = Math.min(G.walker.t, p.length - 1);
     const i = Math.floor(f), k = f - i;
     const a = p[i], b = p[Math.min(i + 1, p.length - 1)];
-    x = a[1] + 0.5 + (b[1] - a[1]) * k; y = a[0] + 0.5 + (b[0] - a[0]) * k;
+    if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 1) {
+      // Salto por un portal: desaparece en uno y aparece en su gemelo
+      const q = k < 0.5 ? a : b;
+      x = q[1] + 0.5; y = q[0] + 0.5;
+      ctx.globalAlpha = Math.abs(1 - k * 2);
+    } else {
+      x = a[1] + 0.5 + (b[1] - a[1]) * k; y = a[0] + 0.5 + (b[0] - a[0]) * k;
+    }
     if (b[1] !== a[1]) face = b[1] > a[1] ? 1 : -1;
     G.face = face;
     walking = f < p.length - 1 ? 1 : 0;
   }
   drawCharacter(ctx, G.ch.who, OX + x * CS, OY + y * CS + CS * 0.4, CS * 1.12, t, { walk: walking, face, lantern: true });
+  ctx.globalAlpha = 1;
 }
 
 function update(dt) {

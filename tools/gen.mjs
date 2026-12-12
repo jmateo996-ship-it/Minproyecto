@@ -57,7 +57,7 @@ export function gen({ persp = false, layerWalls = 0, target = 6, map, extras = [
   }
   if (best) {
     console.log('depth', best.depth);
-    console.log(best.s.grid.map((row) => "'" + row.map((c) => !c ? '.   ' : c.k === 'k' || c.k === 'w' ? (c.k + (c.ly || '')).padEnd(4) : (c.k + c.sh + c.r + (c.ly || '')).padEnd(4)).join(' ') + "',").join('\n'));
+    console.log(best.s.grid.map((row) => "'" + row.map((c) => !c ? '.   ' : c.k === 'k' || c.k === 'w' ? (c.k + (c.ly || '')).padEnd(4) : c.k === 'p' ? ('p' + c.pair + (c.ly || '')).padEnd(4) : (c.k + c.sh + c.r + (c.ly || '')).padEnd(4)).join(' ') + "',").join('\n'));
   }
   return best;
 }

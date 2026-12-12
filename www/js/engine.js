@@ -29,8 +29,11 @@ export function rotMask(m, r) {
 //  s farol de entrada   e puerta del despertar
 //  o memoria flotante (cae con la gravedad)   b bucle temporal (gira solo)
 //  k incongruencia (cae con la gravedad y estorba)   w niebla densa
+//  pN portal: el camino que entra sale por el otro portal N, en la misma dirección
+//  y llave (pieza anclada: al alcanzarla se abren todas las verjas)   g verja (cerrada hasta tener la llave)
+//  m recuerdo entrelazado: al girar uno giran todos los entrelazados
 // Capa opcional: 'a' (solo existe de día) o 'b' (solo de noche).
-export const ROTATABLE = new Set(['t', 'o']);
+export const ROTATABLE = new Set(['t', 'o', 'm']);
 export const MOBILE = new Set(['o', 'k']);
 
 export const present = (s, cell) => !!cell && (!cell.ly || cell.ly === s.persp);
@@ -57,6 +60,7 @@ function parseToken(tok) {
   if (tok === '.') return null;
   const k = tok[0];
   if (k === 'k' || k === 'w') return { k, sh: null, r: 0, ly: tok[1] || null, id: nextId++ };
+  if (k === 'p') return { k, sh: null, r: 0, pair: tok[1], ly: tok[2] || null, id: nextId++ };
   return { k, sh: tok[1], r: Number(tok[2] || 0), ly: tok[3] || null, id: nextId++ };
 }
 
@@ -65,7 +69,7 @@ export function parseLevel(def) {
   const rows = grid.length, cols = grid[0].length;
   const s = {
     rows, cols, grid, gravity: def.gravity || 'down', time: 'flow', persp: def.persp || 'a',
-    mode: def.mode || 'rotate', moves: 0, known: new Set(),
+    mode: def.mode || 'rotate', moves: 0, known: new Set(), unlocked: false,
   };
   if (def.scramble !== false) {
     const seed = def.seed || 7;
@@ -80,17 +84,21 @@ export function parseLevel(def) {
         for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
         pos.forEach(([r, c], i) => { grid[r][c] = cells[i]; });
       } else {
+        const shift = hasKind(s, 'm') ? 1 + Math.floor(rnd() * 3) : 0;
         for (const row of grid) for (const c of row) {
           if (c && c.k === 't' && PERIOD[c.sh] > 1) c.r = Math.floor(rnd() * 4);
+          if (c && c.k === 'm') c.r = (c.r + shift) % 4;
           if (c && c.k === 'o' && def.scrambleFloats && PERIOD[c.sh] > 1) c.r = Math.floor(rnd() * 4);
         }
       }
       settle(s);
-      if (!isSolved(s)) break;
+      s.unlocked = false;
+      if (!isSolved(s) && !reachesKey(s)) break;
     }
   }
   settle(s);
   s.known = new Set();
+  s.unlocked = false;
   updateKnown(s);
   if (s.mode === 'swap') {
     // Camino diseñado, en orden desde el farol, con la pieza que corresponde a cada casilla.
@@ -122,14 +130,39 @@ export function swapHint(s) {
 }
 
 // Zona explorada: todo lo que el camino ha alcanzado alguna vez (o tiene justo delante).
+// Si el camino alcanza una llave, las verjas quedan abiertas para siempre.
 export function updateKnown(s) {
-  for (const k of explore(s).front) s.known.add(k);
+  let ex = explore(s);
+  if (!s.unlocked && reachesKey(s, ex)) { s.unlocked = true; ex = explore(s); }
+  for (const k of ex.front) s.known.add(k);
 }
+
+export function hasKind(s, k) {
+  return s.grid.some((row) => row.some((c) => c && c.k === k));
+}
+
+function reachesKey(s, ex = explore(s)) {
+  for (const k of ex.seen) { const c = s.grid[Math.floor(k / 64)][k % 64]; if (c && c.k === 'y') return true; }
+  return false;
+}
+
+// Portal gemelo del de (r, c).
+export function twinOf(s, r, c) {
+  const p = s.grid[r][c];
+  for (let i = 0; i < s.rows; i++) for (let j = 0; j < s.cols; j++) {
+    const q = s.grid[i][j];
+    if (q && q.k === 'p' && q.pair === p.pair && (i !== r || j !== c)) return [i, j];
+  }
+  return null;
+}
+
+// ¿Deja pasar el camino esta celda? (las verjas, solo abiertas)
+const passable = (s, cell) => present(s, cell) && (cell.k !== 'g' || s.unlocked);
 
 export function cloneState(s) {
   return {
     rows: s.rows, cols: s.cols, gravity: s.gravity, time: s.time, persp: s.persp, mode: s.mode, moves: s.moves,
-    known: new Set(s.known), target: s.target,
+    known: new Set(s.known), target: s.target, unlocked: s.unlocked,
     grid: s.grid.map((row) => row.map((c) => (c ? { ...c } : null))),
   };
 }
@@ -200,14 +233,26 @@ export function explore(s) {
   visit(start[0], start[1], 0, null);
   while (nodes.length) {
     const [r, c, ch] = nodes.shift();
-    const m = channelsOf(s.grid[r][c])[ch];
-    for (const d of DIRS) {
+    const cur = s.grid[r][c];
+    // En un portal, el "canal" es la dirección en la que sale el camino.
+    const m = cur.k === 'p' ? DIRS[ch].bit : channelsOf(cur)[ch];
+    for (let di = 0; di < 4; di++) {
+      const d = DIRS[di];
       if (!(m & d.bit)) continue;
       const nr = r + d.dr, nc = c + d.dc;
       if (nr < 0 || nc < 0 || nr >= s.rows || nc >= s.cols) continue;
       front.add(ck(nr, nc));
       const nb = s.grid[nr][nc];
-      if (!present(s, nb)) continue;
+      if (!passable(s, nb)) continue;
+      if (nb.k === 'p') {
+        const tw = twinOf(s, nr, nc);
+        visit(nr, nc, di, ck(r, c) * 4 + ch);
+        if (tw && present(s, s.grid[tw[0]][tw[1]]) && visit(tw[0], tw[1], di, ck(nr, nc) * 4 + di)) {
+          front.add(ck(tw[0], tw[1]));
+          nodes.push([tw[0], tw[1], di]);
+        }
+        continue;
+      }
       const chs = channelsOf(nb);
       for (let j = 0; j < chs.length; j++) {
         if (!(chs[j] & d.opp)) continue;
@@ -255,7 +300,9 @@ export function canSwap(s, a, b, front) {
 
 export function rotateAt(s, r, c) {
   if (!canRotate(s, r, c)) return false;
-  s.grid[r][c].r = (s.grid[r][c].r + 1) % 4;
+  if (s.grid[r][c].k === 'm') {
+    for (const row of s.grid) for (const x of row) if (x && x.k === 'm') x.r = (x.r + 1) % 4;
+  } else s.grid[r][c].r = (s.grid[r][c].r + 1) % 4;
   s.moves++;
   tickLoops(s);
   updateKnown(s);
@@ -299,10 +346,10 @@ export function togglePersp(s) {
 }
 
 export function stateKey(s) {
-  let out = s.gravity[0] + (s.time === 'flow' ? 'F' : 'Z') + s.persp;
+  let out = s.gravity[0] + (s.time === 'flow' ? 'F' : 'Z') + s.persp + (s.unlocked ? 'U' : 'L');
   for (const row of s.grid) for (const c of row) {
     if (!c) out += '.';
-    else if (c.sh && c.k !== 's' && c.k !== 'e' && c.k !== 'f') out += c.k + c.sh + (c.r % PERIOD[c.sh]) + (c.ly || '');
+    else if (c.sh && c.k !== 's' && c.k !== 'e' && c.k !== 'f' && c.k !== 'g' && c.k !== 'y') out += c.k + c.sh + (c.r % PERIOD[c.sh]) + (c.ly || '');
     else out += c.k;
   }
   out += '|';
@@ -346,7 +393,7 @@ export function applyAction(s, a) {
 }
 
 // Niveles solo de giro: Dijkstra sobre (celda, lado de entrada); coste = giros necesarios.
-function solveRotationOnly(s0) {
+function solveRotationOnly(s0, goal = 'e') {
   const st = findKind(s0, 's');
   const key = (r, c, d) => (r * 64 + c) * 4 + d;
   const dist = new Map(), prev = new Map();
@@ -369,13 +416,23 @@ function solveRotationOnly(s0) {
     const k = key(r, c, din);
     if (dist.get(k) < cost) continue;
     const cell = s0.grid[r][c];
-    if (!cell || !cell.sh) continue;
+    if (!cell || !passable(s0, cell)) continue;
+    if (cell.k === 'p') {
+      // Sale por el portal gemelo en la misma dirección en la que entró
+      const tw = twinOf(s0, r, c);
+      if (!tw) continue;
+      const out = (din + 2) % 4, d = DIRS[out];
+      const nr = tw[0] + d.dr, nc = tw[1] + d.dc;
+      if (nr >= 0 && nc >= 0 && nr < s0.rows && nc < s0.cols) push(cost, nr, nc, din, k, 0);
+      continue;
+    }
+    if (!cell.sh) continue;
     const inBit = DIRS[din].bit;
     const opts = ROTATABLE.has(cell.k) ? [0, 1, 2, 3] : [0];
     for (const add of opts) {
       const ch = channelsOf(cell, add).find((m) => m & inBit);
       if (!ch) continue;
-      if (cell.k === 'e') return rebuild(k);
+      if (cell.k === goal) return rebuild(k);
       DIRS.forEach((d, i) => {
         if (i === din || !(ch & d.bit)) return;
         const nr = r + d.dr, nc = c + d.dc;
@@ -392,6 +449,7 @@ function solveRotationOnly(s0) {
       const p = prev.get(cur);
       const cell = Math.floor(p.from / 4);
       for (let i = 0; i < p.rot; i++) acts.push({ type: 'rotate', r: Math.floor(cell / 64), c: cell % 64 });
+      // (los portales no se giran: rot = 0)
       cur = p.from;
     }
     return acts.reverse();
@@ -412,13 +470,23 @@ export function solve(s0, rules = [], limit = 300000) {
     if (isSolved(t)) return acts;
   }
   const simple = s0.mode === 'rotate' && !rules.length &&
-    !s0.grid.some((row) => row.some((c) => c && (c.k === 'b' || MOBILE.has(c.k) || c.ly)));
+    !s0.grid.some((row) => row.some((c) => c && (c.k === 'b' || c.k === 'm' || MOBILE.has(c.k) || c.ly)));
   if (simple) {
-    const acts = solveRotationOnly(s0);
-    if (acts) {
-      const t = cloneState(s0);
-      if (acts.every((a) => applyAction(t, a)) && isSolved(t)) return acts;
+    // Con llave: primero hasta la llave (verjas cerradas), luego hasta la puerta.
+    const t = cloneState(s0);
+    const acts = [];
+    let ok = true;
+    if (!t.unlocked && hasKind(t, 'y')) {
+      const a1 = solveRotationOnly(t, 'y');
+      if (!a1 || !a1.every((a) => applyAction(t, a)) || !t.unlocked) ok = false;
+      else acts.push(...a1);
     }
+    if (ok && !isSolved(t)) {
+      const a2 = solveRotationOnly(t, 'e');
+      if (!a2 || !a2.every((a) => applyAction(t, a))) ok = false;
+      else acts.push(...a2);
+    }
+    if (ok && isSolved(t)) return acts;
   }
   const seen = new Map([[stateKey(s0), null]]);
   let frontier = [[s0, stateKey(s0)]];
