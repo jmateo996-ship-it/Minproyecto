@@ -11,7 +11,7 @@ let save;
 try { save = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) { save = {}; }
 save.stars = save.stars || {};
 save.seen = save.seen || {};
-const persist = () => localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } };
 const isUnlocked = (i) => i === 0 || !!save.stars[ALL_LEVELS[i - 1].id];
 const globalIndex = (lv) => ALL_LEVELS.findIndex((l) => l.id === lv.id);
 

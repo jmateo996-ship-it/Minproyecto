@@ -1,6 +1,7 @@
 // Sonido generado en tiempo real con Web Audio: sin archivos externos.
 let ctx = null, master = null, padGain = null, padNodes = [];
-let muted = localStorage.getItem('cds-muted') === '1';
+let muted = false;
+try { muted = localStorage.getItem('cds-muted') === '1'; } catch (e) { /* sin almacenamiento */ }
 const SCALES = [
   [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33], // Do pentatónica
   [220.0, 246.94, 293.66, 329.63, 369.99, 440.0, 493.88],
@@ -10,7 +11,8 @@ let scale = SCALES[0];
 
 export function isMuted() { return muted; }
 export function setMuted(m) {
-  muted = m; localStorage.setItem('cds-muted', m ? '1' : '0');
+  muted = m;
+  try { localStorage.setItem('cds-muted', m ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
   if (master) master.gain.setTargetAtTime(m ? 0 : 0.8, ctx.currentTime, 0.1);
 }
 
