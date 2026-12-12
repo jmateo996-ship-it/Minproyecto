@@ -136,3 +136,7 @@ ul.how li span { font-size: 1.4rem; width: 1.8rem; text-align: center; flex: non
 .stars .off { opacity: .2; }
 .memory { font-style: italic; color: #fff3d6; background: rgba(255, 255, 255, .06); border-radius: 14px; padding: .8rem 1rem; }
 .small-note { color: var(--ink-dim); font-size: .85rem; }
+
+canvas.portrait { width: 3.2rem; height: 3.2rem; display: block; border-radius: 50%; }
+canvas.portrait.big { width: 7rem; height: 7rem; margin: 0 auto; box-shadow: 0 0 30px rgba(255, 210, 122, .35); }
+.chapter-face { overflow: hidden; }

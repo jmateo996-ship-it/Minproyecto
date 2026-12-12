@@ -56,8 +56,9 @@ Para cada actualización, sube `versionCode` (y `versionName`) en `android/app/b
 > 💗 El sueño cambia con la estabilidad emocional de quien duerme: si pierde la calma, el mundo se vuelve inquieto… y luego pesadilla.
 > 🎹 No hay enemigos, sino incongruencias: pianos que flotan, relojes atrapados en bucles. Para resolverlas, cambia las reglas del sueño: invierte la gravedad o detén el tiempo.
 >
-> • 3 soñadores con su propia historia: una niña que teme a la tormenta, un músico antes de su gran concierto y una abuela que vuelve a su cocina de 1962.
-> • 14 sueños hechos a mano, cada uno con un recuerdo que reconstruir.
+> • 5 soñadores con su propia historia: una niña que teme a la tormenta, un músico antes de su gran concierto, una abuela que vuelve a su cocina de 1962, un adolescente la noche antes de un examen y una farera entre el día y la noche.
+> • 29 sueños hechos a mano, cada uno con un recuerdo que reconstruir.
+> • Puzles que cambian: girar piezas, invertir la gravedad, detener relojes, recomponer mapas rotos y mirar el sueño de día o de noche.
 > • Música ambiental que reacciona a la calma del soñador.
 > • Sin anuncios, sin compras, sin conexión a internet.
 

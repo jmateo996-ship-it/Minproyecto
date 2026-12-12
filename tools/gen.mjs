@@ -1,9 +1,9 @@
 // Búsqueda aleatoria de muros + posiciones iniciales que maximicen los cambios de gravedad necesarios.
-import { parseLevel, cloneState, setGravity, isSolved, stateKey, MOBILE } from '../www/js/engine.js';
+import { parseLevel, cloneState, setGravity, togglePersp, isSolved, stateKey, MOBILE } from '../www/js/engine.js';
 
 function rng(seed) { return () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }; }
 
-export function gen({ target = 6, map, extras = [], gravity = 'down', dirs = ['down', 'left', 'up', 'right'], walls = 4, tries = 60, samples = 500, seed = 1 }) {
+export function gen({ persp = false, layerWalls = 0, target = 6, map, extras = [], gravity = 'down', dirs = ['down', 'left', 'up', 'right'], walls = 4, tries = 60, samples = 500, seed = 1 }) {
   const R = rng(seed);
   const tpl = parseLevel({ map, scramble: false, gravity });
   const pieces = [];
@@ -20,6 +20,7 @@ export function gen({ target = 6, map, extras = [], gravity = 'down', dirs = ['d
     const voids = [];
     for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) if (!s.grid[r][c] && !targets.has(r * 64 + c)) voids.push([r, c]);
     for (let i = 0; i < walls; i++) { const j = Math.floor(R() * voids.length); const [r, c] = voids.splice(j, 1)[0]; s.grid[r][c] = { k: 'w', sh: null, r: 0, id: 8000 + i }; }
+    for (let i = 0; i < layerWalls; i++) { const j = Math.floor(R() * voids.length); const [r, c] = voids.splice(j, 1)[0]; s.grid[r][c] = { k: 'w', sh: null, r: 0, ly: R() < 0.5 ? 'a' : 'b', id: 8500 + i }; }
     const free = [];
     for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) if (!s.grid[r][c]) free.push([r, c]);
     const tried = new Set();
@@ -43,9 +44,9 @@ export function gen({ target = 6, map, extras = [], gravity = 'down', dirs = ['d
     let fr = [s0], d = 0;
     while (fr.length && d < 20) {
       d++; const nx = [];
-      for (const s of fr) for (const g of dirs) {
+      for (const s of fr) for (const g of persp ? [...dirs, 'P'] : dirs) {
         if (g === s.gravity) continue;
-        const t = cloneState(s); setGravity(t, g);
+        const t = cloneState(s); if (g === 'P') togglePersp(t); else setGravity(t, g);
         const k = stateKey(t); if (seen.has(k)) continue; seen.add(k);
         if (isSolved(t)) return d;
         nx.push(t);
@@ -56,7 +57,7 @@ export function gen({ target = 6, map, extras = [], gravity = 'down', dirs = ['d
   }
   if (best) {
     console.log('depth', best.depth);
-    console.log(best.s.grid.map((row) => "'" + row.map((c) => !c ? '.  ' : c.k === 'k' || c.k === 'w' ? c.k + '  ' : c.k + c.sh + c.r).join(' ') + "',").join('\n'));
+    console.log(best.s.grid.map((row) => "'" + row.map((c) => !c ? '.   ' : c.k === 'k' || c.k === 'w' ? (c.k + (c.ly || '')).padEnd(4) : (c.k + c.sh + c.r + (c.ly || '')).padEnd(4)).join(' ') + "',").join('\n'));
   }
   return best;
 }

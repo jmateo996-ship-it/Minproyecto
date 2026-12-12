@@ -7,29 +7,34 @@ Juego de **exploración y puzles** para Android (Google Play).
 
 ## Cómo se juega
 
-- **Conecta** la linterna del archivista 🏮 con la puerta del despertar 🌅 girando recuerdos (piezas de mapa).
-- **Estabilidad emocional**: el soñador pierde calma con el tiempo y con cada acción, y la recupera cada vez que
-  unes un recuerdo nuevo al camino. El mundo cambia según su estado:
-  - *Calma* (≥ 60 %): colores suaves.
-  - *Inquietud* (30–60 %): el sueño ondula, la música se apaga.
-  - *Pesadilla* (< 30 %): tonos rojos y **turbulencias**: los recuerdos sueltos giran solos.
-  - A 0 % el soñador se despierta de golpe y hay que volver a empezar.
-- **Incongruencias** (no hay enemigos): se resuelven **cambiando las reglas físicas del sueño**:
-  - 🎹 *Objetos fuera de lugar* y recuerdos flotantes → cambia la **gravedad** (botones o deslizando el dedo).
-  - ⏳ *Bucles temporales* que giran con cada acción → **detén el tiempo** (pero entonces nada más puede girar).
-- Estrellas según la estabilidad final, pistas (cuestan calma) y deshacer.
+- **Conecta** el farol con la puerta del despertar 🌅 uniendo recuerdos (piezas de mapa). El soñador de cada
+  sueño (Lucía, Tomás, Elena, Mateo o Nora, cada uno dibujado con su aspecto) recorre el camino al terminar.
+- **Sin atajos desde el final**: solo puedes tocar lo que tu camino ya ha alcanzado o tiene justo delante.
+  Lo demás duerme bajo la niebla del olvido.
+- **Estabilidad emocional**: el soñador pierde calma con el tiempo y con cada acción, y la recupera al unir
+  recuerdos nuevos. *Calma* → *Inquietud* (el sueño ondula) → *Pesadilla* (turbulencias). A 0 % se despierta.
+- **Incongruencias** (no hay enemigos), que se resuelven cambiando las reglas del sueño:
+  - 🎹 objetos fuera de lugar y recuerdos flotantes → **gravedad** (2 o 4 direcciones, botones o deslizando);
+  - ⏳ bucles temporales → **detener el tiempo**;
+  - 🌙 recuerdos que solo existen de día o de noche → **perspectiva**; lo que no existe no frena a nada.
+- **Figuras**: recta, curva, bifurcación, cruce, **puente** (dos caminos que se cruzan sin tocarse) y
+  **doble curva**.
+- **Dinámicas distintas**: girar piezas, mover el mundo con la gravedad, sincronizar relojes, **intercambiar**
+  piezas de un mapa roto (capítulo de Mateo) y alternar **día y noche** (capítulo de Nora).
 
 ## Contenido
 
-3 soñadores, 14 niveles, cada uno con su recuerdo reconstruido:
+5 soñadores, 29 niveles:
 
-| Soñador | Capítulo | Mecánica nueva |
+| Soñador | Capítulo | Dinámica |
 |---|---|---|
-| Lucía, 8 años | La tormenta | Girar recuerdos, anclas, niebla |
+| Lucía, 8 años | La tormenta | Girar recuerdos, anclas, niebla, puentes, dobles curvas |
 | Tomás, 34 años | El concierto | Gravedad (2 y 4 direcciones), pianos fuera de lugar |
 | Elena, 81 años | La cocina de 1962 | Bucles temporales, detener el tiempo, todo combinado |
+| Mateo, 16 años | El laberinto del instituto | Intercambiar piezas: los recuerdos no giran |
+| Nora, 45 años | El faro | Perspectiva día/noche que cambia la física del sueño |
 
-Todos los niveles se verifican automáticamente con un solucionador (búsqueda en anchura).
+Todos los niveles se verifican automáticamente (`npm run verificar`).
 
 ## Estructura
 
@@ -39,6 +44,7 @@ www/                 el juego (HTML + CSS + JavaScript, sin dependencias)
   js/levels.js       soñadores, niveles y textos
   js/game.js         pantallas, dibujo en canvas, controles táctiles
   js/audio.js        música y efectos generados con Web Audio (sin archivos)
+  js/characters.js   los soñadores dibujados en canvas (caminan con el farol)
 android/             proyecto Android (Capacitor 7)
 tools/solve.mjs      verifica que todos los niveles tienen solución
 tools/gen.mjs        generador de puzles de gravedad

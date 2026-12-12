@@ -2,7 +2,7 @@
 import { parseLevel, solve } from '../www/js/engine.js';
 import { CHAPTERS } from '../www/js/levels.js';
 
-const fmt = (a) => a.type === 'rotate' ? `R(${a.r},${a.c})` : a.type === 'gravity' ? `G:${a.dir}` : 'T';
+const fmt = (a) => a.type === 'rotate' ? `R(${a.r},${a.c})` : a.type === 'swap' ? `S(${a.a}|${a.b})` : a.type === 'gravity' ? `G:${a.dir}` : a.type === 'persp' ? 'P' : 'T';
 let bad = 0;
 const only = process.argv[2];
 for (const ch of CHAPTERS) for (const lv of ch.levels) {

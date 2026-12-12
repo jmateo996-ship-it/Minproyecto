@@ -1,6 +1,7 @@
 import * as E from './engine.js';
 import { CHAPTERS, ALL_LEVELS } from './levels.js';
 import * as A from './audio.js';
+import { drawCharacter, drawPortrait } from './characters.js';
 
 const $ = (id) => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -55,8 +56,7 @@ function renderMap() {
     const div = document.createElement('div');
     div.className = 'chapter' + (locked ? ' locked' : '');
     div.style.background = `linear-gradient(160deg, ${ch.palette.a}55, rgba(255,255,255,.02))`;
-    const face = ['👧', '🧑‍🎤', '👵'][ci] || '💤';
-    div.innerHTML = `<div class="chapter-head"><div class="chapter-face">${locked ? '🔒' : face}</div>
+    div.innerHTML = `<div class="chapter-head"><div class="chapter-face">${locked ? '🔒' : '<canvas class="portrait"></canvas>'}</div>
       <div><div class="chapter-name">${ch.dreamer}, ${ch.age}</div><div class="chapter-sub">${ch.title}</div></div></div>`;
     const lv = document.createElement('div'); lv.className = 'levels';
     ch.levels.forEach((l, li) => {
@@ -76,6 +76,8 @@ function renderMap() {
     });
     div.appendChild(lv);
     box.appendChild(div);
+    const pc = div.querySelector('canvas.portrait');
+    if (pc) drawPortrait(pc, ch.who, ch.palette.a);
   });
   const foot = document.createElement('p');
   foot.className = 'small-note'; foot.style.textAlign = 'center';
@@ -85,12 +87,13 @@ function renderMap() {
 
 function openStory(ci, gi) {
   const ch = CHAPTERS[ci];
-  $('story-dreamer').textContent = ['👧', '🧑‍🎤', '👵'][ci] || '💤';
+  $('story-dreamer').innerHTML = '<canvas class="portrait big"></canvas>';
   $('story-title').textContent = `${ch.dreamer} · ${ch.title}`;
   $('story-text').textContent = ch.intro;
   $('btn-story-go').onclick = () => { A.sfx.tap(); save.seen[ch.id] = true; persist(); startLevel(gi); };
   setBgPalette(ch.palette);
   show('story');
+  drawPortrait($('story-dreamer').querySelector('canvas'), ch.who, ch.palette.a);
 }
 
 // ---------- Estado de partida ----------
@@ -102,9 +105,9 @@ function startLevel(gi) {
   const s = E.parseLevel(lv);
   G = {
     gi, lv, ch, s, undo: [], stab: 100, started: false, paused: false, won: false, failed: false,
-    vis: new Map(), sparks: [], turbT: 0, hint: null, walker: null, shake: 0, mood: 'calm', time: 0,
+    vis: new Map(), sparks: [], turbT: 0, hint: null, walker: null, shake: 0, mood: 'calm', time: 0, sel: null,
   };
-  G.connected = E.explore(s).seen;
+  refreshExplore();
   G.everConnected = new Set();
   forEachCell((cell, r, c) => { if (G.connected.has(r * 64 + c)) G.everConnected.add(cell.id); });
   syncVis(true);
@@ -114,6 +117,7 @@ function startLevel(gi) {
   $('grav2').classList.toggle('hidden', !rules.includes('gravedad'));
   $('grav4').classList.toggle('hidden', !rules.includes('gravedad4'));
   $('timegrp').classList.toggle('hidden', !rules.includes('tiempo'));
+  $('perspgrp').classList.toggle('hidden', !rules.includes('perspectiva'));
   updateControls();
   setBgPalette(ch.palette);
   A.unlock(); A.setChapter(lv.chapter);
@@ -159,6 +163,10 @@ function updateControls() {
   $('btn-time').classList.toggle('on', frozen);
   $('time-ico').textContent = frozen ? '❄️' : '⏳';
   $('time-label').textContent = frozen ? 'Reanudar tiempo' : 'Detener tiempo';
+  const night = s.persp === 'b';
+  $('persp-ico').textContent = night ? '🌙' : '☀️';
+  $('persp-label').textContent = night ? 'Noche' : 'Día';
+  $('btn-persp').classList.toggle('on', night);
 }
 
 function updateHud() {
@@ -198,7 +206,13 @@ function act(action) {
       if (cell.k === 'f' || cell.k === 'b') { A.sfx.denied(); nudge(cell.id); }
       return;
     }
+    if (!E.present(s, cell)) { toast(s.persp === 'a' ? 'Ese recuerdo solo existe de noche 🌙' : 'Ese recuerdo solo existe de día ☀️'); A.sfx.denied(); return; }
     if (s.time === 'frozen') { toast('El tiempo está detenido: nada puede girar'); A.sfx.denied(); nudge(cell.id); return; }
+    if (!E.canTouch(s, action.r, action.c)) { toast('Ese recuerdo aún duerme: avanza desde el farol para alcanzarlo'); A.sfx.denied(); nudge(cell.id); return; }
+  }
+  if (action.type === 'swap') {
+    if (s.time === 'frozen') { toast('El tiempo está detenido: nada puede moverse'); A.sfx.denied(); return; }
+    if (!E.canSwap(s, action.a, action.b)) { toast('Uno de los dos recuerdos debe estar en la zona que ya has explorado'); A.sfx.denied(); return; }
   }
   if (action.type === 'gravity' && action.dir === s.gravity) return;
   G.undo.push(E.cloneState(s));
@@ -209,8 +223,16 @@ function act(action) {
   if (action.type === 'rotate') { A.sfx.tap(); vibrate(8); }
   if (action.type === 'gravity') { A.sfx.gravity(action.dir === 'up'); vibrate(20); G.shake = Math.max(G.shake, 0.4); }
   if (action.type === 'time') { A.sfx.freeze(s.time === 'frozen'); vibrate(15); }
+  if (action.type === 'swap') { A.sfx.tap(); A.sfx.step(); vibrate(10); }
+  if (action.type === 'persp') { A.sfx.freeze(s.persp === 'b'); vibrate(15); G.flash = 1; }
   G.stab -= 1;
   afterChange();
+}
+
+function refreshExplore() {
+  const ex = E.explore(G.s);
+  G.connected = ex.seen;
+  G.chans = ex.chans;
 }
 
 function nudge(id) { const v = G.vis.get(id); if (v) v.nudge = 1; }
@@ -218,7 +240,9 @@ function nudge(id) { const v = G.vis.get(id); if (v) v.nudge = 1; }
 function afterChange() {
   syncVis(false);
   updateControls();
-  const seen = E.explore(G.s).seen;
+  const ex = E.explore(G.s);
+  const seen = ex.seen;
+  G.chans = ex.chans;
   let fresh = 0;
   forEachCell((cell, r, c) => {
     if (seen.has(r * 64 + c) && !G.everConnected.has(cell.id)) {
@@ -237,10 +261,10 @@ function undo() {
   G.s = G.undo.pop();
   G.stab -= 3;
   A.sfx.undo();
-  G.hint = null; clearHintPulse();
+  G.hint = null; G.sel = null; clearHintPulse();
   syncVis(false);
   updateControls();
-  G.connected = E.explore(G.s).seen;
+  refreshExplore();
   updateHud();
 }
 
@@ -249,14 +273,16 @@ function clearHintPulse() { document.querySelectorAll('.hint-pulse').forEach((e)
 function hint() {
   if (!interactive()) return;
   begin();
-  const sol = E.solve(G.s, G.lv.rules || [], 150000);
+  const sol = G.s.mode === 'swap' && E.swapHint(G.s) ? [E.swapHint(G.s)] : E.solve(G.s, G.lv.rules || [], 200000);
   if (!sol) { toast('El sueño está demasiado revuelto: prueba a deshacer'); A.sfx.denied(); return; }
   if (!sol.length) return;
   G.stab -= 8; updateHud();
   A.sfx.hint();
   const a = sol[0];
   clearHintPulse();
-  if (a.type === 'rotate') { G.hint = { r: a.r, c: a.c, t: 0 }; toast('Gira el recuerdo que brilla'); }
+  if (a.type === 'rotate') { G.hint = { cells: [[a.r, a.c]] }; toast('Gira el recuerdo que brilla'); }
+  if (a.type === 'swap') { G.hint = { cells: [a.a, a.b] }; G.sel = null; toast('Intercambia los dos recuerdos que brillan'); }
+  if (a.type === 'persp') { $('btn-persp').classList.add('hint-pulse'); toast(G.s.persp === 'a' ? 'Mira el sueño de noche' : 'Mira el sueño de día'); }
   if (a.type === 'gravity') {
     const btn = G.lv.rules.includes('gravedad4') ? document.querySelector(`#grav4 [data-dir="${a.dir}"]`) : $('btn-grav');
     void btn.offsetWidth; btn.classList.add('hint-pulse');
@@ -267,10 +293,21 @@ function hint() {
 
 function turbulence() {
   const loose = [];
-  forEachCell((cell, r, c) => { if (cell.k === 't' && !G.connected.has(r * 64 + c)) loose.push(cell); });
+  forEachCell((cell, r, c) => { if (cell.k === 't' && E.present(G.s, cell) && !G.connected.has(r * 64 + c)) loose.push(cell); });
   if (!loose.length) return;
-  const cell = loose[Math.floor(Math.random() * loose.length)];
-  cell.r = (cell.r + 1 + Math.floor(Math.random() * 2)) % 4;
+  if (G.s.mode === 'swap') {
+    const pos = [];
+    forEachCell((cell, r, c) => { if (cell.k === 't' && !G.connected.has(r * 64 + c)) pos.push([r, c]); });
+    if (pos.length < 2) return;
+    const i = Math.floor(Math.random() * pos.length);
+    let j = Math.floor(Math.random() * (pos.length - 1)); if (j >= i) j++;
+    const [a, b] = [pos[i], pos[j]];
+    const t = G.s.grid[a[0]][a[1]]; G.s.grid[a[0]][a[1]] = G.s.grid[b[0]][b[1]]; G.s.grid[b[0]][b[1]] = t;
+    G.sel = null;
+  } else {
+    const cell = loose[Math.floor(Math.random() * loose.length)];
+    cell.r = (cell.r + 1 + Math.floor(Math.random() * 2)) % 4;
+  }
   G.shake = 1;
   A.sfx.turbulence();
   vibrate(30);
@@ -387,8 +424,8 @@ function burst(x, y, color, n) {
   }
 }
 
-const SHAPES = { I: [0, 2], L: [0, 1], T: [0, 1, 2], X: [0, 1, 2, 3], D: [0] };
 const VEC = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const BITS = [1, 2, 4, 8];
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -412,18 +449,22 @@ function drawBoard(now) {
   ctx.save();
   ctx.translate(sx, sy);
 
-  // Puntos del vacío
-  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  const W = CS * s.cols + 12, H = CS * s.rows + 12;
+  // Zona explorada: un mapa a medio dibujar
   for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) {
+    const known = s.known.has(r * 64 + c);
+    if (known) {
+      ctx.fillStyle = 'rgba(255,240,200,0.05)';
+      ctx.fillRect(OX + c * CS + 1, OY + r * CS + 1, CS - 2, CS - 2);
+    }
+    ctx.fillStyle = known ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)';
     ctx.beginPath(); ctx.arc(OX + (c + 0.5) * CS, OY + (r + 0.5) * CS, Math.max(1.5, CS * 0.03), 0, TAU); ctx.fill();
   }
-  // Marco del mapa
   ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
-  roundRect(ctx, OX - 6, OY - 6, CS * s.cols + 12, CS * s.rows + 12, 16); ctx.stroke();
+  roundRect(ctx, OX - 6, OY - 6, W, H, 16); ctx.stroke();
 
   const mood = G.stab >= 60 ? 0 : G.stab >= 30 ? 1 : 2;
   const frozen = s.time === 'frozen';
-  // Primero la niebla, luego memorias
   const order = [];
   forEachCell((cell, r, c) => order.push([cell, r, c]));
   order.sort((a, b) => (a[0].k === 'w' ? 0 : 1) - (b[0].k === 'w' ? 0 : 1));
@@ -436,21 +477,33 @@ function drawBoard(now) {
       px += Math.sin(t * 2.3 + v.phase) * amp; py += Math.cos(t * 1.7 + v.phase) * amp;
     }
     if (v.nudge) px += Math.sin(v.nudge * 30) * v.nudge * 5;
-    const conn = G.connected.has(r * 64 + c) && Math.abs(v.x - c) < 0.05 && Math.abs(v.y - r) < 0.05;
-    drawCell(ctx, cell, v, px, py, conn, t, frozen);
+    const settled = Math.abs(v.x - c) < 0.05 && Math.abs(v.y - r) < 0.05;
+    const lit = settled ? (G.chans.get(r * 64 + c) || null) : null;
+    const ghost = !E.present(s, cell);
+    const asleep = !s.known.has(r * 64 + c) && cell.k !== 'w' && cell.k !== 'e';
+    ctx.globalAlpha = ghost ? 0.2 : asleep ? 0.5 : 1;
+    drawCell(ctx, cell, v, px, py, lit, t, frozen, ghost);
+    ctx.globalAlpha = 1;
+    if (asleep && !ghost && cell.k !== 'k') {
+      // Niebla del olvido sobre lo que aún no se ha alcanzado
+      ctx.fillStyle = 'rgba(30,20,60,0.35)';
+      roundRect(ctx, px + CS * 0.06, py + CS * 0.06, CS * 0.88, CS * 0.88, CS * 0.16); ctx.fill();
+    }
   }
 
-  // Pista
+  // Selección (modo intercambio) y pistas
+  const pulse = 0.5 + 0.5 * Math.sin(t * 6);
+  if (G.sel) {
+    ctx.strokeStyle = `rgba(160,240,255,${0.6 + pulse * 0.4})`; ctx.lineWidth = 3 + pulse * 2;
+    roundRect(ctx, OX + G.sel[1] * CS + 2, OY + G.sel[0] * CS + 2, CS - 4, CS - 4, CS * 0.18); ctx.stroke();
+  }
   if (G.hint) {
-    const { r, c } = G.hint;
-    const pulse = 0.5 + 0.5 * Math.sin(t * 6);
     ctx.strokeStyle = `rgba(255,210,122,${0.5 + pulse * 0.5})`; ctx.lineWidth = 3 + pulse * 3;
-    roundRect(ctx, OX + c * CS + 2, OY + r * CS + 2, CS - 4, CS - 4, CS * 0.18); ctx.stroke();
+    for (const [r, c] of G.hint.cells) { roundRect(ctx, OX + c * CS + 2, OY + r * CS + 2, CS - 4, CS - 4, CS * 0.18); ctx.stroke(); }
   }
 
-  drawArchivist(ctx, t);
+  drawDreamer(ctx, t);
 
-  // Chispas
   for (const p of G.sparks) {
     ctx.globalAlpha = Math.max(0, p.life);
     ctx.fillStyle = p.color;
@@ -458,25 +511,32 @@ function drawBoard(now) {
   }
   ctx.globalAlpha = 1;
 
-  // Tiempo congelado
-  if (frozen) {
-    ctx.fillStyle = 'rgba(170,220,255,0.07)';
-    ctx.fillRect(OX - 6, OY - 6, CS * s.cols + 12, CS * s.rows + 12);
+  if (frozen) { ctx.fillStyle = 'rgba(170,220,255,0.07)'; ctx.fillRect(OX - 6, OY - 6, W, H); }
+  if ((G.lv.rules || []).includes('perspectiva')) {
+    ctx.fillStyle = s.persp === 'b' ? 'rgba(40,70,160,0.12)' : 'rgba(255,200,120,0.07)';
+    ctx.fillRect(OX - 6, OY - 6, W, H);
   }
+  if (G.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${G.flash * 0.35})`; ctx.fillRect(OX - 6, OY - 6, W, H); }
   ctx.restore();
 }
 
-function drawCell(ctx, cell, v, px, py, conn, t, frozen) {
+function drawCell(ctx, cell, v, px, py, lit, t, frozen, ghost) {
   const cx = px + CS / 2, cy = py + CS / 2;
   const pal = G.ch.palette;
+  const layerIcon = () => {
+    if (!cell.ly) return;
+    ctx.font = `${Math.round(CS * 0.22)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(cell.ly === 'a' ? '☀️' : '🌙', px + CS * 0.8, py + CS * 0.2);
+  };
   if (cell.k === 'w') {
-    ctx.fillStyle = 'rgba(150,135,190,0.22)';
+    ctx.fillStyle = cell.ly === 'a' ? 'rgba(255,200,140,0.28)' : cell.ly === 'b' ? 'rgba(120,160,255,0.3)' : 'rgba(150,135,190,0.22)';
     for (let i = 0; i < 5; i++) {
       const a = v.phase + i * 1.3 + t * 0.2;
       ctx.beginPath();
       ctx.arc(cx + Math.cos(a) * CS * 0.18, cy + Math.sin(a * 1.3) * CS * 0.14, CS * (0.24 + (i % 3) * 0.05), 0, TAU);
       ctx.fill();
     }
+    layerIcon();
     return;
   }
   if (cell.k === 'k') {
@@ -489,7 +549,7 @@ function drawCell(ctx, cell, v, px, py, conn, t, frozen) {
     ctx.font = `${Math.round(CS * 0.56)}px serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const gl = Math.sin(t * 13 + v.phase) > 0.85 ? 3 : 0;
-    if (gl) { ctx.globalAlpha = 0.4; ctx.fillText(G.ch.oddity, cx - gl, cy + bob); ctx.fillText(G.ch.oddity, cx + gl, cy + bob); ctx.globalAlpha = 1; }
+    if (gl) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * 0.4; ctx.fillText(G.ch.oddity, cx - gl, cy + bob); ctx.fillText(G.ch.oddity, cx + gl, cy + bob); ctx.globalAlpha = a0; }
     ctx.fillText(G.ch.oddity, cx, cy + bob);
     return;
   }
@@ -498,6 +558,7 @@ function drawCell(ctx, cell, v, px, py, conn, t, frozen) {
   let bob = 0;
   if (cell.k === 'o') bob = Math.sin(t * 2.2 + v.phase) * CS * 0.035;
   const y0 = py + bob;
+  const any = lit && lit.size;
 
   if (cell.k === 's' || cell.k === 'e') {
     const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, CS * 0.55);
@@ -506,7 +567,6 @@ function drawCell(ctx, cell, v, px, py, conn, t, frozen) {
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(cx, cy, CS * 0.55, 0, TAU); ctx.fill();
   } else {
-    // Sombra de flotación
     if (cell.k === 'o') {
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
       ctx.beginPath(); ctx.ellipse(cx, py + CS * 0.95, CS * 0.32, CS * 0.06, 0, 0, TAU); ctx.fill();
@@ -514,7 +574,11 @@ function drawCell(ctx, cell, v, px, py, conn, t, frozen) {
     const fill = { t: 'rgba(246,236,214,0.94)', f: 'rgba(236,224,196,0.96)', o: 'rgba(214,232,255,0.94)', b: 'rgba(226,210,255,0.95)' }[cell.k];
     ctx.fillStyle = fill;
     roundRect(ctx, px + pad, y0 + pad, CS - pad * 2, CS - pad * 2, CS * 0.16); ctx.fill();
-    if (conn) {
+    if (ghost) {
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+      roundRect(ctx, px + pad, y0 + pad, CS - pad * 2, CS - pad * 2, CS * 0.16); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (any) {
       ctx.strokeStyle = pal.glow; ctx.lineWidth = 2;
       roundRect(ctx, px + pad, y0 + pad, CS - pad * 2, CS - pad * 2, CS * 0.16); ctx.stroke();
     }
@@ -542,68 +606,84 @@ function drawCell(ctx, cell, v, px, py, conn, t, frozen) {
       }
       ctx.restore();
     }
-    // Icono decorativo del recuerdo
-    ctx.globalAlpha = cell.k === 'b' ? 0.0 : 0.3;
-    ctx.font = `${Math.round(CS * 0.36)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (cell.k !== 'b') ctx.fillText(iconFor(cell), px + CS * 0.73, y0 + CS * 0.73);
-    ctx.globalAlpha = 1;
+    if (cell.k !== 'b') {
+      const a0 = ctx.globalAlpha;
+      ctx.globalAlpha = a0 * 0.3;
+      ctx.font = `${Math.round(CS * 0.36)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(iconFor(cell), px + CS * 0.73, y0 + CS * 0.73);
+      ctx.globalAlpha = a0;
+    }
   }
 
-  // Trazo del camino
-  const shape = SHAPES[cell.sh] || [];
+  // Trazo del camino, canal a canal
+  const chans = E.SHAPES[cell.sh] || [];
   ctx.save();
   ctx.translate(cx, y0 + CS / 2);
   ctx.rotate(v.a * Math.PI / 2);
-  const ink = conn ? pal.glow : (cell.k === 'b' ? '#5a3b8f' : '#3b3355');
-  ctx.strokeStyle = ink; ctx.lineCap = 'round';
-  ctx.lineWidth = CS * 0.15;
-  if (conn) { ctx.shadowColor = pal.glow; ctx.shadowBlur = 12; }
-  for (const d of shape) {
-    ctx.beginPath(); ctx.moveTo(0, 0);
-    ctx.lineTo(VEC[d][0] * CS * 0.5, VEC[d][1] * CS * 0.5); ctx.stroke();
+  ctx.lineCap = 'round';
+  const base = cell.k === 'b' ? '#5a3b8f' : '#3b3355';
+  const R = CS * 0.5;
+  const order = cell.sh === 'P' ? [1, 0] : chans.map((_, i) => i);
+  for (const i of order) {
+    const m = chans[i];
+    const on = lit && lit.has(i);
+    const ink = on ? pal.glow : base;
+    const dirs = [0, 1, 2, 3].filter((d) => m & BITS[d]);
+    if (cell.sh === 'P' && i === 0) {
+      // El puente pasa por encima: borde oscuro para separarlo del otro camino
+      ctx.strokeStyle = 'rgba(20,10,40,0.85)'; ctx.lineWidth = CS * 0.27; ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.moveTo(0, -R * 0.55); ctx.lineTo(0, R * 0.55); ctx.stroke();
+    }
+    ctx.strokeStyle = ink; ctx.lineWidth = CS * 0.15;
+    if (on) { ctx.shadowColor = pal.glow; ctx.shadowBlur = 12; } else ctx.shadowBlur = 0;
+    if (cell.sh === 'Z') {
+      // Dos curvas suaves, cada una alrededor de su esquina
+      const [d1, d2] = dirs;
+      const ccx = (VEC[d1][0] + VEC[d2][0]) * R, ccy = (VEC[d1][1] + VEC[d2][1]) * R;
+      const a1 = Math.atan2(VEC[d1][1] * R - ccy, VEC[d1][0] * R - ccx);
+      const a2 = Math.atan2(VEC[d2][1] * R - ccy, VEC[d2][0] * R - ccx);
+      ctx.beginPath(); ctx.arc(ccx, ccy, R, a1, a2, ((a2 - a1 + TAU) % TAU) > Math.PI); ctx.stroke();
+    } else {
+      for (const d of dirs) {
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.lineTo(VEC[d][0] * R, VEC[d][1] * R); ctx.stroke();
+      }
+      if (cell.sh !== 'P') {
+        ctx.shadowBlur = 0; ctx.fillStyle = ink;
+        ctx.beginPath(); ctx.arc(0, 0, CS * 0.11, 0, TAU); ctx.fill();
+      }
+    }
   }
   ctx.shadowBlur = 0;
-  ctx.fillStyle = ink;
-  ctx.beginPath(); ctx.arc(0, 0, CS * 0.11, 0, TAU); ctx.fill();
   ctx.restore();
 
-  if (cell.k === 's' || cell.k === 'e') {
+  if (cell.k === 'e') {
     ctx.font = `${Math.round(CS * 0.46)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (cell.k === 'e') ctx.fillText('🌅', cx, cy);
+    ctx.fillText('🌅', cx, cy);
   }
   if (cell.k === 'b') {
     ctx.font = `${Math.round(CS * 0.24)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(frozen ? '❄️' : '⏳', px + CS * 0.78, y0 + CS * 0.22);
   }
+  layerIcon();
 }
 
-function drawArchivist(ctx, t) {
+// El soñador de cada sueño recorre el camino con el farol del archivista.
+function drawDreamer(ctx, t) {
   const st = E.findKind(G.s, 's');
   if (!st) return;
-  let x = st[1] + 0.5, y = st[0] + 0.5;
+  let x = st[1] + 0.5, y = st[0] + 0.5, walking = 0, face = G.face || 1;
   if (G.walker && G.walker.path) {
     const p = G.walker.path;
     const f = Math.min(G.walker.t, p.length - 1);
     const i = Math.floor(f), k = f - i;
     const a = p[i], b = p[Math.min(i + 1, p.length - 1)];
     x = a[1] + 0.5 + (b[1] - a[1]) * k; y = a[0] + 0.5 + (b[0] - a[0]) * k;
+    if (b[1] !== a[1]) face = b[1] > a[1] ? 1 : -1;
+    G.face = face;
+    walking = f < p.length - 1 ? 1 : 0;
   }
-  const px = OX + x * CS, py = OY + y * CS - CS * 0.18 + Math.sin(t * 3) * 2;
-  const g = bctx.createRadialGradient(px, py, 1, px, py, CS * 0.5);
-  g.addColorStop(0, 'rgba(255,230,160,0.55)'); g.addColorStop(1, 'rgba(255,230,160,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, CS * 0.5, 0, TAU); ctx.fill();
-  // Figura: capa y cabeza
-  ctx.fillStyle = '#2b2150';
-  ctx.beginPath();
-  ctx.moveTo(px, py - CS * 0.12);
-  ctx.quadraticCurveTo(px + CS * 0.16, py + CS * 0.02, px + CS * 0.12, py + CS * 0.2);
-  ctx.lineTo(px - CS * 0.12, py + CS * 0.2);
-  ctx.quadraticCurveTo(px - CS * 0.16, py + CS * 0.02, px, py - CS * 0.12);
-  ctx.fill();
-  ctx.fillStyle = '#f6e7c8';
-  ctx.beginPath(); ctx.arc(px, py - CS * 0.15, CS * 0.075, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#ffd27a';
-  ctx.beginPath(); ctx.arc(px + CS * 0.15, py + CS * 0.05, CS * 0.045, 0, TAU); ctx.fill();
+  drawCharacter(ctx, G.ch.who, OX + x * CS, OY + y * CS + CS * 0.4, CS * 1.12, t, { walk: walking, face, lantern: true });
 }
 
 function update(dt) {
@@ -617,10 +697,11 @@ function update(dt) {
   for (const p of G.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96; p.life -= dt * 1.4; }
   G.sparks = G.sparks.filter((p) => p.life > 0);
   G.shake = Math.max(0, G.shake - dt * 2);
+  if (G.flash) G.flash = Math.max(0, G.flash - dt * 3);
 
   if (G.walker) {
     const prevI = Math.floor(G.walker.t);
-    G.walker.t += dt * 4.5;
+    G.walker.t += dt * 2.6;
     if (Math.floor(G.walker.t) !== prevI && G.walker.t < G.walker.path.length) {
       A.sfx.step();
       const c = G.walker.path[Math.floor(G.walker.t)];
@@ -666,6 +747,21 @@ board.addEventListener('pointerup', (e) => {
   const x = e.clientX - rect.left - OX, y = e.clientY - rect.top - OY;
   const c = Math.floor(x / CS), r = Math.floor(y / CS);
   if (r < 0 || c < 0 || r >= G.s.rows || c >= G.s.cols) { begin(); return; }
+  const cell = G.s.grid[r][c];
+  if (G.s.mode === 'swap' && cell && cell.k === 't') {
+    if (!interactive()) return;
+    begin();
+    if (!G.sel) {
+      if (!E.present(G.s, cell)) { toast('Ese recuerdo no existe en esta perspectiva'); return; }
+      G.sel = [r, c]; A.sfx.tap(); vibrate(6);
+    } else if (G.sel[0] === r && G.sel[1] === c) {
+      G.sel = null;
+    } else {
+      const a = G.sel; G.sel = null;
+      act({ type: 'swap', a, b: [r, c] });
+    }
+    return;
+  }
   act({ type: 'rotate', r, c });
 });
 board.addEventListener('pointercancel', () => { down = null; });
@@ -757,6 +853,7 @@ $('btn-undo').onclick = undo;
 $('btn-grav').onclick = () => act({ type: 'gravity', dir: G.s.gravity === 'down' ? 'up' : 'down' });
 document.querySelectorAll('#grav4 [data-dir]').forEach((b) => { b.onclick = () => act({ type: 'gravity', dir: b.dataset.dir }); });
 $('btn-time').onclick = () => act({ type: 'time' });
+$('btn-persp').onclick = () => act({ type: 'persp' });
 
 // Botón "atrás" de Android y pausa al salir de la app
 function onBack() {
