@@ -24,11 +24,13 @@ export function unlock() {
     master = ctx.createGain(); master.gain.value = muted ? 0 : 0.8;
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp); comp.connect(ctx.destination);
+    // iPhone: un sonido mudo dentro del gesto del usuario desbloquea el audio
+    try { const src = ctx.createBufferSource(); src.buffer = ctx.createBuffer(1, 1, 22050); src.connect(ctx.destination); src.start(0); } catch (e) { /* nada */ }
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume();
 }
 export function suspend() { if (ctx && ctx.state === 'running') ctx.suspend(); }
-export function resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); }
+export function resume() { if (ctx && ctx.state !== 'running') ctx.resume(); }
 
 export function setChapter(i) { scale = SCALES[i % SCALES.length]; startPad(i); }
 

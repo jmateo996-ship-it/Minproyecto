@@ -949,4 +949,8 @@ requestAnimationFrame(frame);
 if (q) { const gi = ALL_LEVELS.findIndex((l) => l.id === q); if (gi >= 0) startLevel(gi); }
 
 // Exponer para pruebas automáticas
-window.__cds = { get G() { return G; }, act, startLevel, E };
+// Safari en iPhone solo deja sonar el audio tras un toque completo
+document.addEventListener('touchend', () => A.unlock(), { passive: true });
+document.addEventListener('click', () => A.unlock());
+
+window.__cds = { get G() { return G; }, act, startLevel, E, geo: () => ({ OX, OY, CS }) };

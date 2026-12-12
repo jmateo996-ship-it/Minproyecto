@@ -7,7 +7,7 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 html, body {
   margin: 0; height: 100%; overflow: hidden; background: #120d2b; color: var(--ink);
   font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
