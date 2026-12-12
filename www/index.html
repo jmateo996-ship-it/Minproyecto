@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#120d2b">
+  <title>El Cartógrafo de los Sueños</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="bg"></canvas>
+
+  <!-- Portada -->
+  <section id="screen-title" class="screen active">
+    <div class="title-wrap">
+      <div class="title-icon">🗺️</div>
+      <h1>El Cartógrafo<br><span>de los Sueños</span></h1>
+      <p class="subtitle">Ordena los recuerdos de quienes duermen<br>antes de que despierten.</p>
+      <button class="btn primary" id="btn-play">Entrar al archivo</button>
+      <button class="btn ghost" id="btn-how">Cómo se juega</button>
+      <div class="title-foot">
+        <button class="icon-btn" id="btn-sound-title" aria-label="Sonido">🔊</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cómo se juega -->
+  <section id="screen-how" class="screen">
+    <div class="panel scroll">
+      <h2>Cuaderno del archivista</h2>
+      <p>No luchas. Eres un <b>archivista</b> que entra en los sueños para ordenarlos.</p>
+      <ul class="how">
+        <li><span>🏮</span> Conecta tu <b>linterna</b> con la <b>puerta del despertar</b> uniendo recuerdos como si fueran piezas de un mapa.</li>
+        <li><span>👆</span> <b>Toca</b> un recuerdo para girarlo. Los que tienen <b>ancla dorada</b> no se mueven.</li>
+        <li><span>💗</span> La <b>estabilidad</b> del soñador baja con el tiempo y con cada acción. Cada recuerdo que unes al camino lo calma.</li>
+        <li><span>🌀</span> Si la estabilidad cae, el sueño se vuelve inquieto y luego <b>pesadilla</b>: los recuerdos sueltos giran solos.</li>
+        <li><span>🎹</span> Las <b>incongruencias</b> no se combaten: se resuelven cambiando las reglas del sueño.</li>
+        <li><span>⬇️</span> <b>Gravedad</b>: desliza el dedo sobre el sueño (o usa los botones) para que los recuerdos flotantes caigan.</li>
+        <li><span>⏳</span> <b>Bucles temporales</b>: giran solos con cada acción. <b>Detener el tiempo</b> los congela… y a todo lo demás.</li>
+      </ul>
+      <button class="btn primary" data-go="title">Entendido</button>
+    </div>
+  </section>
+
+  <!-- Selección de sueños -->
+  <section id="screen-map" class="screen">
+    <header class="bar">
+      <button class="icon-btn" data-go="title" aria-label="Volver">←</button>
+      <h2>Archivo de sueños</h2>
+      <button class="icon-btn" id="btn-sound-map" aria-label="Sonido">🔊</button>
+    </header>
+    <div id="chapters" class="scroll"></div>
+  </section>
+
+  <!-- Introducción del soñador -->
+  <section id="screen-story" class="screen">
+    <div class="panel story">
+      <div class="story-dreamer" id="story-dreamer"></div>
+      <h2 id="story-title"></h2>
+      <p id="story-text"></p>
+      <button class="btn primary" id="btn-story-go">Entrar en el sueño</button>
+    </div>
+  </section>
+
+  <!-- Juego -->
+  <section id="screen-game" class="screen">
+    <header class="hud">
+      <button class="icon-btn" id="btn-pause" aria-label="Pausa">❚❚</button>
+      <div class="hud-mid">
+        <div class="hud-title"><span id="hud-dreamer"></span> · <span id="hud-level"></span></div>
+        <div class="stab"><div class="stab-fill" id="stab-fill"></div><span id="stab-label">Calma</span></div>
+      </div>
+      <button class="icon-btn" id="btn-hint" aria-label="Pista">💡</button>
+    </header>
+    <canvas id="board"></canvas>
+    <div id="tip" class="tip hidden"></div>
+    <div id="toast" class="toast"></div>
+    <footer class="controls">
+      <div class="ctrl-group" id="grav2">
+        <button class="ctrl" id="btn-grav"><span class="ico" id="grav-ico">⬇️</span><span>Gravedad</span></button>
+      </div>
+      <div class="ctrl-group dpad" id="grav4">
+        <button class="ctrl small" data-dir="up">⬆️</button>
+        <button class="ctrl small" data-dir="left">⬅️</button>
+        <button class="ctrl small" data-dir="down">⬇️</button>
+        <button class="ctrl small" data-dir="right">➡️</button>
+      </div>
+      <div class="ctrl-group" id="timegrp">
+        <button class="ctrl" id="btn-time"><span class="ico" id="time-ico">⏳</span><span id="time-label">Detener tiempo</span></button>
+      </div>
+      <div class="ctrl-group">
+        <button class="ctrl" id="btn-undo"><span class="ico">↶</span><span>Deshacer</span></button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- Superposiciones -->
+  <div id="overlay" class="overlay hidden">
+    <div class="panel" id="overlay-panel"></div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

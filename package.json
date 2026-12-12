@@ -1,0 +1,22 @@
+{
+  "name": "cartografo-de-los-suenos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "El Cartógrafo de los Sueños — juego de exploración y puzles para Android",
+  "type": "module",
+  "scripts": {
+    "verificar": "node tools/solve.mjs",
+    "servir": "python3 -m http.server 8080 --directory www",
+    "sync": "npx cap sync android",
+    "apk": "npx cap sync android && cd android && ./gradlew assembleDebug",
+    "aab": "npx cap sync android && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11"
+  }
+}

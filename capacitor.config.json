@@ -1,0 +1,9 @@
+{
+  "appId": "com.cartografo.suenos",
+  "appName": "Cartógrafo de los Sueños",
+  "webDir": "www",
+  "backgroundColor": "#120d2b",
+  "android": {
+    "backgroundColor": "#120d2b"
+  }
+}

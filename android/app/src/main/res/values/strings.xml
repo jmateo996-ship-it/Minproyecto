@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cartógrafo de los Sueños</string>
+    <string name="title_activity_main">Cartógrafo de los Sueños</string>
+    <string name="package_name">com.cartografo.suenos</string>
+    <string name="custom_url_scheme">com.cartografo.suenos</string>
+</resources>
