@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Campana con ondas de eco (zona segura 66dp) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#A8FFF0" android:strokeWidth="2.5" android:strokeLineCap="round"
+        android:pathData="M30,40 A26,26 0 0,0 30,72 M78,40 A26,26 0 0,1 78,72" />
+    <path android:strokeColor="#5FE0D0" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M24,34 A34,34 0 0,0 24,78 M84,34 A34,34 0 0,1 84,78" />
+    <path android:fillColor="#FFD36B" android:strokeColor="#120A14" android:strokeWidth="2.5"
+        android:pathData="M38,70 Q38,38 54,36 Q70,38 70,70 Q54,75 38,70 Z" />
+    <path android:fillColor="#FFF3C8" android:pathData="M45,62 L45,48 Q46,43 50,42 L50,62 Z" />
+    <path android:fillColor="#120A14" android:pathData="M51,32 h6 v5 h-6 Z" />
+    <path android:fillColor="#5A3A1A" android:strokeColor="#120A14" android:strokeWidth="2"
+        android:pathData="M54,72 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+</vector>

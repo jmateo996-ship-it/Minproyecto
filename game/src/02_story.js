@@ -43,7 +43,7 @@ G.SCENES = {
     ['kesh', '(signos) Si me traes sal, te afino el bastón. Aquí siempre habrá trueque para ti.']
   ],
   badajo_in: [['iru', '¡El badajo de la Gran Campana... se mueve solo!']],
-  badajo_out: [['voz', 'Ese hierro... me golpeó durante mil años.'], ['iru', 'Otra vez esa voz. Viene... de debajo de mis pies.']],
+  badajo_out: [['voz', 'Ese hierro... me golpeó durante mil años.'], ['iru', 'Otra vez esa voz. Viene... de debajo de mis pies.'], ['iru', 'Con este impulso podré romper el cristal ámbar del oeste y bajar al Pozo de Ecos. Las Costillas están ahí abajo.']],
   c3: [
     ['mabu', '(signos, a través de Kesh) Tus pies tiemblan, niña campanera. Es Kayra. Siempre ha temblado.'],
     ['mabu', '(signos) Con cada tañido de vuestra campana, Kayra se encoge de dolor. Nosotros lo sentimos en los huesos.'],
@@ -52,7 +52,7 @@ G.SCENES = {
     ['iru', 'Entonces la Campana... no guía a Kayra. La castiga.']
   ],
   pastor_in: [['sys', 'Una figura de polvo se alza entre los huesos, apoyada en un cayado de costilla.']],
-  pastor_out: [['voz', 'Él cuidaba de mis crías de hueso... cuando aún soñaba con tenerlas.'], ['iru', '¿Crías? ¿Kayra... está esperando algo?']],
+  pastor_out: [['voz', 'Él cuidaba de mis crías de hueso... cuando aún soñaba con tenerlas.'], ['iru', '¿Crías? ¿Kayra... está esperando algo?'], ['iru', 'Con este salto podré subir a las Azoteas, sobre la Plaza. Desde allí se llega a los jardines del caparazón.']],
   j2: [
     ['kesh', '(signos) ¡Iru! Subí por las enredaderas. Aquí arriba el caparazón está lleno de cicatrices.'],
     ['kesh', '(signos) Los jardines solo crecen donde Kayra está herida. Mira cuántos hay.'],
@@ -60,7 +60,7 @@ G.SCENES = {
   ],
   hermanas_in: [['sys', 'Dos campanas cantan a la vez, en tonos que se odian.']],
   reina_in: [['voz', '¿Una campanera aquí? ¿Vienes a apretar la cadena, niña?']],
-  reina_out: [['voz', 'La campana... no guía. Encadena. Y tú... tú hueles a ella. A Kayra.'], ['iru', '¿Qué significa eso?']],
+  reina_out: [['voz', 'La campana... no guía. Encadena. Y tú... tú hueles a ella. A Kayra.'], ['iru', '¿Qué significa eso?'], ['iru', 'Ahora puedo romper suelos agrietados. El del Mercado Silencioso lleva fuera del coloso...']],
   s4: [
     ['doa', 'Vaya, una campanera fuera de las murallas. Bienvenida al fin del mundo.'],
     ['doa', 'Llevo veinte años siguiendo a Kayra con mi caravana. Y te diré un secreto: ahí fuera no hay nada.'],
@@ -82,7 +82,7 @@ G.SCENES = {
     ['kayra', 'Eres la única que puede preguntármelo. Adónde quiero ir.']
   ],
   coro_in: [['sys', 'Tres máscaras cantan en la oscuridad: las campaneras que Kayra se tragó al caer.']],
-  coro_out: [['kayra', 'Descansad, hermanas. Ya no hay que tocar.'], ['iru', 'Mi eco... resuena distinto. Más hondo.']],
+  coro_out: [['kayra', 'Descansad, hermanas. Ya no hay que tocar.'], ['iru', 'Mi eco... resuena distinto. Más hondo.'], ['kayra', 'La Sal Viva que sella la Torre del Consejo, sobre las Azoteas, ya no te detendrá. Allí guardan la verdad.']],
   centinela_in: [['sys', 'Una armadura sin boca bloquea la escalera. No oye. No duda.']],
   oyama_in: [
     ['oyama', '¿Así que lo sabes? Bien. La Campana no guía, niña. ARRASTRA.'],

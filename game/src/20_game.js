@@ -558,6 +558,17 @@ G.resize = function () {
   c.width = Math.round(G.VW * G.S); c.height = Math.round(G.VH * G.S);
   G.clearRenderCaches(); G.Touch.layout();
 };
+// Android: botón atrás y pausa de la app
+G.backPressed = function () {
+  const st = g.state;
+  if (st === 'play') { g.pauseMenu(); return true; }
+  if (st === 'map') { g.state = 'play'; return true; }
+  if (st === 'menu' && g.menu) { if (g.menu.opts.back) g.menu.opts.back(); else { g.menu = null; g.state = 'play'; } return true; }
+  if (st === 'dialog') return true;
+  if (st === 'credits' || st === 'intro' || st === 'ending') { g.toTitle(); return true; }
+  return false; // en el título: salir
+};
+G.onAppPause = function () { if (g.save && g.state !== 'title') g.writeSave(); if (g.state === 'play') g.pauseMenu(); if (G.Audio.ctx) G.Audio.ctx.suspend(); };
 G.boot = function () {
   G.canvas = document.getElementById('game'); const ctx = G.canvas.getContext('2d', { alpha: false });
   try { const o = JSON.parse(localStorage.getItem('ecodesal_opts')); if (o) Object.assign(g.opts, o); } catch (e) { }
