@@ -79,6 +79,7 @@ class Player {
   hurt(d, sx, opts) {
     opts = opts || {};
     if (this.dead) return false;
+    if (G.game.auto) d = Math.min(d, this.hp - 1); // modo prueba: nunca muere
     if (this.parryT > 0 && opts.parryable !== false) { this.parrySuccess(opts.src); return 'parry'; }
     if (this.iT > 0 || (this.dashT > 0 && !opts.unblockable && this.dashT > C.dashT - 0.1)) return false;
     this.hp -= d; this.iT = 1.1; this.hurtT = 0.3; this.slam = false; this.hook = null; this.hang = null; this.healT = 0;
@@ -101,6 +102,7 @@ class Player {
   }
   update(dt, room) {
     const g = G.game;
+    if (g.autoGlide) { this.anim += dt; this.ropes(dt); return; } // planeo del modo prueba
     this.anim += dt;
     if (this.iT > 0) this.iT -= dt; if (this.hurtT > 0) this.hurtT -= dt;
     if (this.dashCD > 0) this.dashCD -= dt; if (this.parryCD > 0) this.parryCD -= dt; if (this.echoCD > 0) this.echoCD -= dt;

@@ -23,7 +23,7 @@ G.rng = seed => {
 G.R = G.rng(Date.now() & 0xffffffff); // rng visual no determinista
 
 // ---------------- INPUT ----------------
-const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'echo', 'parry', 'heal', 'hook', 'pause', 'map', 'ok', 'back'];
+const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'echo', 'parry', 'heal', 'hook', 'use', 'pause', 'map', 'ok', 'back'];
 const KEYMAP = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
   Space: 'jump', KeyZ: 'jump', KeyK: 'jump', KeyX: 'attack', KeyJ: 'attack', ShiftLeft: 'dash', ShiftRight: 'dash', KeyC: 'dash', KeyL: 'dash',

@@ -108,7 +108,7 @@ G.LINK_DEFS = [
 
 G.ABILITY_INFO = {
   dash: { name: 'PASO DE VIENTO', desc: 'Pulsa DASH para deslizarte. Rompe los cristales de sal ámbar.' },
-  djump: { name: 'SALTO RESONANTE', desc: 'Pulsa SALTO en el aire para saltar de nuevo sobre tu propio eco.' },
+  djump: { name: 'SALTO RESONANTE', desc: 'Vuelve a saltar en el aire para impulsarte sobre tu propio eco.' },
   slam: { name: 'GOLPE DE CAMPANA', desc: 'En el aire: ABAJO + DASH. Rompe suelos agrietados.' },
   hook: { name: 'HILO DE ECO', desc: 'Pulsa GANCHO cerca de una anilla para lanzarte hacia ella.' },
   deep: { name: 'ECO PROFUNDO', desc: 'Tu ECO ahora disuelve los muros de Sal Viva violeta.' },

@@ -26,6 +26,7 @@ game/src/          Motor y juego (JS modular, sin dependencias)
   13_enemies.js    9 tipos de enemigo, proyectiles, recogibles
   14_bosses.js     12 jefes con corrutinas
   15_ui.js         HUD, controles táctiles, menús, mapa
+  21_auto.js       modo prueba: piloto automático que se pasa el juego solo
   20_game.js       Bucle, estados, salas, jefes, historia
 android/           Contenedor nativo Kotlin (WebView offline, inmersivo, horizontal)
 store/             Icono, gráfico destacado y capturas para Google Play
@@ -39,8 +40,14 @@ node tests/world.test.js        # mundo: solapes, adyacencias, progresión sin b
 node tests/bot.mjs              # recorridos con física real
 node tests/vertical.mjs         # las 56 salidas verticales con física real
 node tests/smoke.mjs            # todas las salas y los 12 jefes, sin errores de consola
+node tests/touch.mjs            # controles táctiles (salto en el joystick, botones, botón contextual)
+node tests/autoplay.mjs         # el modo prueba termina el juego solo sin tocar la partida guardada
 ```
 Para jugar en el ordenador, abre `game/index.html`. Controles: flechas/WASD, Espacio salta, X golpea, Q para, Shift dash, E eco (mantén para Canto), F curar, R gancho, M mapa, Esc pausa.
+
+Controles táctiles: el joystick izquierdo mueve y, empujado hacia arriba, salta (para el doble salto, bájalo un poco y vuelve a subir). A la derecha, de izquierda a derecha en la fila inferior: CURAR, PARAR, ECO y GOLPE; encima, DASH y GANCHO. Junto a campanas y personajes aparece un botón para descansar, hablar o comerciar.
+
+**Modo prueba:** en el título, «Modo prueba (juega solo)», o abre la página con `#prueba` al final del enlace. Un piloto automático juega la partida entera (12 jefes y final verdadero, unos 30 min de juego; ×2 o ×4 para ir más rápido) sin tocar tu partida guardada. Esc, el botón SALIR o el botón atrás de Android lo detienen.
 
 ## Generar el AAB para Google Play
 Consulta [docs/PUBLICAR.md](docs/PUBLICAR.md).

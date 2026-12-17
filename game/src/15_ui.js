@@ -22,18 +22,19 @@ const Touch = G.Touch = {
   layout() {
     const W = G.VW, H = G.VH, s = G.game && G.game.save;
     const b = [
-      { a: 'jump', x: W - 52, y: H - 58, r: 31, label: 'SALTO' },
-      { a: 'attack', x: W - 122, y: H - 40, r: 28, label: 'GOLPE' },
+      { a: 'attack', x: W - 52, y: H - 58, r: 31, label: 'GOLPE' },
+      { a: 'echo', x: W - 122, y: H - 40, r: 28, label: 'ECO' },
       { a: 'dash', x: W - 118, y: H - 108, r: 24, label: 'DASH', need: 'dash' },
-      { a: 'echo', x: W - 50, y: H - 128, r: 24, label: 'ECO' },
+      { a: 'use', x: W - 50, y: H - 128, r: 24, label: '', ctx: 1 },
       { a: 'parry', x: W - 186, y: H - 34, r: 22, label: 'PARAR' },
-      { a: 'heal', x: W - 180, y: H - 92, r: 20, label: 'CURAR' },
+      { a: 'heal', x: W - 240, y: H - 34, r: 22, label: 'CURAR' },
       { a: 'hook', x: W - 50, y: H - 190, r: 22, label: 'GANCHO', need: 'hook' },
       { a: 'pause', x: W - 24, y: 22, r: 16, label: 'II', top: 1 },
       { a: 'map', x: W - 64, y: 22, r: 16, label: 'MAPA', top: 1 }
     ];
     this.buttons = b.filter(x => !x.need || (s && s.ab[x.need]));
   },
+  active() { const it = G.game && G.game.interact; return this.buttons.filter(b => !b.ctx || it); },
   init(canvas) {
     const pos = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * G.VW, y: (e.clientY - r.top) / r.height * G.VH }; };
     const start = e => {
@@ -41,7 +42,7 @@ const Touch = G.Touch = {
       for (const t of e.changedTouches) {
         const p = pos(t); this.taps.push(p);
         if (G.game.state !== 'play') { this.ids[t.identifier] = { kind: 'menu' }; continue; }
-        const btn = this.buttons.find(b => G.dist(p.x, p.y, b.x, b.y) < b.r + 10);
+        const btn = this.active().find(b => G.dist(p.x, p.y, b.x, b.y) < b.r + 10);
         if (btn) { this.ids[t.identifier] = { kind: 'btn', a: btn.a }; }
         else if (p.x < G.VW * 0.45) { this.ids[t.identifier] = { kind: 'stick' }; this.stick = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: t.identifier }; }
         else this.ids[t.identifier] = { kind: 'none' };
@@ -54,7 +55,7 @@ const Touch = G.Touch = {
         const d = this.ids[t.identifier]; if (!d) continue; const p = pos(t);
         if (d.kind === 'stick' && this.stick) { this.stick.x = p.x; this.stick.y = p.y; const dx = p.x - this.stick.ox, dy = p.y - this.stick.oy, L = Math.hypot(dx, dy); if (L > 50) { this.stick.ox = p.x - dx / L * 50; this.stick.oy = p.y - dy / L * 50; } }
         else if (d.kind === 'btn') { // deslizar entre botones
-          const btn = this.buttons.find(b => G.dist(p.x, p.y, b.x, b.y) < b.r + 6);
+          const btn = this.active().find(b => G.dist(p.x, p.y, b.x, b.y) < b.r + 6);
           if (btn && btn.a !== d.a && !btn.top) d.a = btn.a;
         }
       }
@@ -62,7 +63,7 @@ const Touch = G.Touch = {
     };
     const end = e => {
       e.preventDefault();
-      for (const t of e.changedTouches) { const d = this.ids[t.identifier]; if (d && d.kind === 'stick') this.stick = null; delete this.ids[t.identifier]; }
+      for (const t of e.changedTouches) { const d = this.ids[t.identifier]; if (d && d.kind === 'stick') { this.stick = null; this.stickJump = false; } delete this.ids[t.identifier]; }
       this.sync();
     };
     canvas.addEventListener('touchstart', start, { passive: false });
@@ -78,27 +79,31 @@ const Touch = G.Touch = {
       const dx = this.stick.x - this.stick.ox, dy = this.stick.y - this.stick.oy;
       if (dx < -14) T.left = true; if (dx > 14) T.right = true;
       if (dy < -26 && Math.abs(dy) > Math.abs(dx) * 0.8) T.up = true; if (dy > 22 && Math.abs(dy) > Math.abs(dx) * 0.7) T.down = true;
-    }
+      // salto en el joystick: empujar hacia arriba (también en diagonal). Para el doble salto, bajar un poco y volver a subir.
+      if (!this.stickJump && dy < -24 && -dy > Math.abs(dx) * 0.55) this.stickJump = true;
+      else if (this.stickJump && dy > -12) this.stickJump = false;
+      if (this.stickJump) T.jump = true;
+    } else this.stickJump = false;
     I.touch = T;
   },
   takeTap() { return this.taps.shift(); },
   draw(ctx) {
-    if (!this.enabled || G.game.state !== 'play') return;
+    if (!this.enabled || G.game.state !== 'play' || G.game.auto) return;
     const p = G.game.player;
     ctx.save(); ctx.font = 'bold 8px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (const b of this.buttons) {
+    for (const b of this.active()) {
       const on = I.down(b.a);
       let dim = false;
       if (b.a === 'heal' && p && p.res < 33) dim = true;
       ctx.globalAlpha = dim ? 0.18 : (on ? 0.6 : 0.32);
       ctx.fillStyle = on ? '#ffd36b' : '#000'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.globalAlpha = dim ? 0.25 : 0.6; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.globalAlpha = dim ? 0.3 : 0.85; ctx.fillText(b.label, b.x, b.y);
+      ctx.fillStyle = '#fff'; ctx.globalAlpha = dim ? 0.3 : 0.85; ctx.fillText(b.ctx ? (G.game.interact.label || 'USAR').toUpperCase() : b.label, b.x, b.y);
     }
     if (this.stick) {
       ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(this.stick.ox, this.stick.oy, 50, 0, 7); ctx.fill();
       ctx.globalAlpha = 0.5; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(this.stick.x, this.stick.y, 18, 0, 7); ctx.fill();
-    } else { ctx.globalAlpha = 0.14; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(80, G.VH - 80, 46, 0, 7); ctx.stroke(); }
+    } else { ctx.globalAlpha = 0.14; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(80, G.VH - 80, 46, 0, 7); ctx.stroke(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#fff'; ctx.fillText('▲ SALTO', 80, G.VH - 80 - 56); }
     ctx.restore();
   }
 };
@@ -213,7 +218,7 @@ G.drawHUD = function (ctx, g, time) {
     const sx = it.x - g.cam.x, sy = it.y - g.cam.y - 46;
     ctx.globalAlpha = a; panel(ctx, sx - 50, sy - 12, 100, 20, 0.8); ctx.globalAlpha = 1;
     ctx.fillStyle = '#ffd36b'; ctx.textAlign = 'center'; ctx.font = 'bold 10px ' + FONT;
-    ctx.fillText((I.lastDevice === 'touch' ? '▲ ' : (I.lastDevice === 'pad' ? '↑ ' : '↑ / W ')) + it.label, sx, sy + 2);
+    ctx.fillText((I.lastDevice === 'touch' ? '' : (I.lastDevice === 'pad' ? '↑ ' : '↑ / W ')) + it.label + (I.lastDevice === 'touch' ? ' ▸' : ''), sx, sy + 2);
   }
   // barra de jefe
   if (g.boss && g.boss.alive && g.bossShown) {

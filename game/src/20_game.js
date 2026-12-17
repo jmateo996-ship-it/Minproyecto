@@ -5,6 +5,7 @@ const G = globalThis.G, I = G.Input, TT = G.TT, TILE = G.TILE, CW = G.CW, CH = G
 
 const newSave = () => ({ v: 1, ab: {}, gates: {}, flags: {}, items: {}, echoes: {}, visited: {}, bells: { V1: 1 }, bell: 'V1', maxHp: 5, salt: 0, bowls: 0, up: {}, time: 0, stats: {}, opts: null });
 
+G.newSave = newSave;
 const g = G.game = {
   state: 'boot', t: 0, save: null, room: null, player: null, enemies: [], shots: [], zones: [], pickups: [], boss: null, cam: { x: 0, y: 0 },
   echoT: 0, wind: 0, fade: 1, dialog: null, menu: null, toast: null, banner: null, bark: null, interact: null, cutscene: false, stats: {}, opts: { music: 0.55, sfx: 0.8, lowFx: false },
@@ -54,10 +55,11 @@ const g = G.game = {
   },
 
   // ---------- guardado ----------
-  writeSave() { this.save.opts = this.opts; this.save.stats = this.stats; G.Save.write(this.save); },
+  writeSave() { if (this.auto) return; this.save.opts = this.opts; this.save.stats = this.stats; G.Save.write(this.save); },
   newGame() { G.Save.wipe(); this.save = newSave(); this.stats = {}; this.startPlay(true); },
   continueGame() { const s = G.Save.load(); this.save = Object.assign(newSave(), s); this.stats = this.save.stats || {}; this.startPlay(false); },
   startPlay(isNew) {
+    this.timers = [];
     this.player = new G.Player(this.save); this.player.hp = this.save.maxHp;
     G.Touch.layout();
     if (isNew) { this.state = 'intro'; this.introI = 0; this.introT = 0; G.Audio.music('title'); return; }
@@ -178,9 +180,9 @@ const g = G.game = {
       const rw = r.o.reward;
       if (rw) this.grant(rw);
       this.writeSave();
-      if (b.kind === 'campana') setTimeout(() => this.startEnding(), 1500);
+      if (b.kind === 'campana') this.later(1.5, () => this.startEnding());
     };
-    setTimeout(() => { if (outro) this.playScene(outro, reward); else reward(); }, 900);
+    this.later(0.9, () => { if (outro) this.playScene(outro, reward); else reward(); });
   },
   grant(rw) {
     const info = G.ABILITY_INFO[rw];
@@ -219,7 +221,7 @@ const g = G.game = {
         this.interact = { x: n.x, y: n.y - 30, label: shop ? 'Comerciar' : 'Hablar', act: () => shop ? this.shopMenu() : this.talk(n.who) };
       }
     }
-    if (this.interact && I.pressed('up') && p.onGround) { const a = this.interact.act; this.interact = null; a(); }
+    if (this.interact && (I.pressed('use') || (I.pressed('up') && !I.touch.up)) && p.onGround) { const a = this.interact.act; this.interact = null; a(); }
   },
   talk(who) {
     const L = {
@@ -293,8 +295,8 @@ const g = G.game = {
   controlsHelp(back) {
     const tl = I.lastDevice === 'touch';
     const items = (tl ? [
-      ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'SALTO'], ['Atacar (combo x3)', 'GOLPE'], ['Ataque arriba / abajo', 'Joystick + GOLPE'],
-      ['Parada perfecta', 'PARAR justo antes del golpe'], ['Dash', 'DASH'], ['Golpe de campana', 'Abajo + DASH (en el aire)'], ['Eco / Canto', 'ECO (mantén para Canto)'], ['Curar', 'Mantén CURAR'], ['Interactuar', 'Joystick arriba']
+      ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'Joystick arriba (baja y sube otra vez)'], ['Atacar (combo x3)', 'GOLPE'], ['Ataque arriba / abajo', 'Joystick + GOLPE'],
+      ['Parada perfecta', 'PARAR justo antes del golpe'], ['Dash', 'DASH'], ['Golpe de campana', 'Abajo + DASH (en el aire)'], ['Eco / Canto', 'ECO (mantén para Canto)'], ['Curar', 'Mantén CURAR'], ['Interactuar', 'Botón que aparece (HABLAR…)']
     ] : [
       ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], ['Atacar', 'X / J'], ['Parada', 'Q / I'], ['Dash', 'Shift / C'], ['Golpe de campana', 'Abajo + Dash (aire)'],
       ['Eco / Canto', 'E (mantén para Canto)'], ['Curar', 'Mantén F'], ['Gancho', 'R'], ['Mapa / Pausa', 'M / Esc']
@@ -303,6 +305,7 @@ const g = G.game = {
     this.state = 'menu';
   },
   toTitle() {
+    this.timers = [];
     this.state = 'title'; G.Audio.music('title'); G.Audio.boss = false;
     const has = !!G.Save.load();
     const items = [];
@@ -311,6 +314,7 @@ const g = G.game = {
       if (has) this.menu = new G.Menu('¿Borrar la partida guardada?', [{ label: 'Sí, empezar de nuevo', action: () => { this.menu = null; this.newGame(); } }, { label: 'No', action: () => this.toTitle() }], { noBg: true, back: () => this.toTitle() });
       else { this.menu = null; this.newGame(); }
     } });
+    items.push({ label: 'Modo prueba (juega solo)', action: () => { this.menu = null; G.Auto.start(); } });
     items.push({ label: 'Opciones', action: () => this.optionsMenu(() => this.toTitle()) });
     items.push({ label: 'Créditos', action: () => { this.menu = null; this.state = 'credits'; this.creditsT = 0; } });
     this.menu = new G.Menu('', items, { noBg: true, w: 220 });
@@ -322,10 +326,13 @@ const g = G.game = {
     this.state = 'ending'; this.introI = 0; this.introT = 0; G.Audio.music('title');
   },
 
+  // temporizadores en tiempo de juego (respetan pausa y velocidad)
+  later(sec, fn) { (this.timers || (this.timers = [])).push({ t: sec, fn }); },
   // ---------- bucle ----------
   update(dt) {
     I.update(); G.Audio.tick();
     this.t += dt;
+    if (this.timers && this.timers.length && (this.state === 'play' || this.state === 'dialog')) { for (const tm of this.timers.slice()) if ((tm.t -= dt) <= 0) { this.timers.splice(this.timers.indexOf(tm), 1); tm.fn(); } }
     if (this.toast) { this.toast.t += dt; if (this.toast.t > this.toast.dur) this.toast = null; }
     if (this.banner) { this.banner.t += dt; if (this.banner.t > this.banner.dur) this.banner = null; }
     if (this.bark) { this.bark.t += dt; if (this.bark.t > this.bark.dur) this.bark = null; }
@@ -339,7 +346,7 @@ const g = G.game = {
         if (this.introT > 0.6 && (I.pressed('ok') || I.pressed('jump') || I.pressed('attack') || tap)) {
           this.introI++; this.introT = 0; G.Audio.sfx('echo');
           if (this.introI >= cards.length) {
-            if (this.state === 'intro') { this.respawnAtBell(); this.save.time = 0; this.showToast('Mueve, salta y golpea', I.lastDevice === 'touch' ? 'Joystick a la izquierda · SALTO · GOLPE · ECO' : 'Flechas · Espacio salta · X golpea · E eco'); }
+            if (this.state === 'intro') { this.respawnAtBell(); this.save.time = 0; this.showToast('Mueve, salta y golpea', I.lastDevice === 'touch' ? 'Joystick: mover y saltar (arriba) · GOLPE · ECO' : 'Flechas · Espacio salta · X golpea · E eco'); }
             else { this.state = 'credits'; this.creditsT = 0; }
           }
         }
@@ -568,7 +575,7 @@ G.backPressed = function () {
   if (st === 'credits' || st === 'intro' || st === 'ending') { g.toTitle(); return true; }
   return false; // en el título: salir
 };
-G.onAppPause = function () { if (g.save && g.state !== 'title') g.writeSave(); if (g.state === 'play') g.pauseMenu(); if (G.Audio.ctx) G.Audio.ctx.suspend(); };
+G.onAppPause = function () { if (g.save && g.state !== 'title') g.writeSave(); if (g.state === 'play' && !g.auto) g.pauseMenu(); if (G.Audio.ctx) G.Audio.ctx.suspend(); };
 G.boot = function () {
   G.canvas = document.getElementById('game'); const ctx = G.canvas.getContext('2d', { alpha: false });
   try { const o = JSON.parse(localStorage.getItem('ecodesal_opts')); if (o) Object.assign(g.opts, o); } catch (e) { }
@@ -580,15 +587,16 @@ G.boot = function () {
     paused = document.hidden;
     if (G.Audio.ctx) { if (paused) G.Audio.ctx.suspend(); else G.Audio.ctx.resume(); }
     if (paused && g.save && g.state !== 'title') g.writeSave();
-    if (paused && g.state === 'play') g.pauseMenu();
+    if (paused && g.state === 'play' && !g.auto) g.pauseMenu();
   });
   g.toTitle();
+  if (/^#(prueba|auto|demo)$/i.test(location.hash)) G.Auto.start();
   let last = performance.now(), acc = 0; const STEP = 1 / 60;
   const frame = now => {
     requestAnimationFrame(frame);
     if (paused) { last = now; return; }
     acc += Math.min(0.1, (now - last) / 1000); last = now;
-    let n = 0; while (acc >= STEP && n < 4) { g.update(STEP); acc -= STEP; n++; }
+    let n = 0; while (acc >= STEP && n < 4) { const k = g.auto ? G.Auto.speed : 1; for (let i = 0; i < k; i++) g.update(STEP); acc -= STEP; n++; }
     if (n) g.render(ctx);
   };
   requestAnimationFrame(frame);
