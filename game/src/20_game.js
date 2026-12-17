@@ -596,7 +596,7 @@ G.boot = function () {
     requestAnimationFrame(frame);
     if (paused) { last = now; return; }
     acc += Math.min(0.1, (now - last) / 1000); last = now;
-    let n = 0; while (acc >= STEP && n < 4) { const k = g.auto ? G.Auto.speed : 1; for (let i = 0; i < k; i++) g.update(STEP); acc -= STEP; n++; }
+    let n = 0; while (acc >= STEP && n < 4) { const k = g.auto && !G.Auto.manual ? G.Auto.speed : 1; for (let i = 0; i < k; i++) g.update(STEP); acc -= STEP; n++; }
     if (n) g.render(ctx);
   };
   requestAnimationFrame(frame);

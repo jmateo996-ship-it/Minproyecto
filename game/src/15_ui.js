@@ -88,7 +88,7 @@ const Touch = G.Touch = {
   },
   takeTap() { return this.taps.shift(); },
   draw(ctx) {
-    if (!this.enabled || G.game.state !== 'play' || G.game.auto) return;
+    if (!this.enabled || G.game.state !== 'play' || (G.game.auto && !G.Auto.manual)) return;
     const p = G.game.player;
     ctx.save(); ctx.font = 'bold 8px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const b of this.active()) {

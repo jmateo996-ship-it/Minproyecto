@@ -42,12 +42,19 @@ node tests/vertical.mjs         # las 56 salidas verticales con física real
 node tests/smoke.mjs            # todas las salas y los 12 jefes, sin errores de consola
 node tests/touch.mjs            # controles táctiles (salto en el joystick, botones, botón contextual)
 node tests/autoplay.mjs         # el modo prueba termina el juego solo sin tocar la partida guardada
+node tests/prueba_controles.mjs # retroceder, lista de escenarios, JUGAR/AUTO
 ```
 Para jugar en el ordenador, abre `game/index.html`. Controles: flechas/WASD, Espacio salta, X golpea, Q para, Shift dash, E eco (mantén para Canto), F curar, R gancho, M mapa, Esc pausa.
 
 Controles táctiles: el joystick izquierdo mueve y, empujado hacia arriba, salta (para el doble salto, bájalo un poco y vuelve a subir). A la derecha, de izquierda a derecha en la fila inferior: CURAR, PARAR, ECO y GOLPE; encima, DASH y GANCHO. Junto a campanas y personajes aparece un botón para descansar, hablar o comerciar.
 
-**Modo prueba:** en el título, «Modo prueba (juega solo)», o abre la página con `#prueba` al final del enlace. Un piloto automático juega la partida entera (12 jefes y final verdadero, unos 30 min de juego; ×2 o ×4 para ir más rápido) sin tocar tu partida guardada. Esc, el botón SALIR o el botón atrás de Android lo detienen.
+**Partida normal:** «Nueva partida» o «Continuar» en el título; se guarda sola en las campanas.
+
+**Modo prueba:** en el título, «Modo prueba (juega solo)», o abre la página con `#prueba` al final del enlace. Un piloto automático juega la partida entera (12 jefes y final verdadero, unos 30 min de juego; ×2 o ×4 para ir más rápido) sin tocar tu partida guardada. Panel arriba a la derecha:
+- **◀◀** retrocede: el primer toque repite la sala actual desde que entraste; tocar otra vez enseguida va a la sala anterior.
+- **LISTA** muestra todos los escenarios recorridos (⚔ = jefe sin vencer) para repetir cualquiera.
+- **JUGAR** te da el control desde ese punto, con tus controles normales; **AUTO** se lo devuelve al piloto.
+- **SALIR** vuelve al título (también Esc o atrás de Android mientras juega solo).
 
 ## Generar el AAB para Google Play
 Consulta [docs/PUBLICAR.md](docs/PUBLICAR.md).
