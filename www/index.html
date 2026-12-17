@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Leyenda POV · Carrera de Futbolista</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Portada -->
+    <section id="title" class="screen on">
+      <div class="hero">
+        <div class="ball-ico" aria-hidden="true"></div>
+        <div class="logo">LEYENDA POV</div>
+        <p class="mut">De la cantera a la élite, desde tus propios ojos.</p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="bContinue" hidden>Continuar carrera</button>
+        <button class="btn sec" id="bNew">Nueva carrera</button>
+        <button class="btn ghost sm" id="bMute" style="width:100%">🔊 Sonido: sí</button>
+      </div>
+    </section>
+
+    <!-- Creación -->
+    <section id="create" class="screen">
+      <div class="scroll" style="padding-bottom:24px">
+        <h2>Crea tu futbolista</h2>
+        <label>Género</label>
+        <div class="opt c2" id="optGender">
+          <button data-v="m">⚽ Futbolista<small>masculino</small></button>
+          <button data-v="f">⚽ Futbolista<small>femenina</small></button>
+        </div>
+        <div class="err" id="eGender"></div>
+        <label for="inName">Nombre</label>
+        <input type="text" id="inName" maxlength="16" autocomplete="off" placeholder="Ej. Alex Varela">
+        <div class="err" id="eName"></div>
+        <label for="inNum">Dorsal (1–99)</label>
+        <input type="number" id="inNum" min="1" max="99" inputmode="numeric" value="10">
+        <div class="err" id="eNumber"></div>
+        <label>Posición</label>
+        <div class="opt c4" id="optPos">
+          <button data-v="DEL">🎯 Delantero<small>Tiro · Regate</small></button>
+          <button data-v="MED">📐 Centrocampista<small>Pase · Tiro</small></button>
+          <button data-v="DEF">🛡️ Defensa<small>Entradas · Pase</small></button>
+          <button data-v="POR">🧤 Portero<small>Paradas · Saque</small></button>
+        </div>
+        <div class="err" id="ePos"></div>
+        <div style="height:12px"></div>
+        <button class="btn" id="bStart">Firmar por la cantera</button>
+        <div style="height:8px"></div>
+        <button class="btn ghost" id="bBack">Volver</button>
+      </div>
+    </section>
+
+    <!-- Hub -->
+    <section id="hub" class="screen">
+      <div class="topbar" id="topbar"></div>
+      <div class="scroll" id="hubBody"></div>
+      <nav class="nav" id="nav">
+        <button data-tab="career" class="on"><span>🏟️</span>Carrera</button>
+        <button data-tab="train"><span>🏋️</span>Entrenar</button>
+        <button data-tab="manage"><span>💼</span>Gestión</button>
+        <button data-tab="profile"><span>👤</span>Perfil</button>
+      </nav>
+    </section>
+
+    <!-- Partido -->
+    <section id="match" class="screen">
+      <div class="score" id="mScore"></div>
+      <canvas id="radar" width="640" height="400"></canvas>
+      <ul id="mlog"></ul>
+      <div class="ctl">
+        <button class="btn sec" id="bSpeed">⏩ x1</button>
+        <button class="btn ghost" id="bAuto">🤖 Auto: no</button>
+      </div>
+    </section>
+
+    <!-- Primera persona -->
+    <section id="pov" class="screen">
+      <canvas id="povc"></canvas>
+      <button id="povx" aria-label="Abandonar">✕</button>
+    </section>
+
+    <div id="modal"><div class="sheet" id="sheet"></div></div>
+    <div id="toast"></div>
+  </div>
+
+  <script src="js/util.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/match.js"></script>
+  <script src="js/pov.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
