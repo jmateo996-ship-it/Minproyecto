@@ -46,7 +46,7 @@ node tests/prueba_controles.mjs # retroceder, lista de escenarios, JUGAR/AUTO
 ```
 Para jugar en el ordenador, abre `game/index.html`. Controles: flechas/WASD, Espacio salta, X golpea, Q para, Shift dash, E eco (mantén para Canto), F curar, R gancho, M mapa, Esc pausa.
 
-Controles táctiles: el joystick izquierdo mueve y, empujado hacia arriba, salta (para el doble salto, bájalo un poco y vuelve a subir). A la derecha, de izquierda a derecha en la fila inferior: CURAR, PARAR, ECO y GOLPE; encima, DASH y GANCHO. Junto a campanas y personajes aparece un botón para descansar, hablar o comerciar.
+Controles táctiles (compactos; en Opciones → «Tamaño de controles» puedes elegir pequeño, mediano o grande): el joystick izquierdo mueve y, empujado hacia arriba, salta (para el doble salto, bájalo un poco y vuelve a subir). A la derecha, de izquierda a derecha en la fila inferior: CURAR, PARAR, ECO y GOLPE; encima, DASH y GANCHO. Junto a campanas y personajes aparece un botón para descansar, hablar o comerciar.
 
 **Partida normal:** «Nueva partida» o «Continuar» en el título; se guarda sola en las campanas.
 

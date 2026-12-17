@@ -19,8 +19,9 @@ G.panel = panel;
 // ---------- táctil ----------
 const Touch = G.Touch = {
   enabled: false, ids: {}, stick: null, buttons: [], taps: [],
+  scale() { const o = G.game && G.game.opts; return (o && o.ctrl) || 0.7; },
   layout() {
-    const W = G.VW, H = G.VH, s = G.game && G.game.save;
+    const W = G.VW, H = G.VH, s = G.game && G.game.save, k = this.scale();
     const b = [
       { a: 'attack', x: W - 52, y: H - 58, r: 31, label: 'GOLPE' },
       { a: 'echo', x: W - 122, y: H - 40, r: 28, label: 'ECO' },
@@ -32,8 +33,12 @@ const Touch = G.Touch = {
       { a: 'pause', x: W - 24, y: 22, r: 16, label: 'II', top: 1 },
       { a: 'map', x: W - 64, y: 22, r: 16, label: 'MAPA', top: 1 }
     ];
+    // botones anclados a su esquina y escalados: ocupan menos pantalla
+    for (const q of b) { if (q.top) { q.x = W - (W - q.x) * Math.max(k, 0.85); q.r *= Math.max(k, 0.85); q.y *= Math.max(k, 0.85); continue; } q.x = W - (W - q.x) * k - 6 * (1 - k); q.y = H - (H - q.y) * k - 6 * (1 - k); q.r *= k; }
+    this.stickR = 50 * k; this.knobR = 18 * k; this.idle = { x: 18 + 62 * k, y: H - 18 - 62 * k, r: 46 * k };
     this.buttons = b.filter(x => !x.need || (s && s.ab[x.need]));
   },
+  nearest(p, pad) { let best = null, bd = 1e9; for (const b of this.active()) { const d = G.dist(p.x, p.y, b.x, b.y) - b.r; if (d < pad && d < bd) { bd = d; best = b; } } return best; },
   active() { const it = G.game && G.game.interact; return this.buttons.filter(b => !b.ctx || it); },
   init(canvas) {
     const pos = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * G.VW, y: (e.clientY - r.top) / r.height * G.VH }; };
@@ -42,7 +47,7 @@ const Touch = G.Touch = {
       for (const t of e.changedTouches) {
         const p = pos(t); this.taps.push(p);
         if (G.game.state !== 'play') { this.ids[t.identifier] = { kind: 'menu' }; continue; }
-        const btn = this.active().find(b => G.dist(p.x, p.y, b.x, b.y) < b.r + 10);
+        const btn = this.nearest(p, 8);
         if (btn) { this.ids[t.identifier] = { kind: 'btn', a: btn.a }; }
         else if (p.x < G.VW * 0.45) { this.ids[t.identifier] = { kind: 'stick' }; this.stick = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: t.identifier }; }
         else this.ids[t.identifier] = { kind: 'none' };
@@ -53,9 +58,9 @@ const Touch = G.Touch = {
       e.preventDefault();
       for (const t of e.changedTouches) {
         const d = this.ids[t.identifier]; if (!d) continue; const p = pos(t);
-        if (d.kind === 'stick' && this.stick) { this.stick.x = p.x; this.stick.y = p.y; const dx = p.x - this.stick.ox, dy = p.y - this.stick.oy, L = Math.hypot(dx, dy); if (L > 50) { this.stick.ox = p.x - dx / L * 50; this.stick.oy = p.y - dy / L * 50; } }
+        if (d.kind === 'stick' && this.stick) { this.stick.x = p.x; this.stick.y = p.y; const dx = p.x - this.stick.ox, dy = p.y - this.stick.oy, L = Math.hypot(dx, dy), R = this.stickR; if (L > R) { this.stick.ox = p.x - dx / L * R; this.stick.oy = p.y - dy / L * R; } }
         else if (d.kind === 'btn') { // deslizar entre botones
-          const btn = this.active().find(b => G.dist(p.x, p.y, b.x, b.y) < b.r + 6);
+          const btn = this.nearest(p, 4);
           if (btn && btn.a !== d.a && !btn.top) d.a = btn.a;
         }
       }
@@ -76,7 +81,7 @@ const Touch = G.Touch = {
     const T = {};
     for (const k in this.ids) { const d = this.ids[k]; if (d.kind === 'btn') T[d.a] = true; }
     if (this.stick) {
-      const dx = this.stick.x - this.stick.ox, dy = this.stick.y - this.stick.oy;
+      const k = this.stickR / 50, dx = (this.stick.x - this.stick.ox) / k, dy = (this.stick.y - this.stick.oy) / k;
       if (dx < -14) T.left = true; if (dx > 14) T.right = true;
       if (dy < -26 && Math.abs(dy) > Math.abs(dx) * 0.8) T.up = true; if (dy > 22 && Math.abs(dy) > Math.abs(dx) * 0.7) T.down = true;
       // salto en el joystick: empujar hacia arriba (también en diagonal). Para el doble salto, bajar un poco y volver a subir.
@@ -98,12 +103,12 @@ const Touch = G.Touch = {
       ctx.globalAlpha = dim ? 0.18 : (on ? 0.6 : 0.32);
       ctx.fillStyle = on ? '#ffd36b' : '#000'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.globalAlpha = dim ? 0.25 : 0.6; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.globalAlpha = dim ? 0.3 : 0.85; ctx.fillText(b.ctx ? (G.game.interact.label || 'USAR').toUpperCase() : b.label, b.x, b.y);
+      ctx.fillStyle = '#fff'; ctx.globalAlpha = dim ? 0.3 : 0.85; const lb = b.ctx ? (G.game.interact.label || 'USAR').toUpperCase() : b.label; let fs = 8; ctx.font = 'bold ' + fs + 'px ' + FONT; while (fs > 5.5 && ctx.measureText(lb).width > b.r * 1.8) { fs -= 0.5; ctx.font = 'bold ' + fs + 'px ' + FONT; } ctx.fillText(lb, b.x, b.y);
     }
     if (this.stick) {
-      ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(this.stick.ox, this.stick.oy, 50, 0, 7); ctx.fill();
-      ctx.globalAlpha = 0.5; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(this.stick.x, this.stick.y, 18, 0, 7); ctx.fill();
-    } else { ctx.globalAlpha = 0.14; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(80, G.VH - 80, 46, 0, 7); ctx.stroke(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#fff'; ctx.fillText('▲ SALTO', 80, G.VH - 80 - 56); }
+      ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(this.stick.ox, this.stick.oy, this.stickR, 0, 7); ctx.fill();
+      ctx.globalAlpha = 0.5; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(this.stick.x, this.stick.y, this.knobR, 0, 7); ctx.fill();
+    } else { ctx.globalAlpha = 0.14; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; const id = this.idle; ctx.beginPath(); ctx.arc(id.x, id.y, id.r, 0, 7); ctx.stroke(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#fff'; ctx.font = 'bold 7px ' + FONT; ctx.fillText('▲ SALTO', id.x, id.y - id.r - 8); }
     ctx.restore();
   }
 };
@@ -259,20 +264,24 @@ G.drawHUD = function (ctx, g, time) {
 // ---------- mapa ----------
 G.drawMap = function (ctx, g, time) {
   const W = G.VW, H = G.VH, s = g.save;
-  ctx.fillStyle = 'rgba(6,4,12,0.94)'; ctx.fillRect(0, 0, W, H);
-  const cols = 23, rows = 17, cs = Math.floor(Math.min((W - 40) / cols, (H - 70) / rows)), ox = (W - cs * cols) / 2, oy = 40;
-  ctx.textAlign = 'center'; ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 16px ' + FONT_T; ctx.fillText('MAPA DE KAYRA', W / 2, 24);
+  ctx.fillStyle = 'rgba(6,4,12,0.6)'; ctx.fillRect(0, 0, W, H);
+  // panel del 80% de la pantalla; el mapa llena el panel (salvo título y leyenda)
+  const PW = W * 0.8, PH = H * 0.8, PX = (W - PW) / 2, PY = (H - PH) / 2;
+  panel(ctx, PX, PY, PW, PH, 0.95);
+  const cols = 23, rows = 17, csx = (PW - 16) / cols, csy = (PH - 44) / rows, cs = Math.min(csx, csy), ox = PX + 8, oy = PY + 24;
+  ctx.textAlign = 'center'; ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 14px ' + FONT_T; ctx.fillText('MAPA DE KAYRA', W / 2, PY + 17);
+  ctx.font = '10px ' + FONT; ctx.fillStyle = '#a99cb8'; ctx.textAlign = 'right'; ctx.fillText('✕ cerrar', PX + PW - 10, PY + 16);
   for (const r of G.world.list) {
     if (!s.visited[r.id]) continue;
-    const B = G.BIOMES[r.biome], x = ox + r.x * cs, y = oy + r.y * cs, w = r.w * cs, h = r.h * cs;
+    const B = G.BIOMES[r.biome], x = ox + r.x * csx, y = oy + r.y * csy, w = r.w * csx, h = r.h * csy;
     ctx.fillStyle = G.rgba(B.tile, r.id === g.room.id ? 0.95 : 0.65); ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
     ctx.strokeStyle = B.top; ctx.lineWidth = 1; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
     for (const d of r.doors) {
       ctx.fillStyle = d.link.gate && !s.gates[d.link.key] ? '#ff5a4a' : '#120a14';
-      if (d.side === 'L') ctx.fillRect(x - 1, y + d.idx * cs + cs * 0.55, 3, cs * 0.3);
-      if (d.side === 'R') ctx.fillRect(x + w - 2, y + d.idx * cs + cs * 0.55, 3, cs * 0.3);
-      if (d.side === 'U') ctx.fillRect(x + d.idx * cs + cs * 0.35, y - 1, cs * 0.3, 3);
-      if (d.side === 'D') ctx.fillRect(x + d.idx * cs + cs * 0.35, y + h - 2, cs * 0.3, 3);
+      if (d.side === 'L') ctx.fillRect(x - 1, y + d.idx * csy + csy * 0.55, 3, csy * 0.3);
+      if (d.side === 'R') ctx.fillRect(x + w - 2, y + d.idx * csy + csy * 0.55, 3, csy * 0.3);
+      if (d.side === 'U') ctx.fillRect(x + d.idx * csx + csx * 0.35, y - 1, csx * 0.3, 3);
+      if (d.side === 'D') ctx.fillRect(x + d.idx * csx + csx * 0.35, y + h - 2, csx * 0.3, 3);
     }
     const ic = (txt, col) => { ctx.fillStyle = col; ctx.font = 'bold ' + Math.max(8, cs * 0.6) + 'px ' + FONT; ctx.fillText(txt, x + w / 2, y + h / 2 + cs * 0.22); };
     if (r.o.bell) ic('◆', '#ffd36b');
@@ -281,10 +290,11 @@ G.drawMap = function (ctx, g, time) {
     else if (r.o.echo !== undefined && !s.echoes[r.o.echo]) ic('◎', '#8ffff0');
   }
   // posición
-  const p = g.player, rx = ox + (g.room.x + (p.x / (G.CW * G.TILE))) * cs, ry = oy + (g.room.y + (p.y / (G.CH * G.TILE))) * cs;
-  if (Math.sin(time * 8) > -0.3) { ctx.fillStyle = '#5fe0d0'; ctx.beginPath(); ctx.arc(rx, ry, 3.5, 0, 7); ctx.fill(); }
+  const p = g.player, rx = ox + (g.room.x + (p.x / (G.CW * G.TILE))) * csx, ry = oy + (g.room.y + (p.y / (G.CH * G.TILE))) * csy;
+  if (Math.sin(time * 8) > -0.3) { ctx.fillStyle = '#5fe0d0'; ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
   ctx.font = '10px ' + FONT; ctx.fillStyle = '#a99cb8'; ctx.textAlign = 'center';
   const ec = Object.keys(s.echoes).length;
-  ctx.fillText(G.BIOMES[g.room.biome].name + ' — ' + g.room.name + '    ·    Ecos: ' + ec + '/20    ·    ◆ campana  ☠ guardián  ♥ tesoro  ◎ eco', W / 2, H - 10);
+  let leg = G.BIOMES[g.room.biome].name + ' — ' + g.room.name + '  ·  Ecos: ' + ec + '/20  ·  ◆ campana  ☠ guardián  ♥ tesoro  ◎ eco'; let fs = 10; while (fs > 7 && ctx.measureText(leg).width > PW - 16) { fs -= 0.5; ctx.font = fs + 'px ' + FONT; }
+  ctx.fillText(leg, W / 2, PY + PH - 8);
 };
 })();

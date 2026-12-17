@@ -8,7 +8,7 @@ const newSave = () => ({ v: 1, ab: {}, gates: {}, flags: {}, items: {}, echoes: 
 G.newSave = newSave;
 const g = G.game = {
   state: 'boot', t: 0, save: null, room: null, player: null, enemies: [], shots: [], zones: [], pickups: [], boss: null, cam: { x: 0, y: 0 },
-  echoT: 0, wind: 0, fade: 1, dialog: null, menu: null, toast: null, banner: null, bark: null, interact: null, cutscene: false, stats: {}, opts: { music: 0.55, sfx: 0.8, lowFx: false },
+  echoT: 0, wind: 0, fade: 1, dialog: null, menu: null, toast: null, banner: null, bark: null, interact: null, cutscene: false, stats: {}, opts: { music: 0.55, sfx: 0.8, lowFx: false, ctrl: 0.7 },
 
   // ---------- utilidades usadas por entidades ----------
   hittables() { const a = this.enemies.filter(e => e.alive); if (this.boss && this.boss.alive) a.push(...this.boss.hittables()); return a; },
@@ -286,7 +286,8 @@ const g = G.game = {
     const items = [
       { label: 'Música', right: () => '◀ ' + pct(o.music) + ' ▶', adjust: d => { o.music = G.clamp(Math.round((o.music + d * 0.1) * 10) / 10, 0, 1); G.Audio.vol.music = o.music; G.Audio.setVol(); this.saveOpts(); }, action: () => { } },
       { label: 'Efectos', right: () => '◀ ' + pct(o.sfx) + ' ▶', adjust: d => { o.sfx = G.clamp(Math.round((o.sfx + d * 0.1) * 10) / 10, 0, 1); G.Audio.vol.sfx = o.sfx; G.Audio.setVol(); G.Audio.sfx('ui'); this.saveOpts(); }, action: () => { } },
-      { label: 'Ahorro de batería', right: () => o.lowFx ? 'SÍ' : 'NO', action: () => { o.lowFx = !o.lowFx; G.lowFx = o.lowFx; G.resize(); this.saveOpts(); } }
+      { label: 'Ahorro de batería', right: () => o.lowFx ? 'SÍ' : 'NO', action: () => { o.lowFx = !o.lowFx; G.lowFx = o.lowFx; G.resize(); this.saveOpts(); } },
+      { label: 'Tamaño de controles', right: () => '◀ ' + ({ 0.7: 'Pequeño', 0.85: 'Mediano', 1: 'Grande' }[o.ctrl || 0.7]) + ' ▶', adjust: d => { const L = [0.7, 0.85, 1], i = L.indexOf(o.ctrl || 0.7); o.ctrl = L[G.clamp(i + d, 0, 2)]; G.Touch.layout(); this.saveOpts(); }, action: () => { const L = [0.7, 0.85, 1]; o.ctrl = L[(L.indexOf(o.ctrl || 0.7) + 1) % 3]; G.Touch.layout(); this.saveOpts(); } }
     ];
     this.menu = new G.Menu('Opciones', items, { back, w: 320 });
     this.state = 'menu';
