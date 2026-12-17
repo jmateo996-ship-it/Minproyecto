@@ -706,6 +706,7 @@ window.LANG_EN = {
  "3 estancias de personajes y sus secretos": "3 character rooms and their secrets",
  "La Forja Madre y el súper jefe ORDO PRIMORDIAL": "The Mother Forge and the super boss PRIMORDIAL ORDO",
  "Dos finales y el modo Jefes": "Two endings and Boss Rush mode",
+ "Dos finales distintos": "Two different endings",
  "Un único pago. Sin anuncios.": "One single payment. No ads.",
  "RESTAURAR COMPRA": "RESTORE PURCHASE",
  "MENÚ": "MENU",

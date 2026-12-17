@@ -706,6 +706,7 @@ window.LANG_JA = {
  "3 estancias de personajes y sus secretos": "3つのキャラクター部屋とその秘密",
  "La Forja Madre y el súper jefe ORDO PRIMORDIAL": "マザーフォージとスーパーボス「原初のORDO」",
  "Dos finales y el modo Jefes": "2つのエンディングとボスラッシュ",
+ "Dos finales distintos": "2つの異なるエンディング",
  "Un único pago. Sin anuncios.": "1回の支払いだけ。広告なし。",
  "RESTAURAR COMPRA": "購入を復元",
  "MENÚ": "メニュー",

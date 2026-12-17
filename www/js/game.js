@@ -49,6 +49,7 @@
   const G = {
     W: 900, H: 1600, R: 1, cssScale: 1, dt: 0, time: 0, difficulty: 1,
     mode: 'menu', paused: false,
+    campaign: !!(window.GAME_CONFIG && window.GAME_CONFIG.soloCampana),
     player: null, enemies: [], eBullets: [], pBullets: [], items: [], particles: [], texts: [],
     boss: null, bg: null, chapter: null, chapterIdx: 0, levelT: 0, phaseState: 'level',
     score: 0, chapterStartScore: 0, shake: 0, flash: 0, banner: null,
@@ -877,11 +878,15 @@
     toastBusy = true; $('toastText').textContent = txt; $('toast').classList.add('show'); A.sfx.power();
     await sleep(2600); $('toast').classList.remove('show'); await sleep(400); nextToast();
   }
+  // En la versión de solo campaña se ocultan los logros de los modos extra
+  const EXTRA_ACH = ['arcade5', 'bossrush', 'duels_all'];
+  const achShown = () => M.ACHIEVEMENTS.filter(a => !(G.campaign && EXTRA_ACH.includes(a.id)));
   function buildAch() {
     const list = $('achList'); list.innerHTML = '';
-    const n = M.ACHIEVEMENTS.filter(a => save.ach[a.id]).length;
-    $('achCount').textContent = n + ' / ' + M.ACHIEVEMENTS.length;
-    for (const a of M.ACHIEVEMENTS) {
+    const ACH = achShown();
+    const n = ACH.filter(a => save.ach[a.id]).length;
+    $('achCount').textContent = n + ' / ' + ACH.length;
+    for (const a of ACH) {
       const d = document.createElement('div'); d.className = 'ach' + (save.ach[a.id] ? ' on' : '');
       d.innerHTML = `<div class="ico">${save.ach[a.id] ? '★' : '☆'}</div><div><b>${T(a.name)}</b><small>${T(a.desc)}</small></div>`;
       list.appendChild(d);
@@ -1278,7 +1283,7 @@
     $('btnPlay').classList.toggle('primary', !cont);
   }
   // La puerta de acceso activa el modo campaña según el enlace
-  window.__setCampaign = on => { G.campaign = !!on; if (G.mode === 'menu') refreshTitle(); };
+  window.__setCampaign = on => { G.campaign = !!on || !!(window.GAME_CONFIG && window.GAME_CONFIG.soloCampana); if (G.mode === 'menu') refreshTitle(); };
   function toTitle() {
     runId++; clearComms();
     G.mode = 'menu'; G.gameMode = 'story'; G.chapter = null; G.player = null; G.paused = false; resetField();

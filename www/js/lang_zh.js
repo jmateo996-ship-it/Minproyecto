@@ -706,6 +706,7 @@ window.LANG_ZH = {
  "3 estancias de personajes y sus secretos": "3個角色房間與其中的祕密",
  "La Forja Madre y el súper jefe ORDO PRIMORDIAL": "鍛爐之母與超級頭目原初ORDO",
  "Dos finales y el modo Jefes": "兩種結局與頭目連戰模式",
+ "Dos finales distintos": "兩種不同的結局",
  "Un único pago. Sin anuncios.": "一次付費。沒有廣告。",
  "RESTAURAR COMPRA": "恢復購買",
  "MENÚ": "選單",
