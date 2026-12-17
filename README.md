@@ -49,6 +49,10 @@ npm run test:e2e
 ```bash
 npm run probe
 ```
+`tests/human.probe.js` mide la tasa de acierto con un bot "humano" (reacción de ~250 ms y error de puntería). Curva objetivo: ~75 % en Cantera → ~40-50 % en Primera.
+```bash
+node tests/human.probe.js
+```
 
 ## Generar el AAB para Google Play
 Requisitos: Node 18+, Android Studio (JDK 17+).

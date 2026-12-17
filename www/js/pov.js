@@ -12,7 +12,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
   var cv, ctx, W, H, F, HZ, DPR, standsCanvas;
   var cam = { x: 0, y: 1.1, z: -1.6, roll: 0 };
   var raf = 0, lastT = 0, running = false, paused = false;
-  var cfg, game, onDoneCb, result, feedback, pointer;
+  var cfg, game, onDoneCb, result, feedback, pointer, touched = false;
   var gk = { c1: '#a3e635', c2: '#111827' }, gkOpp = { c1: '#f97316', c2: '#0f172a' };
 
   // ------------------------------------------------------------------ util 3D
@@ -236,12 +236,29 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       ctx.fillStyle = '#facc15'; ctx.fillText(game.prompt, W / 2, H * 0.6);
       ctx.textAlign = 'left';
     }
+    if (!touched && game.tutorial && !(feedback && feedback.t > 0)) drawTutorial(game.tutorial);
     if (pointer && pointer.pts.length > 1) {
       ctx.strokeStyle = 'rgba(250,204,21,.8)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath(); ctx.moveTo(pointer.pts[0].x, pointer.pts[0].y);
       for (var j = 1; j < pointer.pts.length; j++) ctx.lineTo(pointer.pts[j].x, pointer.pts[j].y);
       ctx.stroke(); ctx.lineCap = 'butt';
     }
+  }
+
+  function drawTutorial(tu) {
+    var k = (performance.now() % 1700) / 1700, e = Math.min(1, k / 0.6), ease = 1 - Math.pow(1 - e, 3);
+    var x1 = tu[0] * W, y1 = tu[1] * H, x2 = tu[2] * W, y2 = tu[3] * H, bend = tu[4];
+    var mx = (x1 + x2) / 2 + bend, my = (y1 + y2) / 2;
+    function at(t) { var u = 1 - t; return { x: u * u * x1 + 2 * u * t * mx + t * t * x2, y: u * u * y1 + 2 * u * t * my + t * t * y2 }; }
+    ctx.globalAlpha = k < 0.8 ? 0.9 : (1 - k) * 4.5;
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.setLineDash([2, 9]);
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    for (var i = 1; i <= 12; i++) { var q = at(ease * i / 12); ctx.lineTo(q.x, q.y); }
+    ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
+    var p = at(ease);
+    ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(250,204,21,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 19 + 4 * Math.sin(k * 12), 0, 7); ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 
   // ------------------------------------------------------------------ gestos
@@ -261,7 +278,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
   function onDown(e) {
     e.preventDefault();
     try { cv.setPointerCapture(e.pointerId); } catch (er) { /* noop */ }
-    pointer = { pts: [pos(e)] };
+    pointer = { pts: [pos(e)] }; touched = true;
   }
   function onMove(e) {
     if (!pointer) return;
@@ -307,15 +324,15 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
     var r = U.rng, mode = cfg.mode;
     g.reset = function (i) {
       g.phase = 'aim'; g.t = 0; g.ghost = null; g.kick = 0; g.prompt = 'Desliza para chutar';
-      g.goalZ = mode === 'penalty' ? 11 : mode === 'freekick' ? 21 + r() * 4 : 15 + r() * 6;
+      g.goalZ = mode === 'penalty' ? 11 : mode === 'freekick' ? 18 + r() * 4 : 15 + r() * 6;
       var bx = mode === 'penalty' ? 0 : (r() - 0.5) * (mode === 'freekick' ? 10 : 12);
-      g.ball = { x: bx, y: BALL_R, z: 0, vx: 0, vy: 0, vz: 0, ax: 0, spin: 0 };
+      g.ball = { x: bx, y: BALL_R, z: 0, vx: 0, vy: 0, vz: 0, ax: 0, spin: 0 }; g.ball0x = bx;
       cam.x = bx; cam.y = 0.95; cam.z = -1.6; cam.roll = 0;
       g.keeper = { x: 0, z: g.goalZ - 0.4, tx: 0, dive: 0, diveDir: 0, react: 0, jump: 0, stay: false };
       g.wall = [];
       if (mode === 'freekick') {
         var wz = 9.15, dirX = (0 - bx) / g.goalZ, cx = bx + dirX * wz + (bx > 0 ? 0.6 : -0.6) * (bx === 0 ? 0 : 1);
-        var n = 3 + (cfg.diff > 0.5 ? 1 : 0);
+        var n = 2 + (cfg.diff > 0.3 ? 1 : 0) + (cfg.diff > 0.6 ? 1 : 0);
         for (var k = 0; k < n; k++) g.wall.push({ x: cx + (k - (n - 1) / 2) * 0.55, z: wz, jump: 0 });
       }
       g.defs = [];
@@ -329,18 +346,22 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       var ty = U.clamp(lift * 2.7 - 0.25, BALL_R, 6);
       return { x: tx, y: ty };
     };
-    g.onDrag = function (sw) { g.ghost = (sw && g.phase === 'aim' && sw.dy < -10) ? g.target(sw) : null; };
+    g.plan = function (tg, sw) {
+      var b = g.ball, vz = 15 + U.clamp(sw.speed, 0.35, 2.6) * 7, t = (g.goalZ - b.z) / vz;
+      var ax = -sw.curve * 34;                     // efecto: hacia el interior de la curva
+      return { vz: vz, t: t, ax: ax, vx: (tg.x - b.x - 0.5 * ax * t * t) / t, vy: (tg.y - b.y) / t + 0.5 * G * t };
+    };
+    g.onDrag = function (sw) {
+      if (!sw || g.phase !== 'aim' || sw.dy > -10) { g.ghost = null; return; }
+      var tg = g.target(sw); g.ghost = { tg: tg, pl: g.plan(tg, sw) };
+    };
     g.onSwipe = function (sw) {
       if (g.phase !== 'aim' || sw.dy > -15) return;
       var tg = g.target(sw), b = g.ball;
-      var err = (1 - cfg.skill) * 0.95;
+      var err = (1 - cfg.skill) * 0.7;
       tg.x += gauss(r) * err; tg.y = Math.max(BALL_R, tg.y + gauss(r) * err * 0.6);
-      var power = U.clamp(sw.speed, 0.35, 2.6);
-      b.vz = 15 + power * 7;
-      var t = (g.goalZ - b.z) / b.vz;
-      b.ax = -sw.curve * 34;                       // efecto: hacia el interior de la curva
-      b.vx = (tg.x - b.x - 0.5 * b.ax * t * t) / t;
-      b.vy = (tg.y - b.y) / t + 0.5 * G * t;
+      var pl = g.plan(tg, sw), t = pl.t;
+      b.vz = pl.vz; b.ax = pl.ax; b.vx = pl.vx; b.vy = pl.vy;
       g.phase = 'fly'; g.t = 0; g.kick = 1; g.prompt = null; g.ghost = null;
       U.sfx.kick(); U.vibrate(20);
       // Portero: calcula punto de cruce y decide
@@ -352,21 +373,30 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
         var others = [-1, 0, 1].filter(function (v) { return v !== side; });
         var choice = guessRight ? side : others[r() < 0.5 ? 0 : 1];
         k.tx = choice * 1.9; k.stay = choice === 0;
-      } else k.tx = cross + gauss(r) * (0.35 + (1 - cfg.diff) * 1.2);
+      } else k.tx = cross + gauss(r) * (0.65 + (1 - cfg.diff) * 1.0);
       g.cross = cross; g.tFly = t;
     };
+    g.timeScale = function () {
+      var b = g.ball; return g.phase === 'fly' && g.keeper.z - b.z < 3 && g.keeper.z - b.z > -0.5 ? 0.35 : 1;
+    };
+    g.tutorial = [0.5, 0.92, 0.66, 0.5, 30];
     g.update = function (dt) {
       var b = g.ball, k = g.keeper;
       g.kick = Math.max(0, g.kick - dt * 4);
       g.defs.forEach(function (d) { d.run += dt * 8; d.x += (b.x - d.x) * dt * 0.6; d.z -= dt * 1.2; });
       if (g.phase === 'aim') { k.x = Math.sin(performance.now() / 600) * 0.4; return; }
       g.t += dt;
+      if (g.phase === 'fly' || g.phase === 'end') {
+        var cz = Math.min(b.z - 3.5, g.goalZ - 9);
+        if (cz > cam.z) cam.z += (cz - cam.z) * Math.min(1, dt * 3);
+        cam.x += (b.x * 0.5 + g.ball0x * 0.5 - cam.x) * Math.min(1, dt * 2);
+      }
       if (g.phase === 'fly') {
         b.vx += b.ax * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= G * dt; b.spin += dt * 20;
         if (b.y < BALL_R) { b.y = BALL_R; b.vy = -b.vy * 0.45; b.vz *= 0.92; }
         // barrera salta y bloquea
         g.wall.forEach(function (w) {
-          if (b.z < w.z) w.jump = Math.min(0.35, w.jump + dt * 2.5);
+          if (b.z < w.z) w.jump = Math.min(0.1 + cfg.diff * 0.35, w.jump + dt * 2.5);
           if (Math.abs(b.z - w.z) < 0.3 && Math.abs(b.x - w.x) < 0.3 && b.y < 1.85 + w.jump) { g.phase = 'end'; b.vz = -4; b.vy = 3; attemptDone(false, 'BARRERA', 'Usa el efecto para rodearla'); }
         });
         g.defs.forEach(function (d) {
@@ -381,7 +411,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
           k.diveDir = Math.sign(k.tx - k.x || g.cross - k.x || 1);
         }
         if (g.phase === 'fly' && b.z >= k.z) {
-          var reach = 0.4 + cfg.diff * 0.25 + k.dive * (0.5 + cfg.diff * 0.25);
+          var reach = 0.35 + cfg.diff * 0.3 + k.dive * (0.45 + cfg.diff * 0.3);
           var kh = k.dive > 0.5 ? 1.7 : 2.3;
           var dx = Math.abs(b.x - k.x);
           var inGoal = Math.abs(b.x) < GOAL_W - BALL_R && b.y < GOAL_H - BALL_R;
@@ -416,7 +446,14 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       ents.push({ z: g.ball.z, d: function () { drawBall(g.ball); } });
       ents.sort(function (a, b) { return b.z - a.z; }).forEach(function (e) { e.d(); });
       if (g.ghost) {
-        var p = P(g.ghost.x, g.ghost.y, g.goalZ);
+        // trayectoria prevista (sin el error de ejecución): muestra el efecto en vivo
+        var pl = g.ghost.pl, b0 = g.ball;
+        ctx.fillStyle = 'rgba(250,204,21,.85)';
+        for (var i = 1; i <= 16; i++) {
+          var tt = pl.t * i / 16, q = P(b0.x + pl.vx * tt + 0.5 * pl.ax * tt * tt, Math.max(BALL_R, b0.y + pl.vy * tt - 0.5 * G * tt * tt), b0.z + pl.vz * tt);
+          if (q) { ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1.5, 0.06 * q.s), 0, 7); ctx.fill(); }
+        }
+        var p = P(g.ghost.tg.x, g.ghost.tg.y, g.goalZ);
         if (p) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(6, 0.25 * p.s), 0, 7); ctx.stroke(); }
       }
       drawBoots(g.kick, 0);
@@ -432,10 +469,11 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       cam.x = 0; cam.y = 1.15; cam.z = -1.7; cam.roll = 0;
       g.phase = 'aim'; g.t = 0; g.kick = 0; g.ghost = null; g.prompt = 'Desliza al espacio por delante del compañero';
       var side = r() < 0.5 ? -1 : 1;
-      g.mate = { x: side * (5 + r() * 4), z: 11 + r() * 5, vx: -side * (1.5 + r() * 1.5), vz: 5 + cfg.diff * 1.5, run: 0 };
+      g.mate = { x: side * (3.2 + r() * 2.5), z: 13 + r() * 5, vx: -side * (1.0 + r() * 1.2), vz: 5 + cfg.diff * 1.5, run: 0 };
+      g.tutorial = [0.5, 0.92, 0.5 + side * 0.14, 0.56, 0];
       g.ball = { x: 0, y: BALL_R, z: 0, vx: 0, vy: 0, vz: 0, spin: 0 };
       g.defs = [];
-      var n = 1 + Math.round(cfg.diff * 2.5);
+      var n = 1 + Math.round(cfg.diff * 2);
       for (var i = 0; i < n; i++) g.defs.push({ x: (r() - 0.5) * 12, z: 7 + r() * 10, run: 0, home: 0 });
       g.defs.push({ x: g.mate.x + side * 1.2, z: g.mate.z - 1.5, run: 0, marker: true });
       g.defs.forEach(function (d) { d.home = d.x; });
@@ -461,6 +499,11 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       g.kick = Math.max(0, g.kick - dt * 4);
       g.t += dt;
       if (g.phase !== 'end') {
+        if (g.phase === 'fly' && b.tg) {
+          // el compañero ajusta su desmarque hacia el balón (como haría un jugador real)
+          var adj = 2.2 - cfg.diff * 0.8, tdx = b.tg.x - m.x, tdz = b.tg.z - m.z, tl = Math.hypot(tdx, tdz);
+          if (tl < 7) { m.x += U.clamp(tdx, -adj * dt, adj * dt); m.z += U.clamp(tdz, -adj * dt, adj * dt) * 0.5; }
+        }
         m.x += m.vx * dt; m.z += m.vz * dt; m.run += dt * 10;
         g.defs.forEach(function (d) {
           d.run += dt * 8;
@@ -475,12 +518,12 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
         if (b.lob) { b.y += b.vy * dt; b.vy -= G * dt; if (b.y < BALL_R) { b.y = BALL_R; b.vy = -b.vy * 0.3; b.lob = Math.abs(b.vy) > 1; } }
         else { b.vx *= (1 - dt * 0.25); b.vz *= (1 - dt * 0.25); }
         for (var i = 0; i < g.defs.length; i++) {
-          var d = g.defs[i], reach = 0.55 + cfg.diff * 0.3;
+          var d = g.defs[i], reach = 0.42 + cfg.diff * 0.3;
           var dd = Math.hypot(b.x - d.x, b.z - d.z);
           if (d.marker && dd > Math.hypot(b.x - m.x, b.z - m.z) - 0.3) continue; // el marcador va por detrás del receptor
           if (b.y < 1.6 && dd < reach) { g.phase = 'end'; attemptDone(false, 'INTERCEPTADO'); return; }
         }
-        if (Math.hypot(b.x - m.x, b.z - m.z) < 1.5 && b.y < 1.8) { g.phase = 'end'; attemptDone(true, '¡PASE PERFECTO!'); return; }
+        if (Math.hypot(b.x - m.x, b.z - m.z) < 1.9 - cfg.diff * 0.4 && b.y < 1.8) { g.phase = 'end'; attemptDone(true, '¡PASE PERFECTO!'); return; }
         var sp = Math.hypot(b.vx, b.vz);
         if (g.t > 4 || b.z > m.z + 8 || sp < 2 || Math.abs(b.x) > 30) { g.phase = 'end'; attemptDone(false, 'PASE PERDIDO', 'Adelanta más o menos el balón'); }
       } else if (g.phase === 'end' && feedback.t <= 0) nextOrFinish();
@@ -493,6 +536,11 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       ents.push({ z: g.ball.z, d: function () { drawBall(g.ball); } });
       ents.sort(function (a, b) { return b.z - a.z; }).forEach(function (e) { e.d(); });
       if (g.phase === 'aim') { var p = P(g.mate.x, 2.3, g.mate.z); if (p) { ctx.fillStyle = '#facc15'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('▼', p.x, p.y); ctx.textAlign = 'left'; } }
+      if (g.phase === 'aim' && cfg.diff < 0.35) {
+        var m = g.mate, lx = m.x + m.vx * 1.1, lz = m.z + m.vz * 1.1, lp = P(lx, 0.05, lz);
+        ctx.setLineDash([5, 5]); ring(lx, lz, 'rgba(74,222,128,.9)', 1.3); ctx.setLineDash([]);
+        if (lp) { ctx.fillStyle = '#4ade80'; ctx.font = '700 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText('hueco', lp.x, lp.y + 16); ctx.textAlign = 'left'; }
+      }
       if (g.ghost) ring(g.ghost.x, g.ghost.z, '#facc15', 1.0);
       drawBoots(g.kick, 0);
     };
@@ -510,7 +558,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       g.defs = [];
       for (var k = 0; k < cfg.attempts; k++) {
         var lane = r.int(0, 2);
-        g.defs.push({ z: 14 + k * 13, lane: lane, x: LANES[lane], feint: r() < 0.3 + cfg.diff * 0.6, done: false, run: 0, slide: 0 });
+        g.defs.push({ z: 14 + k * 13, lane: lane, x: LANES[lane], feint: r() < 0.3 + cfg.diff * 0.6, feint2: r() < 0.1 + cfg.diff * 0.85, done: false, run: 0, slide: 0 });
       }
       g.end = 14 + cfg.attempts * 13 + 4;
     };
@@ -518,6 +566,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       if (Math.abs(sw.dx) > Math.abs(sw.dy) * 0.6) { g.lane = U.clamp(g.lane + (sw.dx > 0 ? 1 : -1), 0, 2); U.sfx.tap(); }
       else if (sw.dy < 0) g.onTap();
     };
+    g.tutorial = [0.3, 0.78, 0.72, 0.78, 0];
     g.onTap = function () { if (g.meter > 0.3) { g.sprint = 1.0; g.meter -= 0.3; U.sfx.tap(); } };
     g.update = function (dt) {
       if (g.finished) { if (feedback.t <= 0) finish(); return; }
@@ -536,11 +585,12 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
         // amago: cambia de carril hacia ti (si no sprintas, reacciona antes)
         var reactDist = g.sprint > 0 ? 2.5 : 5.5 + cfg.diff * 2;
         if (d.feint && !d.feinted && dist < reactDist && dist > 1.5) { d.feinted = true; d.lane = g.lane; }
+        if (d.feint2 && !d.feinted2 && dist < 2.4 + cfg.diff * 1.2 && dist > 1.0 && g.sprint <= 0) { d.feinted2 = true; d.lane = g.lane; }
         d.x += (LANES[d.lane] - d.x) * Math.min(1, dt * (3 + cfg.diff * 4));
         d.z -= dt * 1.5;
         if (!d.done && dist < 0.4) {
           d.done = true;
-          var hit = Math.abs(d.x - g.ball.x) < 1.0;
+          var hit = Math.abs(d.x - g.ball.x) < 1.1;
           if (hit) { d.slide = 1; g.hitT = 0.8; attemptDone(false, 'ROBO'); }
           else attemptDone(true, '¡REGATE!');
           feedback.t = 0.7;
@@ -576,11 +626,12 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       g.phase = 'lunge'; g.lt = 0;
       var b = g.ball, dist = b.z - cam.z;
       g.lx = U.clamp(cam.x + (sw.ex - W / 2) * Math.max(1.5, dist) / F, cam.x - 3.5, cam.x + 3.5);
-      var window = 0.9 + cfg.skill * 0.7 - cfg.diff * 0.3;
-      g.success = dist > 0.6 && dist < 4.2 && Math.abs(b.x - g.lx) < window;
-      g.why = dist >= 4.2 ? 'Demasiado pronto' : dist <= 0.6 ? 'Demasiado tarde' : 'Te ha amagado';
+      var window = 1.0 + cfg.skill * 0.7 - cfg.diff * 0.45, far = 4.6 - cfg.diff * 0.8;
+      g.success = dist > 0.5 && dist < far && Math.abs(b.x - g.lx) < window;
+      g.why = dist >= far ? 'Demasiado pronto' : dist <= 0.6 ? 'Demasiado tarde' : 'Te ha amagado';
       U.sfx.kick();
     };
+    g.tutorial = [0.5, 0.88, 0.5, 0.6, 0];
     g.onTap = function () { if (g.phase === 'wait') { cam.x += U.clamp(g.ball.x - cam.x, -0.8, 0.8); } };
     g.update = function (dt) {
       var a = g.att, b = g.ball;
@@ -630,7 +681,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       g.ball = { x: g.shooter.x, y: BALL_R, z: sz, vx: 0, vy: 0, vz: 0, spin: 0 };
       g.windT = 0.9 + r() * 0.7;
       g.tg = { x: (r() < 0.5 ? -1 : 1) * (0.6 + r() * 2.8), y: 0.2 + r() * 2.0 };
-      g.speed = (g.pen ? 22 : 17) + cfg.diff * 9 + r() * 3;
+      g.speed = (g.pen ? 21 : 15) + cfg.diff * 12 + r() * 3;
     };
     g.scr = function (t) { return { x: W / 2 + t.x / 3.66 * W * 0.42, y: H * 0.8 - t.y / 2.4 * H * 0.5 }; };
     g.diveTarget = function (sw) { return { x: U.clamp(sw.dx / W * 9, -3.6, 3.6), y: U.clamp(0.4 + (-sw.dy) / H * 5, 0.1, 2.4) }; };
@@ -639,6 +690,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       if (g.dive || g.phase === 'end') return;
       g.dive = g.diveTarget(sw); g.diveAt = g.t; U.sfx.tap();
     };
+    g.tutorial = [0.5, 0.78, 0.86, 0.5, 0];
     g.onTap = function () { if (!g.dive && g.phase !== 'end') { g.dive = { x: 0, y: 1.0 }; g.diveAt = g.t; } };
     g.update = function (dt) {
       var b = g.ball, s = g.shooter;
@@ -659,7 +711,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
         if (b.z <= 0) {
           g.phase = 'end';
           var hand = g.dive ? { x: g.dive.x * g.diveP, y: U.lerp(1.0, g.dive.y, g.diveP) } : { x: 0, y: 1.0 };
-          var reach = (g.dive ? 0.75 : 0.6) + cfg.skill * 0.65;
+          var reach = (g.dive ? 0.85 : 0.6) + cfg.skill * 0.6 - cfg.diff * 0.45;
           var d = Math.hypot((b.x - hand.x), (b.y - hand.y) * 0.8);
           var inGoal = Math.abs(b.x) < GOAL_W && b.y < GOAL_H;
           if (!inGoal) { attemptDone(true, 'FUERA', 'Disparo desviado'); b.vz = -3; }
@@ -698,7 +750,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
     if (paused) { lastT = t; return; }
     var dt = Math.min(0.033, (t - lastT) / 1000 || 0.016); lastT = t;
     if (feedback && feedback.t > 0) feedback.t -= dt;
-    game.update(dt);
+    game.update(dt * (game.timeScale ? game.timeScale() : 1));
     ctx.save();
     if (cam.roll) { ctx.translate(W / 2, H / 2); ctx.rotate(cam.roll); ctx.translate(-W / 2, -H / 2); }
     drawPitch();
@@ -713,7 +765,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
     POV.stop();
     cv = canvas; ctx = cv.getContext('2d'); cfg = c; onDoneCb = onDone;
     cfg.hint = cfg.hint || '';
-    result = { ok: 0, list: [] }; feedback = null; pointer = null;
+    result = { ok: 0, list: [] }; feedback = null; pointer = null; touched = false;
     resize();
     game = modes[cfg.mode]();
     game.reset(0);
