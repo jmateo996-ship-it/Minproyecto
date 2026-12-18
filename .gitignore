@@ -2,3 +2,4 @@ node_modules/
 tests/shots/
 android/
 ios/
+tests/shots-iphone/

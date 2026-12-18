@@ -12,7 +12,7 @@ const path = require('path');
     document.getElementById('pov').classList.add('on');
     const H = cv.getBoundingClientRect().height, W = cv.getBoundingClientRect().width;
     function run(mode, skill, diff, N, act) {
-      FC.POV.start(cv, { mode, attempts: 999, skill, diff, kit: { c1: '#f00', c2: '#fff' }, opp: { c1: '#00f', c2: '#fff' } }, () => {});
+      FC.POV.start(cv, { no3d: true, mode, attempts: 999, skill, diff, kit: { c1: '#f00', c2: '#fff' }, opp: { c1: '#00f', c2: '#fff' } }, () => {});
       FC.POV.stop();
       const d = FC.POV._debug(); let ok = 0;
       for (let i = 0; i < N; i++) {
@@ -35,22 +35,10 @@ const path = require('path');
       const dist = Math.hypot(x, z), ang = Math.atan2(x, z), len = dist / 32 * H * 0.55;
       g.onSwipe({ dx: Math.sin(ang) * len, dy: -Math.cos(ang) * len, len, speed: 1.0, curve: 0 });
     };
-    const tackleAct = (g) => {
-      g.pending = () => { if (g.phase === 'wait' && g.ball.z - 0 < 2.6) { g.pending = null; const cam = FC.POV._debug().cam, F = Math.min(W * 1.35, H * 0.75), ex = W / 2 + (g.ball.x - cam.x) * F / (g.ball.z - cam.z); g.onSwipe({ dx: 0, ex, dy: -100, len: 100, speed: 1 }); } };
-    };
     const saveAct = (g) => {
       g.pending = () => { if (g.phase === 'fly' && g.ball.z < 6) { g.pending = null; g.onSwipe({ dx: g.tg.x / 9 * W, dy: -((g.tg.y - 0.4) / 5) * H, len: 100, speed: 1 }); } };
     };
-    const dribAct = (g, i) => {
-      g.pending = () => {
-        const next = g.defs.find(d => !d.done);
-        if (next && next.z - g.ball.z < 3.2 && !next._dodged) {
-          next._dodged = true; const lanes = [0, 1, 2].filter(l => l !== next.lane);
-          const target = lanes.sort((a, b) => Math.abs(a - g.lane) - Math.abs(b - g.lane))[0];
-          while (g.lane !== target) g.onSwipe({ dx: target > g.lane ? 100 : -100, dy: 0, len: 100 });
-        }
-      };
-    };
+    // Regate y entrada usan joystick y botones: su equilibrio se mide con tests/human.probe.js
     const res = {};
     for (const [skill, diff] of [[0.45, 0.15], [0.6, 0.5], [0.8, 0.68]]) {
       const k = `skill ${skill} diff ${diff}`;
@@ -59,9 +47,7 @@ const path = require('path');
         freekick: run('freekick', skill, diff, 200, shotAct),
         penalty: run('penalty', skill, diff, 200, shotAct),
         pass: run('pass', skill, diff, 200, passAct),
-        tackle: run('tackle', skill, diff, 200, tackleAct),
         save: run('save', skill, diff, 200, saveAct),
-        dribble: run('dribble', skill, diff, 200, dribAct),
       };
     }
     return res;

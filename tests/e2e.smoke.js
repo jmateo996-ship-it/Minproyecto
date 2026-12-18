@@ -93,9 +93,22 @@ async function swipe(page, x1, y1, x2, y2, ms = 140, curve = 0) {
     await page.evaluate(() => { FC.UI.st.player.energy = 100; FC.UI.st.player.injured = 0; FC.UI.tab = 'train'; FC.UI.renderHub(); });
     await page.click(`[data-train="${d}"]`);
     await sleep(900);
-    if (d === 'dribble') { await page.mouse.click(195, 500); await sleep(500); await swipe(page, 150, 600, 300, 600, 100); }
+    if (d === 'dribble' || d === 'tackle') {
+      // joystick: arrastrar en la mitad izquierda y mantener; botón de acción abajo a la derecha
+      const info = await page.evaluate(() => { const g = FC.POV._debug(); return { buttons: g.buttons, use3D: g.use3D }; });
+      if (!info.buttons.length) throw new Error(d + ': sin botones de acción');
+      await page.mouse.move(90, 700); await page.mouse.down();
+      for (let i = 1; i <= 6; i++) { await page.mouse.move(90 + i * 8, 700 - i * 3); await sleep(30); }
+      await sleep(d === 'tackle' ? 1400 : 600);
+      const jx = await page.evaluate(() => FC.POV._debug().ctrl.jx);
+      await page.mouse.up();
+      if (!(jx > 0.5)) throw new Error(d + ': el joystick no responde (jx=' + jx + ')');
+      const b0 = info.buttons[0];
+      await page.mouse.click(b0.x, b0.y);
+      await sleep(120);
+      console.log('  ' + d + ': joystick jx=' + jx.toFixed(2) + ', botón ' + b0.id + ', 3D=' + info.use3D);
+    }
     else if (d === 'save') { await sleep(700); await swipe(page, 195, 600, 330, 450, 100); }
-    else if (d === 'tackle') { await sleep(2000); await swipe(page, 195, 700, 220, 500, 100); }
     else await swipe(page, 195, 760, 120, 380, 150);
     await sleep(350);
     await shot('11-pov-' + d);

@@ -90,8 +90,10 @@ table.tab tr.us td { color: var(--acc); font-weight: 800; }
 
 /* POV */
 #pov { background: #000; }
-#povc { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
-#povx { position: absolute; right: 10px; bottom: calc(14px + var(--safe-b)); z-index: 3; width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(15,23,42,.7); color: #fff; font-size: 18px; cursor: pointer; }
+#povg { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; background: #050a18; }
+#povc { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; z-index: 1; }
+#povc.over3d { background: transparent; }
+#povx { position: absolute; right: 10px; top: calc(62px + var(--safe-t)); z-index: 3; width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(15,23,42,.7); color: #fff; font-size: 18px; cursor: pointer; }
 
 /* Modal + toast */
 #modal { position: absolute; inset: 0; background: rgba(2,6,23,.72); display: none; align-items: flex-end; z-index: 20; }

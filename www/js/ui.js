@@ -270,7 +270,8 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
     FC.POV.start($('povc'), {
       mode: mode, attempts: attempts, skill: U.clamp(S.effSkill(st, attr), 0.1, 0.98),
       diff: opts.diff, kit: k.kit, opp: k.opp, title: opts.title || D.DRILLS[drill].name,
-      hint: opts.hint || D.DRILLS[mode === 'freekick' ? 'shot' : mode].hint, penaltyKeeper: opts.penaltyKeeper
+      hint: opts.hint || D.DRILLS[mode === 'freekick' ? 'shot' : mode].hint, penaltyKeeper: opts.penaltyKeeper,
+      gender: st.player.gender, seed: (st.season || 1) * 97 + (st.week || 0)
     }, function (r) { FC.POV.stop(); done(r); });
   };
 

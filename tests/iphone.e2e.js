@@ -130,7 +130,15 @@ async function runProfile(browser, P) {
   await shot('04-pov-tutorial');
   // Fluidez: intervalo de frames durante 2 s
   const fps = await page.evaluate(() => new Promise(res => { const ts = []; const f = (t) => { ts.push(t); if (ts.length < 120) requestAnimationFrame(f); else { const d = []; for (let i = 1; i < ts.length; i++) d.push(ts[i] - ts[i - 1]); d.sort((a, b) => a - b); res({ avg: 1000 / (d.reduce((a, b) => a + b) / d.length), p95: d[Math.floor(d.length * .95)] }); } }; requestAnimationFrame(f); }));
-  ok(fps.avg > 50, `Fluidez: ${fps.avg.toFixed(0)} fps de media, p95 ${fps.p95.toFixed(1)} ms/frame (servidor sin GPU; el A18 Pro irá mejor)`);
+  const gpu = await page.evaluate(() => (FC.R3 && FC.R3.ok) ? FC.R3.gpu() : '2D');
+  const soft = /SwiftShader|llvmpipe|software/i.test(gpu);
+  if (soft) {
+    // Este servidor rasteriza WebGL por CPU: los fps no representan la GPU del iPhone.
+    console.log(`  ℹ Fluidez: ${fps.avg.toFixed(0)} fps con WebGL por software (${gpu.slice(0, 40)}…); no representa al A18 Pro`);
+    await sleep(2500);
+    const q = await page.evaluate(() => FC.POV._debug().quality);
+    ok(q < 1, `Calidad adaptativa: sin GPU rápida baja la resolución 3D (x${q.toFixed(2)})`);
+  } else ok(fps.avg > 50, `Fluidez: ${fps.avg.toFixed(0)} fps de media, p95 ${fps.p95.toFixed(1)} ms/frame`);
   // Coste real de dibujar un frame (update + render) en este servidor
   const cost = await page.evaluate(() => { const d = FC.POV._debug(); const t0 = performance.now(); for (let i = 0; i < 60; i++) d.frameOnce(); return (performance.now() - t0) / 60; });
   ok(cost < 8, `Coste por frame ${cost.toFixed(2)} ms (presupuesto 16,7 ms a 60 Hz; 8,3 ms a 120 Hz ProMotion)`);
@@ -152,6 +160,31 @@ async function runProfile(browser, P) {
   await sleep(1500);
   await touchSwipe(cdp, W / 2, H * 0.7, W * 0.85, H * 0.45, 100);
   await sleep(300); await shot('07-pov-portero');
+  await touchTap(page, '#povx');
+  await page.waitForSelector('#mOk'); await touchTap(page, '#mOk');
+
+  console.log('\n4b. Regate con joystick + botón (multitáctil real)');
+  await page.evaluate(() => { FC.UI.st.player.energy = 100; FC.UI.tab = 'train'; FC.UI.renderHub(); });
+  await touchTap(page, '[data-train="dribble"]');
+  await sleep(600);
+  const lay = await page.evaluate(() => { const d = FC.POV._debug(); return { b: d.buttons, home: d.joyHome }; });
+  const small = lay.b.filter(b => b.r * 2 < 44);
+  ok(lay.b.length === 2 && !small.length, `Botones REGATE/SPRINT presentes y ≥ 44 pt (${lay.b.map(b => b.id + ' ' + b.r * 2 + 'pt').join(', ')})`);
+  ok(lay.b.every(b => b.y + b.r <= H - SAFE_BOTTOM) && lay.home.y + 56 <= H - SAFE_BOTTOM, 'Joystick y botones por encima de la barra de inicio');
+  // dedo 1: joystick (mantener a la derecha); dedo 2: toca REGATE mientras tanto
+  const j0 = { x: 90, y: H - SAFE_BOTTOM - 120, id: 1 }, skill = lay.b.find(b => b.id === 'skill');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [j0] });
+  for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...j0, x: j0.x + i * 9 }] }); await sleep(25); }
+  await sleep(300);
+  const before = await page.evaluate(() => { const d = FC.POV._debug(); return { jx: d.ctrl.jx, x: d.game.x }; });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...j0, x: j0.x + 54 }, { x: skill.x, y: skill.y, id: 2 }] });
+  await sleep(80);
+  const after = await page.evaluate(() => { const d = FC.POV._debug(); return { jx: d.ctrl.jx, cd: d.game.cd, x: d.game.x }; });
+  ok(before.jx > 0.8 && after.jx > 0.8, `Joystick sigue activo con el otro dedo sobre REGATE (jx ${before.jx.toFixed(2)} → ${after.jx.toFixed(2)})`);
+  ok(after.cd > 0, 'El toque en REGATE se registra con el joystick pulsado');
+  ok(after.x > before.x, `El jugador se desplaza con el joystick (${before.x.toFixed(2)} → ${after.x.toFixed(2)} m)`);
+  await shot('07b-pov-regate');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await touchTap(page, '#povx');
   await page.waitForSelector('#mOk'); await touchTap(page, '#mOk');
 

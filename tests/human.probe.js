@@ -17,10 +17,11 @@ const path = require('path');
     const REACT = () => 0.22 + rnd() * 0.12;
 
     function run(mode, skill, diff, N, bot) {
-      FC.POV.start(cv, { mode, attempts: 9999, skill, diff, kit: { c1: '#f00', c2: '#fff' }, opp: { c1: '#00f', c2: '#fff' } }, () => {});
+      FC.POV.start(cv, { mode, attempts: 9999, skill, diff, no3d: true, kit: { c1: '#f00', c2: '#fff' }, opp: { c1: '#00f', c2: '#fff' } }, () => {});
       FC.POV.stop();
       const d = FC.POV._debug(); let ok = 0, n = 0;
       if (mode === 'dribble') { d.cfg.attempts = N; d.game.reset(0); }
+      d.setJoy(0, 0);
       for (let i = 0; i < N; i++) {
         const g = d.game, before = d.result.list.length;
         if (mode !== 'dribble') g.reset(i);
@@ -51,13 +52,16 @@ const path = require('path');
         g.onSwipe({ dx: Math.sin(ang) * len, dy: -Math.cos(ang) * len, len, speed: 0.8 + rnd() * 0.6, curve: 0 });
       } });
     } };
-    // Entrada: decide a una distancia variable y ejecuta tras la reacción, con lo que vio entonces
-    const tackleBot = { start(g, c) { c.trig = 1.8 + rnd() * 2.6; c.done = false; },
+    // Entrada (joystick): sigue el balón con retraso de reacción; entra al ver el recorte (a veces pica en el amago)
+    const tackleBot = { start(g, c) { c.hist = []; c.pressed = false; c.bite = rnd() < 0.25; },
       tick(g, c, d) {
-        if (!c.done && g.phase === 'wait' && g.ball.z - d.cam.z < c.trig + 1.4) {
-          c.done = true; const seenX = g.ball.x + gauss() * 0.35;
-          c.queue.push({ at: c.t + REACT(), fn: () => { const cam = d.cam, dist = Math.max(1.5, g.ball.z - cam.z); g.onSwipe({ dx: 0, ex: W / 2 + (seenX - cam.x) * F / dist, dy: -100, len: 100, speed: 1 }); } });
-        }
+        c.hist.push({ t: c.t, x: g.ball.x });
+        const lag = c.hist.find(h => h.t >= c.t - 0.25) || c.hist[0];
+        d.setJoy(Math.max(-1, Math.min(1, (lag.x + gauss() * 0.15 - g.px) * 1.6)), 0);
+        const a = g.att, dist = a.z - g.pz;
+        if (c.pressed || g.phase !== 'duel') return;
+        if ((a.st === 'cut' || (c.bite && a.st === 'tell')) && dist < 4.5) { c.pressed = true; c.queue.push({ at: c.t + REACT(), fn: () => d.press('tackle') }); }
+        else if (dist < 1.4) { c.pressed = true; d.press('tackle'); }
       } };
     // Paradas: tras ver el disparo, extrapola el destino con error y se tira tras la reacción
     const saveBot = { start(g, c) { c.done = false; },
@@ -67,22 +71,21 @@ const path = require('path');
           c.queue.push({ at: c.t + REACT(), fn: () => g.onSwipe({ dx: tx / 9 * W, dy: -((ty - 0.4) / 5) * H, len: 100, speed: 1 }) });
         }
       } };
-    // Regate: ve al defensor a ~5 m, reacciona con retraso al carril que ocupa en ese instante
-    const dribBot = { tick(g, c) {
-      // mira al siguiente defensor; si ocupa su carril, esquiva tras el tiempo de reacción
-      const next = g.defs.find(d => !d.done);
-      if (!next || next.z - g.ball.z > 6) return;
-      const key = g.defs.indexOf(next) + ':' + next.lane + ':' + g.lane;
-      if (next.lane === g.lane && c.key !== key && !c.busy) {
-        c.key = key; c.busy = true;
-        c.queue.push({ at: c.t + REACT(), fn: () => {
-          c.busy = false;
-          if (next.lane !== g.lane) return;
-          const target = g.lane === 1 ? (rnd() < .5 ? 0 : 2) : 1;
-          g.onSwipe({ dx: target > g.lane ? 100 : -100, dy: 0, len: 100 });
-        } });
-      }
-    } };
+    // Regate (joystick): se abre hacia el lado libre y pulsa REGATE al ver la señal de entrada (con reacción humana)
+    const dribBot = { start(g, c) { c.seen = {}; c.steer = 0; c.next = 0; },
+      tick(g, c, d) {
+        const df = g.active();
+        if (c.t >= c.next) { // decide la dirección cada ~reacción
+          c.next = c.t + REACT();
+          if (!df || df.z - g.ball.z > 11) c.steer = -g.x * 0.3;
+          else { const side = Math.sign(g.ball.x - df.x) || (rnd() < 0.5 ? -1 : 1); c.steer = Math.max(-1, Math.min(1, (df.x + side * 2.2 - g.x) * 0.8 + gauss() * 0.2)); }
+        }
+        d.setJoy(c.steer, 0);
+        if (df && df.st === 'wind' && !c.seen[g.defs.indexOf(df)]) {
+          c.seen[g.defs.indexOf(df)] = true;
+          if (rnd() < 0.9) c.queue.push({ at: c.t + REACT() + Math.abs(gauss()) * 0.06, fn: () => d.press('skill') });
+        }
+      } };
     const res = {};
     for (const [label, skill, diff] of [['Cantera', 0.42, 0.15], ['Filial', 0.5, 0.32], ['Segunda', 0.58, 0.5], ['Primera', 0.68, 0.68]]) {
       res[label] = {

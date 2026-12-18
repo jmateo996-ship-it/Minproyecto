@@ -20,8 +20,8 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
   D.DRILLS = {
     shot: { name: 'Tiro a puerta', attr: 'tiro', icon: '🎯', hint: 'Desliza hacia la portería. La curva del trazo da efecto.' },
     pass: { name: 'Pase al hueco', attr: 'pase', icon: '📐', hint: 'Desliza hacia el espacio delante de tu compañero.' },
-    dribble: { name: 'Regate en circuito', attr: 'regate', icon: '⚡', hint: 'Desliza ← → para esquivar. Toca para sprintar.' },
-    tackle: { name: 'Entrada defensiva', attr: 'defensa', icon: '🛡️', hint: 'Desliza hacia el rival cuando esté cerca.' },
+    dribble: { name: 'Regate en circuito', attr: 'regate', icon: '⚡', hint: 'Joystick para moverte · REGATE cuando el rival se agache.' },
+    tackle: { name: 'Entrada defensiva', attr: 'defensa', icon: '🛡️', hint: 'Joystick para cerrarle · ENTRADA cuando suelte el balón.' },
     save: { name: 'Paradas', attr: 'paradas', icon: '🧤', hint: 'Desliza hacia donde va el balón para estirarte.' },
     penalty: { name: 'Penalti', attr: 'tiro', icon: '⚽', hint: 'Desliza hacia la esquina. ¡Que no lo adivine!' }
   };
