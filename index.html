@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alastor Studio · Videojuegos y aplicaciones</title>
+<meta name="description" content="Estudio indie de videojuegos y aplicaciones para Google Play: Saltarines, Saltarines Kart, Éxodo 2942 y Eco de Sal.">
+<meta property="og:title" content="Alastor Studio">
+<meta property="og:description" content="Videojuegos y aplicaciones para Google Play. Pruébalos antes que nadie.">
+<meta property="og:image" content="assets/logo.png">
+<link rel="icon" href="assets/icon.png">
+<style>
+:root{--bg:#07070b;--card:#12121a;--line:#24242f;--text:#f3f3f5;--muted:#a3a3b2;--green:#93fb07;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+a{color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+header{text-align:center;padding:48px 0 24px}
+header img{width:132px;height:132px;border-radius:50%;box-shadow:0 0 40px rgba(147,251,7,.25)}
+h1{font-size:clamp(28px,6vw,44px);margin:18px 0 6px;letter-spacing:.02em}
+.tag{color:var(--muted);margin:0 0 22px;font-size:18px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);text-decoration:none;font-weight:600;min-height:44px}
+.btn.main{background:var(--green);color:#0b0b0b;border-color:var(--green)}
+section{padding:28px 0}
+h2{font-size:24px;margin:0 0 16px}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.game{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.game video{width:100%;aspect-ratio:9/16;object-fit:cover;background:#000;display:block}
+.game .body{padding:14px 16px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.game .head{display:flex;align-items:center;gap:10px}
+.game .head img{width:44px;height:44px}
+.game h3{margin:0;font-size:19px}
+.game p{margin:0;color:var(--muted);font-size:15px}
+.pill{align-self:flex-start;margin-top:auto;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--green)}
+.tester{background:linear-gradient(135deg,#141f05,#12121a);border:1px solid #2f4a0a;border-radius:20px;padding:26px;text-align:center}
+.tester p{color:var(--muted);max-width:560px;margin:0 auto 18px}
+footer{color:var(--muted);text-align:center;font-size:14px;padding:30px 0 40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="assets/logo.png" alt="Logo de Alastor Studio">
+  <h1>Alastor Studio</h1>
+  <p class="tag">Estudio indie de videojuegos y aplicaciones para Google Play</p>
+  <div class="btns">
+    <a class="btn main" href="https://ig.me/m/alastorstudio4">🎮 Quiero probarlos antes que nadie</a>
+    <a class="btn" href="https://www.instagram.com/alastorstudio4/">Instagram</a>
+    <a class="btn" href="https://www.youtube.com/@NivelOculto-n9g">YouTube</a>
+  </div>
+</header>
+
+<section>
+  <h2>Nuestros juegos</h2>
+  <div class="games">
+    <article class="game">
+      <video src="assets/sal_story.mp4" poster="assets/sal_poster.jpg" muted loop playsinline preload="none" controls></video>
+      <div class="body">
+        <div class="head"><img src="assets/saltarines.png" alt=""><h3>Saltarines</h3></div>
+        <p>Plataformas para toda la familia. Zuri, Bruno y Kiko recorren el Valle Mágico para descubrir qué ha desaparecido.</p>
+        <span class="pill">Próximamente en Google Play</span>
+      </div>
+    </article>
+    <article class="game">
+      <video src="assets/kart_story.mp4" poster="assets/kart_poster.jpg" muted loop playsinline preload="none" controls></video>
+      <div class="body">
+        <div class="head"><img src="assets/kart.png" alt=""><h3>Saltarines Kart</h3></div>
+        <p>Carreras con derrapes, objetos, salida turbo y jefes gigantes.</p>
+        <span class="pill">Próximamente en Google Play</span>
+      </div>
+    </article>
+    <article class="game">
+      <video src="assets/exodo_story.mp4" poster="assets/exodo_poster.jpg" muted loop playsinline preload="none" controls></video>
+      <div class="body">
+        <div class="head"><img src="assets/exodo.png" alt=""><h3>Éxodo 2942</h3></div>
+        <p>Shoot'em up vertical. Una familia huye de ORDO, la IA que controla cada mente del universo.</p>
+        <span class="pill">Próximamente en Google Play</span>
+      </div>
+    </article>
+    <article class="game">
+      <video src="assets/eco_story.mp4" poster="assets/eco_poster.jpg" muted loop playsinline preload="none" controls></video>
+      <div class="body">
+        <div class="head"><img src="assets/eco.png" alt=""><h3>Eco de Sal</h3></div>
+        <p>Metroidvania sobre la espalda de un gigante. Iru no ve: su eco revela lo que nadie ve.</p>
+        <span class="pill">Próximamente en Google Play</span>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section>
+  <div class="tester">
+    <h2>Buscamos testers</h2>
+    <p>Antes de publicar en Google Play hacemos una prueba cerrada. Si tienes un móvil Android y quieres jugar antes que nadie, escríbenos por Instagram con tu email de Gmail y te añadimos.</p>
+    <a class="btn main" href="https://ig.me/m/alastorstudio4">Escribir por Instagram</a>
+  </div>
+</section>
+
+<footer>© 2026 Alastor Studio · Hecho en España</footer>
+</div>
+<script>
+// Reproduce cada vídeo al entrar en pantalla y lo pausa al salir (ahorra batería y datos)
+const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target; if(e.isIntersecting){v.preload='auto';v.play().catch(()=>{})}else v.pause()}),{threshold:.5});
+document.querySelectorAll('video').forEach(v=>io.observe(v));
+</script>
+</body>
+</html>
