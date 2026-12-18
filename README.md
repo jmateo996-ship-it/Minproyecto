@@ -54,6 +54,13 @@ npm run probe
 node tests/human.probe.js
 ```
 
+### Prueba en iPhone 16 Pro Max
+Emula el iPhone 16 Pro Max en Chromium (440×956 a ×3, toques reales, Dynamic Island y barra de inicio simuladas) en dos escenarios: Safari y app a pantalla completa. Comprueba zonas seguras, objetivos táctiles ≥ 44 pt, desbordamientos, orientación y coste por frame.
+```bash
+npm run test:iphone
+```
+![Capturas en iPhone 16 Pro Max](docs/iphone16promax.png)
+
 ## Generar el AAB para Google Play
 Requisitos: Node 18+, Android Studio (JDK 17+).
 

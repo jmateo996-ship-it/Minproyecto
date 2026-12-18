@@ -10,7 +10,8 @@
     "serve": "npx --yes http-server www -p 8080 -c-1",
     "cap:add": "npx cap add android",
     "cap:sync": "npx cap sync android",
-    "cap:open": "npx cap open android"
+    "cap:open": "npx cap open android",
+    "test:iphone": "node tests/iphone.e2e.js"
   },
   "devDependencies": {
     "@capacitor/android": "^7.0.0",

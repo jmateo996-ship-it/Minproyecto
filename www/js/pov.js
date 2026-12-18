@@ -12,7 +12,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
   var cv, ctx, W, H, F, HZ, DPR, standsCanvas;
   var cam = { x: 0, y: 1.1, z: -1.6, roll: 0 };
   var raf = 0, lastT = 0, running = false, paused = false;
-  var cfg, game, onDoneCb, result, feedback, pointer, touched = false;
+  var cfg, game, onDoneCb, result, feedback, pointer, touched = false, safeTop = 0, safeBottom = 0;
   var gk = { c1: '#a3e635', c2: '#111827' }, gkOpp = { c1: '#f97316', c2: '#0f172a' };
 
   // ------------------------------------------------------------------ util 3D
@@ -40,7 +40,16 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
   }
 
   // ------------------------------------------------------------------ escenario
+  function measureSafe() {
+    var pr = document.createElement('div');
+    pr.style.cssText = 'box-sizing:content-box;position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;height:var(--safe-t,0px);padding-bottom:var(--safe-b,0px)';
+    document.body.appendChild(pr);
+    safeTop = pr.offsetHeight - (parseFloat(getComputedStyle(pr).paddingBottom) || 0);
+    safeBottom = parseFloat(getComputedStyle(pr).paddingBottom) || 0;
+    document.body.removeChild(pr);
+  }
   function resize() {
+    measureSafe();
     var rect = cv.getBoundingClientRect();
     DPR = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(rect.width * DPR); cv.height = Math.round(rect.height * DPR);
@@ -202,7 +211,8 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
 
   // ------------------------------------------------------------------ HUD
   function hud() {
-    ctx.fillStyle = 'rgba(2,6,23,.6)'; ctx.fillRect(0, 0, W, 54);
+    ctx.fillStyle = 'rgba(2,6,23,.6)'; ctx.fillRect(0, 0, W, 54 + safeTop);
+    ctx.save(); ctx.translate(0, safeTop);
     ctx.fillStyle = '#f8fafc'; ctx.font = '700 15px system-ui'; ctx.textAlign = 'left';
     ctx.fillText(cfg.title || '', 12, 22);
     ctx.font = '12px system-ui'; ctx.fillStyle = '#94a3b8';
@@ -218,6 +228,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       ctx.fillStyle = '#334155'; ctx.fillRect(W - 112, 36, 100, 6);
       ctx.fillStyle = '#facc15'; ctx.fillRect(W - 112, 36, 100 * game.meter, 6);
     }
+    ctx.restore();
     if (feedback && feedback.t > 0) {
       var a = Math.min(1, feedback.t * 2);
       ctx.globalAlpha = a; ctx.textAlign = 'center';
@@ -379,7 +390,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
     g.timeScale = function () {
       var b = g.ball; return g.phase === 'fly' && g.keeper.z - b.z < 3 && g.keeper.z - b.z > -0.5 ? 0.35 : 1;
     };
-    g.tutorial = [0.5, 0.92, 0.66, 0.5, 30];
+    g.tutorial = [0.5, 0.86, 0.66, 0.5, 30];
     g.update = function (dt) {
       var b = g.ball, k = g.keeper;
       g.kick = Math.max(0, g.kick - dt * 4);
@@ -470,7 +481,7 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
       g.phase = 'aim'; g.t = 0; g.kick = 0; g.ghost = null; g.prompt = 'Desliza al espacio por delante del compañero';
       var side = r() < 0.5 ? -1 : 1;
       g.mate = { x: side * (3.2 + r() * 2.5), z: 13 + r() * 5, vx: -side * (1.0 + r() * 1.2), vz: 5 + cfg.diff * 1.5, run: 0 };
-      g.tutorial = [0.5, 0.92, 0.5 + side * 0.14, 0.56, 0];
+      g.tutorial = [0.5, 0.86, 0.5 + side * 0.14, 0.56, 0];
       g.ball = { x: 0, y: BALL_R, z: 0, vx: 0, vy: 0, vz: 0, spin: 0 };
       g.defs = [];
       var n = 1 + Math.round(cfg.diff * 2);
@@ -749,6 +760,9 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
     raf = requestAnimationFrame(frame);
     if (paused) { lastT = t; return; }
     var dt = Math.min(0.033, (t - lastT) / 1000 || 0.016); lastT = t;
+    step(dt);
+  }
+  function step(dt) {
     if (feedback && feedback.t > 0) feedback.t -= dt;
     game.update(dt * (game.timeScale ? game.timeScale() : 1));
     ctx.save();
@@ -791,6 +805,6 @@ var FC = (typeof FC !== 'undefined') ? FC : {};
     while (result.list.length < cfg.attempts) result.list.push(false);
     finish();
   };
-  POV._debug = function () { return { game: game, cam: cam, result: result, cfg: cfg, feedback: feedback }; };
+  POV._debug = function () { return { game: game, cam: cam, result: result, cfg: cfg, feedback: feedback, safeTop: safeTop, safeBottom: safeBottom, frameOnce: function () { step(1 / 60); } }; };
   FC.POV = POV;
 })(FC);

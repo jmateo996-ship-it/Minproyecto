@@ -28,7 +28,7 @@
 
     <!-- Creación -->
     <section id="create" class="screen">
-      <div class="scroll" style="padding-bottom:24px">
+      <div class="scroll" style="padding-bottom:calc(24px + var(--safe-b))">
         <h2>Crea tu futbolista</h2>
         <label>Género</label>
         <div class="opt c2" id="optGender">
@@ -89,6 +89,7 @@
     <div id="modal"><div class="sheet" id="sheet"></div></div>
     <div id="toast"></div>
   </div>
+  <div id="rotate" role="alert"><span aria-hidden="true">📱</span><b>Gira el móvil</b><p class="mut">Leyenda POV se juega en vertical.</p></div>
 
   <script src="js/util.js"></script>
   <script src="js/data.js"></script>
