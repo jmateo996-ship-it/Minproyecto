@@ -13,7 +13,10 @@ try { save = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) { s
 save.stars = save.stars || {};
 save.seen = save.seen || {};
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } };
-const isUnlocked = (i) => i === 0 || !!save.stars[ALL_LEVELS[i - 1].id];
+// Versión de prueba: todo el juego está desbloqueado desde el principio.
+const UNLOCK_ALL = true;
+const isUnlocked = (i) => UNLOCK_ALL || i === 0 || !!save.stars[ALL_LEVELS[i - 1].id];
+const nextLevel = () => ALL_LEVELS.findIndex((l) => !save.stars[l.id]);
 const globalIndex = (lv) => ALL_LEVELS.findIndex((l) => l.id === lv.id);
 
 // ---------- Pantallas ----------
@@ -64,7 +67,7 @@ function renderMap() {
       const st = save.stars[l.id] || 0; total += st;
       const b = document.createElement('button');
       const unl = isUnlocked(gi);
-      b.className = 'lvl' + (unl ? '' : ' locked') + (unl && !st ? ' next' : '');
+      b.className = 'lvl' + (unl ? '' : ' locked') + (gi === nextLevel() ? ' next' : '');
       b.innerHTML = `<b>${unl ? li + 1 : '🔒'}</b><small>${'★'.repeat(st)}</small>`;
       b.setAttribute('aria-label', `${l.name}${unl ? '' : ' (bloqueado)'}`);
       b.onclick = () => {
