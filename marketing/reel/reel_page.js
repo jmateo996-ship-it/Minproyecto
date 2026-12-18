@@ -172,7 +172,7 @@ const R = window.R = {
     const pk = this.back((lt - 1.4) / 0.35); o.globalAlpha = a((lt - 1.4) / 0.15);
     o.save(); o.translate(OW / 2, 1190); o.scale(pk, pk);
     this.round(o, -390, -62, 780, 124, 62); o.fillStyle = GOLD; o.shadowColor = 'rgba(255,190,70,0.8)'; o.shadowBlur = 40; o.fill(); o.shadowBlur = 0;
-    o.font = '900 50px ' + FONT; o.fillStyle = '#1a0e08'; o.fillText('PRÓXIMAMENTE EN GOOGLE PLAY', 0, 18, 720); o.restore();
+    o.font = '900 50px ' + FONT; o.fillStyle = '#1a0e08'; o.fillText('MUY PRONTO EN GOOGLE PLAY', 0, 18, 720); o.restore();
     o.globalAlpha = a((lt - 2.2) / 0.3) * (0.75 + 0.25 * Math.sin(lt * 6)); o.font = '800 48px ' + FONT; o.fillStyle = '#fff'; o.lineWidth = 10; o.strokeStyle = '#000';
     o.strokeText('Sígueme para no perdértelo', OW / 2, 1370); o.fillText('Sígueme para no perdértelo', OW / 2, 1370);
     o.globalAlpha = 1;
