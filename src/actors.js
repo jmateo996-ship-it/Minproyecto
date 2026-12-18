@@ -2,10 +2,21 @@
 // Personajes: modelos articulados y animación
 // ============================================================================
 const RIGMAT = {};
+// luz de contorno (fresnel): separa a los personajes del fondo oscuro
+const RIM_COOL = { value: new THREE.Color(0.10, 0.16, 0.24) }, RIM_WARM = { value: new THREE.Color(0.26, 0.11, 0.04) };
+function addRim(mat, uni) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uRim = uni;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float rim = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += uRim * pow(rim, 2.2) * 2.2; }');
+  };
+  mat.customProgramCacheKey = () => 'rim' + (uni === RIM_WARM ? 'w' : 'c');
+}
 function rmat(key, c, r = 0.75, m = 0, e, ei = 0) {
   if (RIGMAT[key]) return RIGMAT[key];
   const o = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
   if (e) { o.emissive = new THREE.Color(e); o.emissiveIntensity = ei; }
+  addRim(o, /^(i|r|b|v)/.test(key) ? RIM_WARM : RIM_COOL);
   return (RIGMAT[key] = o);
 }
 

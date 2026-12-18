@@ -6,6 +6,9 @@ Isla Sólveig, Atlántico Norte, noviembre de 2011. La agente SÍLEX, de una uni
 
 ## Cómo jugar
 
+**Para publicarlo en Google Play, sigue [PUBLICAR.md](PUBLICAR.md).** El proyecto Android está en `android/`, y la ficha, las capturas y el icono en `store/`.
+
+
 Abre `index.html` en un navegador moderno de escritorio (Chrome, Edge o Firefox). Three.js se carga desde jsDelivr, así que hace falta conexión a internet.
 
 | Acción | Tecla |
@@ -29,14 +32,18 @@ En pantallas táctiles aparece un joystick para moverte (Sílex mira hacia donde
 - **Puzles:** puertas que cortan el camino y piden una llave escondida, teclados numéricos cuyo código (distinto en cada partida) aparece en documentos, fragmentos o por radio, válvulas y compuertas que deben activarse en el orden de un manual (si te equivocas, el estruendo atrae enemigos) y fusibles para devolver la corriente. Los códigos y pistas se apuntan solos en tus notas (Esc). El código de la Bóveda se reúne en una misión y se usa en la siguiente.
 - **Misiones variadas:** infiltración, sabotaje, recogida de pruebas, C4, escolta, defensa contra oleadas, jefe final y huida contrarreloj.
 - **Música:** banda sonora de misterio generada en tiempo real (cajita de música en el título, temas distintos para exteriores, laboratorios e interiores) que cede el paso a la música de acción durante las alertas.
+- **Suspense:** sustos programados con apagones, un detector de esporas en el traje que acelera sus clics cuando un infectado se acerca y latidos cuando algo acecha cerca.
+- **Pensado para móvil:** joystick, botón de disparo con puntería asistida, botón de acción contextual (abrir, código, neutralizar, cuchillo…), flecha que señala el objetivo, vibración, puntos de control a mitad de misión, tres dificultades y pausa automática al salir de la app.
 - **Rangos:** cada misión termina con un rango (S–D) según alertas, bajas, daño y tiempo. El progreso se guarda en el navegador.
 
 ## Desarrollo
 
-El código fuente está en `src/` y se compila en un único `index.html`:
+El código fuente está en `src/` y se compila con:
 
 ```sh
-node build.mjs
+npm install
+npm run build      # index.html (web, CDN) y app/www/ (app sin conexión)
+npm run android    # además, copia app/www/ al proyecto Android
 ```
 
 - `src/story.js`: guion, diálogos y diseño de las 20 misiones.

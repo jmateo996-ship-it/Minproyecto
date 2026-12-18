@@ -14,6 +14,7 @@
   --f-doc:'Special Elite','Courier New',monospace;
   color-scheme:dark;
 }
+[hidden]{display:none!important}
 html,body{height:100%;margin:0;background:var(--ink);color:var(--text);font-family:var(--f-ui);overflow:hidden;-webkit-user-select:none;user-select:none}
 #game{position:fixed;inset:0;display:block;width:100%;height:100%;cursor:none}
 .layer{position:fixed;inset:0;pointer-events:none}
@@ -111,6 +112,13 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .prog i{display:block;height:100%;background:var(--amber)}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-family:var(--f-title);font-size:clamp(24px,4vw,40px);letter-spacing:.06em;color:var(--amber);text-shadow:0 0 20px rgba(240,180,76,.4);opacity:0;transition:opacity .4s;text-align:center}
 #toast.on{opacity:1}
+#objArrow{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:5;filter:drop-shadow(0 0 6px rgba(0,0,0,.8))}
+#objArrow svg{width:100%;height:100%;fill:var(--amber)}
+#objArrow.exit svg{fill:#50ff9a}
+#objArrow span{position:absolute;left:50%;top:46px;transform:translateX(-50%);font-family:var(--f-mono);font-size:11px;color:var(--text);white-space:nowrap;text-shadow:0 1px 3px #000}
+#detector{display:flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:10px;letter-spacing:.18em;color:var(--spore)}
+#detector i{display:block;width:70px;height:6px;background:rgba(255,138,42,.15);border:1px solid rgba(255,138,42,.4);position:relative;overflow:hidden}
+#detector i::after{content:"";position:absolute;inset:0;background:var(--spore);transform-origin:left;transform:scaleX(var(--v,0))}
 #cursor{position:fixed;width:28px;height:28px;margin:-14px 0 0 -14px;pointer-events:none;z-index:50}
 
 /* ---------- documento ---------- */
@@ -166,17 +174,35 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 body.touch .hud-bl{bottom:auto;top:calc(78px + env(safe-area-inset-top,0px));width:min(220px,40vw)}
 body.touch .inv{font-size:10px;gap:10px;white-space:nowrap}
 body.touch #radar{width:104px;height:104px}
-body.touch .hud-br{bottom:calc(166px + env(safe-area-inset-bottom,0px))}
+body.touch .hud-br{bottom:calc(170px + env(safe-area-inset-bottom,0px))}
+body.touch .hud-br .ammo{font-size:26px}
 body.touch .ammo{font-size:30px}
 body.touch .wname{font-size:10px}
-body.touch .tbtns{grid-template-columns:repeat(4,48px);gap:6px;right:max(160px,calc(env(safe-area-inset-right,0px) + 160px));bottom:calc(26px + env(safe-area-inset-bottom,0px))}
-body.touch .tbtns button{width:48px;height:38px;font-size:9.5px}
+body.touch .tbtns{grid-template-columns:repeat(3,62px);gap:6px;right:max(156px,calc(env(safe-area-inset-right,0px) + 156px));bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+body.touch .tbtns button{width:62px;height:36px;font-size:10px;letter-spacing:.06em}
+body.touch .tbtns button.on{border-color:var(--amber);color:var(--amber)}
+#actBtn{position:fixed;right:max(160px,calc(env(safe-area-inset-right,0px) + 160px));bottom:calc(70px + env(safe-area-inset-bottom,0px));width:92px;height:92px;border-radius:50%;border:2px solid var(--line);background:rgba(9,14,20,.7);color:var(--dim);font-family:var(--f-ui);font-weight:700;font-size:12px;letter-spacing:.06em;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;padding:6px;line-height:1.15}
+#actBtn.ready{border-color:var(--amber);color:#1a1206;background:radial-gradient(circle at 50% 40%,#ffd27a,#c98a20);box-shadow:0 0 22px rgba(240,180,76,.45);animation:pulse 1.2s infinite}
+#pauseBtn{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));width:46px;height:36px;border:1px solid var(--line);background:rgba(9,14,20,.6);color:var(--text);font-size:14px;pointer-events:auto;touch-action:none}
+body.touch #actBtn ~ .tbtns{}
 body.touch #subs{bottom:calc(118px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100% - 340px))}
 @media (max-width:640px){
   #radar{width:120px;height:120px}
   .ammo{font-size:32px}
   .line{grid-template-columns:44px 1fr}.line .av{width:44px;height:44px;font-size:18px}
   .line .txt{font-size:13.5px}
+}
+@media (max-height:520px){
+  #title{padding-bottom:14px;justify-content:center}
+  #title h1{font-size:46px;margin:6px 0 10px}
+  #title .tag,#title .foot{display:none}
+  #title .menu{display:grid;grid-template-columns:1fr 1fr;width:min(600px,100%);gap:4px 10px}
+  .menu button{padding:6px 12px;font-size:14px}
+  .menu button small{font-size:10px}
+  #toast{font-size:22px;top:26%}
+  .card{padding:16px 18px}
+  .card h2{font-size:30px}
+  .line .txt{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -195,6 +221,7 @@ body.touch #subs{bottom:calc(118px + env(safe-area-inset-bottom,0px));width:min(
   <div class="hud-tr">
     <canvas id="radar" width="352" height="352"></canvas>
     <div class="status" id="hStatus">INFILTRACIÓN</div>
+    <div id="detector" hidden><span>ESPORAS</span><i id="detBar"></i></div>
   </div>
   <div class="bossbar" id="hBoss" hidden>
     <div class="lifelbl">VAREK · CENIZA-Ω</div>
@@ -213,6 +240,7 @@ body.touch #subs{bottom:calc(118px + env(safe-area-inset-bottom,0px));width:min(
     <div class="wname" id="hWeapon">Pistola · silenciada</div>
     <div class="ammo"><span id="hMag">12</span> <small>/ <span id="hRes">36</span></small></div>
   </div>
+  <div id="objArrow" hidden><svg viewBox="0 0 40 40"><path d="M20 3 L34 30 L20 23 L6 30 Z"/></svg><span id="objDist"></span></div>
   <div id="subs"></div>
   <div id="toast"></div>
 </div>
@@ -220,12 +248,11 @@ body.touch #subs{bottom:calc(118px + env(safe-area-inset-bottom,0px));width:min(
 <div id="touch" class="layer">
   <div class="stick" id="stickL"><i></i></div>
   <button id="fireBtn" aria-label="Disparar">DISPARAR</button>
+  <button id="actBtn" data-k="KeyE" aria-label="Acción">ACCIÓN</button>
   <div class="tbtns">
-    <button data-k="KeyE">ACCIÓN</button><button data-k="Space">CQC</button>
-    <button data-k="KeyC">AGACH.</button><button data-k="KeyR">RECAR.</button>
-    <button data-k="KeyQ">ARMA</button><button data-k="KeyH">BOTIQ.</button>
-    <button data-k="KeyF">LUZ</button><button data-k="Escape">PAUSA</button>
+    <button data-k="KeyC" id="crouchBtn">AGACHAR</button><button data-k="KeyQ">ARMA</button><button data-k="KeyF">LUZ</button>
   </div>
+  <button id="pauseBtn" data-k="Escape" aria-label="Pausa">❚❚</button>
 </div>
 
 <svg id="cursor" viewBox="0 0 28 28" hidden><circle cx="14" cy="14" r="9" fill="none" stroke="#f0b44c" stroke-width="1.5"/><path d="M14 1v7M14 20v7M1 14h7M20 14h7" stroke="#f0b44c" stroke-width="1.5"/><circle cx="14" cy="14" r="1.6" fill="#ff3b30"/></svg>

@@ -1,0 +1,9 @@
+{
+  "appId": "com.protocoloceniza.juego",
+  "appName": "Protocolo Ceniza",
+  "webDir": "app/www",
+  "android": {
+    "backgroundColor": "#04070b",
+    "allowMixedContent": false
+  }
+}
