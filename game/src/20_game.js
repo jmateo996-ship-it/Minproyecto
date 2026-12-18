@@ -534,6 +534,7 @@ function drawNPC(ctx, n, p, t) {
 }
 
 // ---------- escena de título (Kayra caminando) ----------
+G.drawTitleScene = (ctx, t, hatched) => drawTitleScene(ctx, t, hatched);
 function drawTitleScene(ctx, t, hatched) {
   const VW = G.VW, VH = G.VH;
   const gr = ctx.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, '#2b1b4a'); gr.addColorStop(0.5, '#b0587a'); gr.addColorStop(0.8, '#f0b07a'); gr.addColorStop(1, '#f6e6d0');

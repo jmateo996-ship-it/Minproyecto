@@ -9,3 +9,4 @@ android/app/src/main/assets/index.html
 *.keystore
 keystore.properties
 .DS_Store
+marketing/reel/out/
