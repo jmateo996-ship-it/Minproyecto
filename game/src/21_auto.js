@@ -143,7 +143,7 @@ const A = G.Auto = {
     if (!this.goal) return 'Explorando';
     const r = G.world.rooms[this.goal.id], k = r.o.boss || r.o.mini;
     if (k && !g.save.flags['b:' + r.id]) return (r.o.boss ? 'Jefe: ' : 'Minijefe: ') + G.BOSS_TITLES[k][0];
-    if (r.o.item) return 'Corazón de sal · ' + r.name;
+    if (r.o.item) return (r.o.item === 'reach' ? 'Eslabón de alcance · ' : 'Corazón de sal · ') + r.name;
     if (r.o.echo !== undefined && !g.save.echoes[r.o.echo]) return 'Eco perdido · ' + r.name;
     return r.name;
   },
@@ -214,7 +214,7 @@ const A = G.Auto = {
   roomTarget() {
     const r = g.room, gen = r.gen;
     // objetos sueltos de esta sala
-    for (const it of g.items) if ((it.kind === 'echo' || it.kind === 'heart' || it.kind === 'bowl') && !it.taken && !(this.skipItem && this.skipItem === it)) return { kind: 'item', it, x: Math.floor(it.x / TILE), y: Math.round((it.y + (it.kind === 'echo' ? 24 : 20)) / TILE) };
+    for (const it of g.items) if ((it.kind === 'echo' || it.kind === 'heart' || it.kind === 'bowl' || it.kind === 'reach') && !it.taken && !(this.skipItem && this.skipItem === it)) return { kind: 'item', it, x: Math.floor(it.x / TILE), y: Math.round((it.y + (it.kind === 'echo' ? 24 : 20)) / TILE) };
     if (!this.goal) return null;
     if (this.goal.id === r.id) return { kind: 'stay' };
     const k = this.goal.path.indexOf(r.id), next = k >= 0 ? this.goal.path[k + 1] : null;

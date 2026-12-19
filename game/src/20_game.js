@@ -188,9 +188,10 @@ const g = G.game = {
     const info = G.ABILITY_INFO[rw];
     if (rw === 'heart') { this.save.maxHp++; this.player.hp = this.save.maxHp; }
     else if (rw === 'bowl') { this.save.bowls = (this.save.bowls || 0) + 1; }
+    else if (rw === 'reach') { this.save.reach = Math.min(G.REACH_MAX, (this.save.reach || 0) + 1); }
     else this.save.ab[rw] = 1;
     G.Audio.sfx('ability'); G.FX.flash = 0.5; G.FX.flashCol = '#ffe9a0';
-    this.showToast(info.name, info.desc, 5);
+    this.showToast(info.name + (rw === 'reach' ? ' ' + this.save.reach + '/' + G.REACH_MAX : ''), info.desc, 5);
     if (rw === 'key') this.applyGates(this.room);
     G.Touch.layout();
   },
@@ -212,7 +213,7 @@ const g = G.game = {
     for (const it of this.items) {
       const d = G.dist(c.x, c.y, it.x, it.y - 20);
       if (it.kind === 'bell' && d < 50) this.interact = { x: it.x, y: it.y - 20, label: 'Descansar', act: () => this.restMenu() };
-      if ((it.kind === 'heart' || it.kind === 'bowl') && d < 30 && !it.taken) { it.taken = 1; this.save.items[this.room.id] = 1; this.grant(it.kind); G.FX.burst(it.x, it.y, 30, '#ffb347', 260, { glow: 'rgba(255,180,80,1)' }); }
+      if ((it.kind === 'heart' || it.kind === 'bowl' || it.kind === 'reach') && d < 30 && !it.taken) { it.taken = 1; this.save.items[this.room.id] = 1; this.grant(it.kind); G.FX.burst(it.x, it.y, 30, '#ffb347', 260, { glow: 'rgba(255,180,80,1)' }); }
       if (it.kind === 'echo' && d < 30 && !it.taken) { it.taken = 1; this.save.echoes[it.idx] = 1; G.Audio.sfx('pickup'); const e = G.ECHOES[it.idx]; this.writeSave(); this.playScene([['sys', '— ECO PERDIDO (' + Object.keys(this.save.echoes).length + '/20) —'], ['sys', e[0] + ': «' + e[1] + '»']]); }
     }
     for (const n of this.npcs) {
@@ -474,6 +475,17 @@ const g = G.game = {
       G.glow(ctx, it.x, y, 36, 'rgba(120,255,240,1)', 0.6);
       ctx.strokeStyle = '#bffff6'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(it.x, y, 4 + ((t * 12 + i * 6) % 18), 0, 7); ctx.globalAlpha = 1 - ((t * 12 + i * 6) % 18) / 18; ctx.stroke(); } ctx.globalAlpha = 1;
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(it.x, y, 4, 0, 7); ctx.fill();
+    } else if (it.kind === 'reach' && !it.taken) {
+      // eslabón dorado: un tramo de bastón con anillas, girando despacio
+      const y = it.y + Math.sin(t * 2.5) * 4;
+      G.glow(ctx, it.x, y, 44, 'rgba(255,214,110,1)', 0.65);
+      ctx.save(); ctx.translate(it.x, y); ctx.rotate(-0.6 + Math.sin(t * 1.6) * 0.25);
+      ctx.strokeStyle = '#120a14'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(15, 0); ctx.stroke();
+      ctx.strokeStyle = '#c98a3a'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(15, 0); ctx.stroke();
+      ctx.fillStyle = '#ffcf5a'; ctx.strokeStyle = '#120a14'; ctx.lineWidth = 2;
+      for (const x of [-15, 15]) { ctx.beginPath(); ctx.ellipse(x, 0, 4.5, 6.5, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255,240,200,' + (0.5 + 0.5 * Math.sin(t * 5)) + ')'; ctx.fillRect(it.x + 10, y - 14, 2, 2);
     } else if ((it.kind === 'heart' || it.kind === 'bowl') && !it.taken) {
       const y = it.y + Math.sin(t * 2.5) * 4;
       G.glow(ctx, it.x, y, 40, it.kind === 'heart' ? 'rgba(255,170,70,1)' : 'rgba(100,240,220,1)', 0.6);

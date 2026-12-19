@@ -8,6 +8,7 @@ Metroidvania de acción 2D para Android (Google Play). Historia, personajes, art
 - **50 salas** en 7 biomas interconectados (Velasal, Costillas Hundidas, Jardines de Liquen, Salar de la Tormenta, Entrañas Cantoras, Torre del Silencio, Corazón de Kayra).
 - **6 mini-jefes y 6 jefes**; el final tiene 3 fases.
 - **6 habilidades de progresión**: Paso de Viento (dash), Salto Resonante, Golpe de Campana, Hilo de Eco (gancho), Eco Profundo y la Llave del Latido.
+- **3 Eslabones de Alcance** escondidos (Mercado Silencioso, Galería de Costillas, Terrazas de Liquen): cada uno alarga el bastón-campana y el golpe llega más lejos (✦ en el mapa).
 - Combate con combo de 3 golpes, ataques arriba/abajo (pogo), **parada perfecta** que refleja proyectiles, curación y Canto (ataque en área con resonancia).
 - **Eco**: revela plataformas silenciosas y enemigos invisibles. Es la mecánica central.
 - 20 **Ecos Perdidos** (lore) y **dos finales**: el verdadero requiere 16 ecos o más.
@@ -43,6 +44,7 @@ node tests/smoke.mjs            # todas las salas y los 12 jefes, sin errores de
 node tests/touch.mjs            # controles táctiles (salto en el joystick, botones, botón contextual)
 node tests/autoplay.mjs         # el modo prueba termina el juego solo sin tocar la partida guardada
 node tests/prueba_controles.mjs # retroceder, lista de escenarios, JUGAR/AUTO
+node tests/alcance.mjs          # los eslabones aparecen, se recogen y alargan el golpe
 ```
 Para jugar en el ordenador, abre `game/index.html`. Controles: flechas/WASD, Espacio salta, X golpea, Q para, Shift dash, E eco (mantén para Canto), F curar, R gancho, M mapa, Esc pausa.
 

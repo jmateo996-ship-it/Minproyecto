@@ -256,11 +256,12 @@ class Player {
     }
     G.game.areaDamage(c.x, this.y + this.h - 10, 80, Math.round(this.dmg() * 1.5), this);
   }
+  reach() { const s = G.game.save; return Math.min(G.REACH_MAX, (s && s.reach) || 0); } // eslabones de alcance recogidos
   attackBox() {
-    const c = this.center();
-    if (this.atkDir === 'u') return { x: c.x - 26, y: this.y - 46, w: 52, h: 52 };
-    if (this.atkDir === 'd') return { x: c.x - 22, y: this.y + this.h - 6, w: 44, h: 44 };
-    const w = this.atkCombo === 2 ? 64 : 54;
+    const c = this.center(), r = this.reach();
+    if (this.atkDir === 'u') return { x: c.x - 26 - r * 4, y: this.y - 46 - r * 12, w: 52 + r * 8, h: 52 + r * 12 };
+    if (this.atkDir === 'd') return { x: c.x - 22 - r * 3, y: this.y + this.h - 6, w: 44 + r * 6, h: 44 + r * 10 };
+    const w = (this.atkCombo === 2 ? 64 : 54) + r * 16;
     return { x: this.face > 0 ? c.x : c.x - w, y: this.y - 4, w, h: 46 };
   }
   attackHits(room) {
@@ -378,7 +379,7 @@ G.drawIru = function (ctx, p) {
     else ang = f > 0 ? (-1.9 + e * 2.6) * (p.atkCombo === 1 ? -1 : 1) : (Math.PI + 1.9 - e * 2.6) * (p.atkCombo === 1 ? -1 : 1);
   } else ang = f > 0 ? -1.2 + (running ? Math.sin(ph) * 0.15 : 0) : Math.PI + 1.2 - (running ? Math.sin(ph) * 0.15 : 0);
   if (p.hang) ang = -Math.PI / 2;
-  const sx = cx + f * 3, sy = ty + 8, L = 30;
+  const sx = cx + f * 3, sy = ty + 8, L = 30 + p.reach() * 9;
   const ex = sx + Math.cos(ang) * L, ey = sy + Math.sin(ang) * L, bx = sx - Math.cos(ang) * 10, by = sy - Math.sin(ang) * 10;
   ctx.strokeStyle = OUT; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
   ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
@@ -393,7 +394,7 @@ G.drawIru = function (ctx, p) {
   if (p.atkT > 0) {
     const tot = p.atkCombo === 2 ? 0.34 : 0.26, k = 1 - p.atkT / tot;
     if (k > 0.1 && k < 0.75) {
-      ctx.strokeStyle = 'rgba(255,240,190,' + (0.8 - k) + ')'; ctx.lineWidth = p.atkCombo === 2 ? 7 : 5;
+      ctx.strokeStyle = 'rgba(255,240,190,' + (0.8 - k) + ')'; ctx.lineWidth = (p.atkCombo === 2 ? 7 : 5) + p.reach();
       ctx.beginPath();
       if (p.atkDir === 'f') { const a0 = f > 0 ? -1.6 : Math.PI + 1.6, a1 = f > 0 ? 0.9 : Math.PI - 0.9; ctx.arc(sx, sy, L + 4, Math.min(a0, a1), Math.max(a0, a1)); }
       else if (p.atkDir === 'u') ctx.arc(sx, sy, L + 4, -Math.PI * 0.95, -Math.PI * 0.05);

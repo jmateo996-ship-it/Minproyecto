@@ -35,12 +35,12 @@ G.BIOMES = {
 };
 
 // [id, bioma, x, y, w, h, nombre, opciones]
-// opciones: bell (campana de descanso), shop, npc, story, item ('heart'|'bowl'), echo (índice de eco perdido), boss/mini (tipo), reward, safe, silent
+// opciones: bell (campana de descanso), shop, npc, story, item ('heart'|'bowl'|'reach'), echo (índice de eco perdido), boss/mini (tipo), reward, safe, silent
 G.ROOM_DEFS = [
   ['V1', 'V', 6, 5, 2, 1, 'Campanario de Tula', { bell: 1, start: 1, safe: 1, npc: 'tula', story: 'v1' }],
   ['V2', 'V', 8, 5, 2, 1, 'Calle de los Badajos', { echo: 0 }],
   ['V3', 'V', 10, 4, 3, 2, 'Plaza de la Gran Campana', { bell: 1, shop: 1, safe: 1, npc: 'kesh', story: 'v3', bigbell: 1 }],
-  ['V4', 'V', 13, 5, 2, 1, 'Mercado Silencioso', {}],
+  ['V4', 'V', 13, 5, 2, 1, 'Mercado Silencioso', { item: 'reach' }],
   ['V5', 'V', 10, 3, 2, 1, 'Azoteas', {}],
   ['V6', 'V', 8, 6, 2, 1, 'Taller del Fundidor', { mini: 'badajo', reward: 'dash' }],
   ['V7', 'V', 6, 6, 2, 2, 'Pozo de Ecos', { echo: 1 }],
@@ -48,7 +48,7 @@ G.ROOM_DEFS = [
   ['V9', 'V', 12, 3, 1, 1, 'Mirador', { echo: 2, safe: 1 }],
 
   ['C1', 'C', 6, 8, 2, 1, 'Descenso de Hueso', {}],
-  ['C2', 'C', 3, 8, 3, 1, 'Galería de Costillas', {}],
+  ['C2', 'C', 3, 8, 3, 1, 'Galería de Costillas', { item: 'reach' }],
   ['C3', 'C', 0, 8, 3, 2, 'Aldea de los Sordos', { bell: 1, shop: 1, safe: 1, npc: 'mabu', story: 'c3', echo: 3 }],
   ['C4', 'C', 3, 9, 2, 1, 'Nido del Grillo', { mini: 'grillo', reward: 'bowl' }],
   ['C5', 'C', 5, 9, 3, 2, 'Médula Fría', { silent: 1, echo: 4 }],
@@ -56,7 +56,7 @@ G.ROOM_DEFS = [
   ['C7', 'C', 3, 11, 4, 1, 'Redil del Pastor', { boss: 'pastor', reward: 'djump' }],
   ['C8', 'C', 1, 11, 2, 1, 'Grieta Lateral', { item: 'heart' }],
 
-  ['J1', 'J', 13, 3, 2, 1, 'Terrazas de Liquen', {}],
+  ['J1', 'J', 13, 3, 2, 1, 'Terrazas de Liquen', { item: 'reach' }],
   ['J2', 'J', 15, 2, 2, 2, 'Invernadero Roto', { bell: 1, safe: 1, npc: 'kesh', story: 'j2' }],
   ['J3', 'J', 13, 1, 2, 2, 'Escalera del Viento', { silent: 1, echo: 6 }],
   ['J4', 'J', 17, 2, 2, 1, 'Coro de Hojas', { mini: 'hermanas', reward: 'heart' }],
@@ -114,6 +114,7 @@ G.ABILITY_INFO = {
   deep: { name: 'ECO PROFUNDO', desc: 'Tu ECO ahora disuelve los muros de Sal Viva violeta.' },
   key: { name: 'LLAVE DEL LATIDO', desc: 'Abre el sello del Útero hacia el Corazón de Kayra.' },
   heart: { name: 'CORAZÓN DE ÁMBAR', desc: '+1 de vida máxima.' },
-  bowl: { name: 'CUENCO DE RESONANCIA', desc: 'Tu resonancia se carga más rápido.' }
+  bowl: { name: 'CUENCO DE RESONANCIA', desc: 'Tu resonancia se carga más rápido.' },
+  reach: { name: 'ESLABÓN DE ALCANCE', desc: 'Tu bastón-campana se alarga: el golpe llega más lejos.' }
 };
 })();

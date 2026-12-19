@@ -21,6 +21,7 @@ canvas{display:block;image-rendering:auto;touch-action:none}
 'use strict';
 const G = globalThis.G = globalThis.G || {};
 G.TILE = 32; G.CW = 24; G.CH = 14; G.VH = 360;
+G.REACH_MAX = 3; // eslabones de alcance repartidos por el mundo (V4, C2, J1)
 
 G.clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
 G.lerp = (a, b, t) => a + (b - a) * t;
@@ -267,12 +268,12 @@ G.BIOMES = {
 };
 
 // [id, bioma, x, y, w, h, nombre, opciones]
-// opciones: bell (campana de descanso), shop, npc, story, item ('heart'|'bowl'), echo (índice de eco perdido), boss/mini (tipo), reward, safe, silent
+// opciones: bell (campana de descanso), shop, npc, story, item ('heart'|'bowl'|'reach'), echo (índice de eco perdido), boss/mini (tipo), reward, safe, silent
 G.ROOM_DEFS = [
   ['V1', 'V', 6, 5, 2, 1, 'Campanario de Tula', { bell: 1, start: 1, safe: 1, npc: 'tula', story: 'v1' }],
   ['V2', 'V', 8, 5, 2, 1, 'Calle de los Badajos', { echo: 0 }],
   ['V3', 'V', 10, 4, 3, 2, 'Plaza de la Gran Campana', { bell: 1, shop: 1, safe: 1, npc: 'kesh', story: 'v3', bigbell: 1 }],
-  ['V4', 'V', 13, 5, 2, 1, 'Mercado Silencioso', {}],
+  ['V4', 'V', 13, 5, 2, 1, 'Mercado Silencioso', { item: 'reach' }],
   ['V5', 'V', 10, 3, 2, 1, 'Azoteas', {}],
   ['V6', 'V', 8, 6, 2, 1, 'Taller del Fundidor', { mini: 'badajo', reward: 'dash' }],
   ['V7', 'V', 6, 6, 2, 2, 'Pozo de Ecos', { echo: 1 }],
@@ -280,7 +281,7 @@ G.ROOM_DEFS = [
   ['V9', 'V', 12, 3, 1, 1, 'Mirador', { echo: 2, safe: 1 }],
 
   ['C1', 'C', 6, 8, 2, 1, 'Descenso de Hueso', {}],
-  ['C2', 'C', 3, 8, 3, 1, 'Galería de Costillas', {}],
+  ['C2', 'C', 3, 8, 3, 1, 'Galería de Costillas', { item: 'reach' }],
   ['C3', 'C', 0, 8, 3, 2, 'Aldea de los Sordos', { bell: 1, shop: 1, safe: 1, npc: 'mabu', story: 'c3', echo: 3 }],
   ['C4', 'C', 3, 9, 2, 1, 'Nido del Grillo', { mini: 'grillo', reward: 'bowl' }],
   ['C5', 'C', 5, 9, 3, 2, 'Médula Fría', { silent: 1, echo: 4 }],
@@ -288,7 +289,7 @@ G.ROOM_DEFS = [
   ['C7', 'C', 3, 11, 4, 1, 'Redil del Pastor', { boss: 'pastor', reward: 'djump' }],
   ['C8', 'C', 1, 11, 2, 1, 'Grieta Lateral', { item: 'heart' }],
 
-  ['J1', 'J', 13, 3, 2, 1, 'Terrazas de Liquen', {}],
+  ['J1', 'J', 13, 3, 2, 1, 'Terrazas de Liquen', { item: 'reach' }],
   ['J2', 'J', 15, 2, 2, 2, 'Invernadero Roto', { bell: 1, safe: 1, npc: 'kesh', story: 'j2' }],
   ['J3', 'J', 13, 1, 2, 2, 'Escalera del Viento', { silent: 1, echo: 6 }],
   ['J4', 'J', 17, 2, 2, 1, 'Coro de Hojas', { mini: 'hermanas', reward: 'heart' }],
@@ -346,7 +347,8 @@ G.ABILITY_INFO = {
   deep: { name: 'ECO PROFUNDO', desc: 'Tu ECO ahora disuelve los muros de Sal Viva violeta.' },
   key: { name: 'LLAVE DEL LATIDO', desc: 'Abre el sello del Útero hacia el Corazón de Kayra.' },
   heart: { name: 'CORAZÓN DE ÁMBAR', desc: '+1 de vida máxima.' },
-  bowl: { name: 'CUENCO DE RESONANCIA', desc: 'Tu resonancia se carga más rápido.' }
+  bowl: { name: 'CUENCO DE RESONANCIA', desc: 'Tu resonancia se carga más rápido.' },
+  reach: { name: 'ESLABÓN DE ALCANCE', desc: 'Tu bastón-campana se alarga: el golpe llega más lejos.' }
 };
 })();
 
@@ -1395,11 +1397,12 @@ class Player {
     }
     G.game.areaDamage(c.x, this.y + this.h - 10, 80, Math.round(this.dmg() * 1.5), this);
   }
+  reach() { const s = G.game.save; return Math.min(G.REACH_MAX, (s && s.reach) || 0); } // eslabones de alcance recogidos
   attackBox() {
-    const c = this.center();
-    if (this.atkDir === 'u') return { x: c.x - 26, y: this.y - 46, w: 52, h: 52 };
-    if (this.atkDir === 'd') return { x: c.x - 22, y: this.y + this.h - 6, w: 44, h: 44 };
-    const w = this.atkCombo === 2 ? 64 : 54;
+    const c = this.center(), r = this.reach();
+    if (this.atkDir === 'u') return { x: c.x - 26 - r * 4, y: this.y - 46 - r * 12, w: 52 + r * 8, h: 52 + r * 12 };
+    if (this.atkDir === 'd') return { x: c.x - 22 - r * 3, y: this.y + this.h - 6, w: 44 + r * 6, h: 44 + r * 10 };
+    const w = (this.atkCombo === 2 ? 64 : 54) + r * 16;
     return { x: this.face > 0 ? c.x : c.x - w, y: this.y - 4, w, h: 46 };
   }
   attackHits(room) {
@@ -1517,7 +1520,7 @@ G.drawIru = function (ctx, p) {
     else ang = f > 0 ? (-1.9 + e * 2.6) * (p.atkCombo === 1 ? -1 : 1) : (Math.PI + 1.9 - e * 2.6) * (p.atkCombo === 1 ? -1 : 1);
   } else ang = f > 0 ? -1.2 + (running ? Math.sin(ph) * 0.15 : 0) : Math.PI + 1.2 - (running ? Math.sin(ph) * 0.15 : 0);
   if (p.hang) ang = -Math.PI / 2;
-  const sx = cx + f * 3, sy = ty + 8, L = 30;
+  const sx = cx + f * 3, sy = ty + 8, L = 30 + p.reach() * 9;
   const ex = sx + Math.cos(ang) * L, ey = sy + Math.sin(ang) * L, bx = sx - Math.cos(ang) * 10, by = sy - Math.sin(ang) * 10;
   ctx.strokeStyle = OUT; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
   ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
@@ -1532,7 +1535,7 @@ G.drawIru = function (ctx, p) {
   if (p.atkT > 0) {
     const tot = p.atkCombo === 2 ? 0.34 : 0.26, k = 1 - p.atkT / tot;
     if (k > 0.1 && k < 0.75) {
-      ctx.strokeStyle = 'rgba(255,240,190,' + (0.8 - k) + ')'; ctx.lineWidth = p.atkCombo === 2 ? 7 : 5;
+      ctx.strokeStyle = 'rgba(255,240,190,' + (0.8 - k) + ')'; ctx.lineWidth = (p.atkCombo === 2 ? 7 : 5) + p.reach();
       ctx.beginPath();
       if (p.atkDir === 'f') { const a0 = f > 0 ? -1.6 : Math.PI + 1.6, a1 = f > 0 ? 0.9 : Math.PI - 0.9; ctx.arc(sx, sy, L + 4, Math.min(a0, a1), Math.max(a0, a1)); }
       else if (p.atkDir === 'u') ctx.arc(sx, sy, L + 4, -Math.PI * 0.95, -Math.PI * 0.05);
@@ -2716,7 +2719,7 @@ G.drawMap = function (ctx, g, time) {
     const ic = (txt, col) => { ctx.fillStyle = col; ctx.font = 'bold ' + Math.max(8, cs * 0.6) + 'px ' + FONT; ctx.fillText(txt, x + w / 2, y + h / 2 + cs * 0.22); };
     if (r.o.bell) ic('◆', '#ffd36b');
     else if ((r.o.boss || r.o.mini) && !s.flags['b:' + r.id]) ic('☠', '#ff6a5a');
-    else if (r.o.item && !s.items[r.id]) ic('♥', '#ff9ad0');
+    else if (r.o.item && !s.items[r.id]) r.o.item === 'reach' ? ic('✦', '#ffcf5a') : ic('♥', '#ff9ad0');
     else if (r.o.echo !== undefined && !s.echoes[r.o.echo]) ic('◎', '#8ffff0');
   }
   // posición
@@ -2724,7 +2727,7 @@ G.drawMap = function (ctx, g, time) {
   if (Math.sin(time * 8) > -0.3) { ctx.fillStyle = '#5fe0d0'; ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
   ctx.font = '10px ' + FONT; ctx.fillStyle = '#a99cb8'; ctx.textAlign = 'center';
   const ec = Object.keys(s.echoes).length;
-  let leg = G.BIOMES[g.room.biome].name + ' — ' + g.room.name + '  ·  Ecos: ' + ec + '/20  ·  ◆ campana  ☠ guardián  ♥ tesoro  ◎ eco'; let fs = 10; while (fs > 7 && ctx.measureText(leg).width > PW - 16) { fs -= 0.5; ctx.font = fs + 'px ' + FONT; }
+  let leg = G.BIOMES[g.room.biome].name + ' — ' + g.room.name + '  ·  Ecos: ' + ec + '/20  ·  ◆ campana  ☠ guardián  ♥ tesoro  ✦ alcance  ◎ eco'; let fs = 10; while (fs > 7 && ctx.measureText(leg).width > PW - 16) { fs -= 0.5; ctx.font = fs + 'px ' + FONT; }
   ctx.fillText(leg, W / 2, PY + PH - 8);
 };
 })();
@@ -2920,9 +2923,10 @@ const g = G.game = {
     const info = G.ABILITY_INFO[rw];
     if (rw === 'heart') { this.save.maxHp++; this.player.hp = this.save.maxHp; }
     else if (rw === 'bowl') { this.save.bowls = (this.save.bowls || 0) + 1; }
+    else if (rw === 'reach') { this.save.reach = Math.min(G.REACH_MAX, (this.save.reach || 0) + 1); }
     else this.save.ab[rw] = 1;
     G.Audio.sfx('ability'); G.FX.flash = 0.5; G.FX.flashCol = '#ffe9a0';
-    this.showToast(info.name, info.desc, 5);
+    this.showToast(info.name + (rw === 'reach' ? ' ' + this.save.reach + '/' + G.REACH_MAX : ''), info.desc, 5);
     if (rw === 'key') this.applyGates(this.room);
     G.Touch.layout();
   },
@@ -2944,7 +2948,7 @@ const g = G.game = {
     for (const it of this.items) {
       const d = G.dist(c.x, c.y, it.x, it.y - 20);
       if (it.kind === 'bell' && d < 50) this.interact = { x: it.x, y: it.y - 20, label: 'Descansar', act: () => this.restMenu() };
-      if ((it.kind === 'heart' || it.kind === 'bowl') && d < 30 && !it.taken) { it.taken = 1; this.save.items[this.room.id] = 1; this.grant(it.kind); G.FX.burst(it.x, it.y, 30, '#ffb347', 260, { glow: 'rgba(255,180,80,1)' }); }
+      if ((it.kind === 'heart' || it.kind === 'bowl' || it.kind === 'reach') && d < 30 && !it.taken) { it.taken = 1; this.save.items[this.room.id] = 1; this.grant(it.kind); G.FX.burst(it.x, it.y, 30, '#ffb347', 260, { glow: 'rgba(255,180,80,1)' }); }
       if (it.kind === 'echo' && d < 30 && !it.taken) { it.taken = 1; this.save.echoes[it.idx] = 1; G.Audio.sfx('pickup'); const e = G.ECHOES[it.idx]; this.writeSave(); this.playScene([['sys', '— ECO PERDIDO (' + Object.keys(this.save.echoes).length + '/20) —'], ['sys', e[0] + ': «' + e[1] + '»']]); }
     }
     for (const n of this.npcs) {
@@ -3206,6 +3210,17 @@ const g = G.game = {
       G.glow(ctx, it.x, y, 36, 'rgba(120,255,240,1)', 0.6);
       ctx.strokeStyle = '#bffff6'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(it.x, y, 4 + ((t * 12 + i * 6) % 18), 0, 7); ctx.globalAlpha = 1 - ((t * 12 + i * 6) % 18) / 18; ctx.stroke(); } ctx.globalAlpha = 1;
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(it.x, y, 4, 0, 7); ctx.fill();
+    } else if (it.kind === 'reach' && !it.taken) {
+      // eslabón dorado: un tramo de bastón con anillas, girando despacio
+      const y = it.y + Math.sin(t * 2.5) * 4;
+      G.glow(ctx, it.x, y, 44, 'rgba(255,214,110,1)', 0.65);
+      ctx.save(); ctx.translate(it.x, y); ctx.rotate(-0.6 + Math.sin(t * 1.6) * 0.25);
+      ctx.strokeStyle = '#120a14'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(15, 0); ctx.stroke();
+      ctx.strokeStyle = '#c98a3a'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(15, 0); ctx.stroke();
+      ctx.fillStyle = '#ffcf5a'; ctx.strokeStyle = '#120a14'; ctx.lineWidth = 2;
+      for (const x of [-15, 15]) { ctx.beginPath(); ctx.ellipse(x, 0, 4.5, 6.5, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255,240,200,' + (0.5 + 0.5 * Math.sin(t * 5)) + ')'; ctx.fillRect(it.x + 10, y - 14, 2, 2);
     } else if ((it.kind === 'heart' || it.kind === 'bowl') && !it.taken) {
       const y = it.y + Math.sin(t * 2.5) * 4;
       G.glow(ctx, it.x, y, 40, it.kind === 'heart' ? 'rgba(255,170,70,1)' : 'rgba(100,240,220,1)', 0.6);
@@ -3266,6 +3281,7 @@ function drawNPC(ctx, n, p, t) {
 }
 
 // ---------- escena de título (Kayra caminando) ----------
+G.drawTitleScene = (ctx, t, hatched) => drawTitleScene(ctx, t, hatched);
 function drawTitleScene(ctx, t, hatched) {
   const VW = G.VW, VH = G.VH;
   const gr = ctx.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, '#2b1b4a'); gr.addColorStop(0.5, '#b0587a'); gr.addColorStop(0.8, '#f0b07a'); gr.addColorStop(1, '#f6e6d0');
@@ -3483,7 +3499,7 @@ const A = G.Auto = {
     if (!this.goal) return 'Explorando';
     const r = G.world.rooms[this.goal.id], k = r.o.boss || r.o.mini;
     if (k && !g.save.flags['b:' + r.id]) return (r.o.boss ? 'Jefe: ' : 'Minijefe: ') + G.BOSS_TITLES[k][0];
-    if (r.o.item) return 'Corazón de sal · ' + r.name;
+    if (r.o.item) return (r.o.item === 'reach' ? 'Eslabón de alcance · ' : 'Corazón de sal · ') + r.name;
     if (r.o.echo !== undefined && !g.save.echoes[r.o.echo]) return 'Eco perdido · ' + r.name;
     return r.name;
   },
@@ -3554,7 +3570,7 @@ const A = G.Auto = {
   roomTarget() {
     const r = g.room, gen = r.gen;
     // objetos sueltos de esta sala
-    for (const it of g.items) if ((it.kind === 'echo' || it.kind === 'heart' || it.kind === 'bowl') && !it.taken && !(this.skipItem && this.skipItem === it)) return { kind: 'item', it, x: Math.floor(it.x / TILE), y: Math.round((it.y + (it.kind === 'echo' ? 24 : 20)) / TILE) };
+    for (const it of g.items) if ((it.kind === 'echo' || it.kind === 'heart' || it.kind === 'bowl' || it.kind === 'reach') && !it.taken && !(this.skipItem && this.skipItem === it)) return { kind: 'item', it, x: Math.floor(it.x / TILE), y: Math.round((it.y + (it.kind === 'echo' ? 24 : 20)) / TILE) };
     if (!this.goal) return null;
     if (this.goal.id === r.id) return { kind: 'stay' };
     const k = this.goal.path.indexOf(r.id), next = k >= 0 ? this.goal.path[k + 1] : null;

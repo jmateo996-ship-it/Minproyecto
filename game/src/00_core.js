@@ -3,6 +3,7 @@
 'use strict';
 const G = globalThis.G = globalThis.G || {};
 G.TILE = 32; G.CW = 24; G.CH = 14; G.VH = 360;
+G.REACH_MAX = 3; // eslabones de alcance repartidos por el mundo (V4, C2, J1)
 
 G.clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
 G.lerp = (a, b, t) => a + (b - a) * t;

@@ -286,7 +286,7 @@ G.drawMap = function (ctx, g, time) {
     const ic = (txt, col) => { ctx.fillStyle = col; ctx.font = 'bold ' + Math.max(8, cs * 0.6) + 'px ' + FONT; ctx.fillText(txt, x + w / 2, y + h / 2 + cs * 0.22); };
     if (r.o.bell) ic('◆', '#ffd36b');
     else if ((r.o.boss || r.o.mini) && !s.flags['b:' + r.id]) ic('☠', '#ff6a5a');
-    else if (r.o.item && !s.items[r.id]) ic('♥', '#ff9ad0');
+    else if (r.o.item && !s.items[r.id]) r.o.item === 'reach' ? ic('✦', '#ffcf5a') : ic('♥', '#ff9ad0');
     else if (r.o.echo !== undefined && !s.echoes[r.o.echo]) ic('◎', '#8ffff0');
   }
   // posición
@@ -294,7 +294,7 @@ G.drawMap = function (ctx, g, time) {
   if (Math.sin(time * 8) > -0.3) { ctx.fillStyle = '#5fe0d0'; ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
   ctx.font = '10px ' + FONT; ctx.fillStyle = '#a99cb8'; ctx.textAlign = 'center';
   const ec = Object.keys(s.echoes).length;
-  let leg = G.BIOMES[g.room.biome].name + ' — ' + g.room.name + '  ·  Ecos: ' + ec + '/20  ·  ◆ campana  ☠ guardián  ♥ tesoro  ◎ eco'; let fs = 10; while (fs > 7 && ctx.measureText(leg).width > PW - 16) { fs -= 0.5; ctx.font = fs + 'px ' + FONT; }
+  let leg = G.BIOMES[g.room.biome].name + ' — ' + g.room.name + '  ·  Ecos: ' + ec + '/20  ·  ◆ campana  ☠ guardián  ♥ tesoro  ✦ alcance  ◎ eco'; let fs = 10; while (fs > 7 && ctx.measureText(leg).width > PW - 16) { fs -= 0.5; ctx.font = fs + 'px ' + FONT; }
   ctx.fillText(leg, W / 2, PY + PH - 8);
 };
 })();
