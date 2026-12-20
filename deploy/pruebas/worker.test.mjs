@@ -1,0 +1,40 @@
+// Prueba del Worker de enlaces sin red: KV en memoria. node deploy/pruebas/worker.test.mjs
+import fs from 'fs'; import path from 'path'; import os from 'os';
+const here = path.dirname(new URL(import.meta.url).pathname);
+const src = fs.readFileSync(path.join(here, 'worker.js'), 'utf8').replace("import GAME from './game.html';", 'const GAME = ' + JSON.stringify(fs.readFileSync(path.join(here, '../../game/dist/index.html'), 'utf8')) + ';');
+const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'eds-')), 'w.mjs'); fs.writeFileSync(tmp, src);
+const W = (await import(tmp)).default;
+import crypto from 'crypto';
+const store = new Map(); const env = { ENLACES: { get: async (k, t) => { const v = store.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => store.set(k, v) } };
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const tokA = 'A'.repeat(24), tokI = 'I'.repeat(24), tokOld = 'O'.repeat(24);
+store.set('t:' + sha(tokA), JSON.stringify({ platform: 'android', exp: Date.now() + 864e6 }));
+store.set('t:' + sha(tokI), JSON.stringify({ platform: 'iphone', exp: Date.now() + 864e6 }));
+store.set('t:' + sha(tokOld), JSON.stringify({ platform: 'android', exp: Date.now() - 1000 }));
+const AND = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131 Mobile', IPH = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari', IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari';
+const O = 'https://x.workers.dev';
+async function go(method, path, ua, cookie, form) {
+  const h = { 'user-agent': ua }; if (cookie) h.cookie = cookie;
+  let body; if (form) { body = new URLSearchParams(form); h['content-type'] = 'application/x-www-form-urlencoded'; }
+  const r = await W.fetch(new Request(O + path, { method, headers: h, body, redirect: 'manual' }), env);
+  const t = await r.text(); return { s: r.status, h1: (t.match(/<h1>([^<]*)/) || [])[1], game: t.includes('id="game"') && t.includes('id="rot"'), loc: r.headers.get('location'), ck: (r.headers.get('set-cookie') || '').split(';')[0] };
+}
+const res = [];
+const chk = (name, cond, info) => { res.push([cond ? 'OK ' : 'FALLO', name, JSON.stringify(info)]); };
+let r;
+r = await go('GET', '/', AND); chk('raíz sin enlace', r.s === 404, r);
+r = await go('GET', '/j/' + 'Z'.repeat(24) + '/', AND); chk('enlace falso', r.s === 410, r);
+r = await go('GET', '/j/' + tokOld + '/', AND); chk('caducado', r.s === 410 && /caducado/.test(r.h1), r);
+r = await go('GET', '/j/' + tokA + '/', 'WhatsApp/2.23'); chk('vista previa no gasta el enlace', r.s === 200 && r.h1 === 'Tu prueba privada' && !JSON.parse(store.get('t:' + sha(tokA))).device, r);
+r = await go('POST', '/j/' + tokA + '/activar', IPH, null, { touch: '1' }); chk('android desde iPhone → rechazado', r.s === 403, r);
+r = await go('POST', '/j/' + tokA + '/activar', AND, null, { touch: '1' }); const ckA = r.ck; chk('activar android', r.s === 303 && ckA.startsWith('eds_'), r);
+r = await go('GET', '/j/' + tokA + '/', AND, ckA); chk('jugar con su cookie', r.s === 200 && r.game, { s: r.s, game: r.game });
+r = await go('GET', '/j/' + tokA + '/', AND); chk('otro móvil → en uso', r.s === 403 && /en uso/.test(r.h1), r);
+r = await go('POST', '/j/' + tokA + '/activar', AND, null, { touch: '1' }); chk('reactivar desde otro → en uso', r.s === 403, r);
+r = await go('GET', '/j/' + tokA + '/', AND, ckA.replace(/=.*/, '=falsa')); chk('cookie falsa → en uso', r.s === 403, r);
+r = await go('POST', '/j/' + tokI + '/activar', IPAD, null, { touch: '0' }); chk('iphone desde Mac de escritorio → rechazado', r.s === 403, r);
+r = await go('POST', '/j/' + tokI + '/activar', IPH, null, { touch: '1' }); const ckI = r.ck; chk('activar iphone', r.s === 303, r);
+r = await go('GET', '/j/' + tokI + '/', IPH, ckI); chk('jugar iphone', r.game, { s: r.s });
+const recA = JSON.parse(store.get('t:' + sha(tokA))); recA.exp = Date.now() - 1; store.set('t:' + sha(tokA), JSON.stringify(recA));
+r = await go('GET', '/j/' + tokA + '/', AND, ckA); chk('tras caducar, ni con su cookie', r.s === 410, r);
+for (const x of res) console.log(x.join('  ')); process.exit(res.every(x => x[0] === 'OK ') ? 0 : 1);
