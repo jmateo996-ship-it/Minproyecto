@@ -23,7 +23,7 @@ const msg = (title, text, status) => page(title, `<h1>${title}</h1><p>${text}</p
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const cookie = (req, k) => { for (const p of (req.headers.get('cookie') || '').split(';')) { const i = p.indexOf('='); if (i > 0 && p.slice(0, i).trim() === k) return p.slice(i + 1).trim(); } return null; };
 function platformOf(ua, touch) {
-  if (/Android/i.test(ua)) return 'android';
+  if (/Android/i.test(ua) || (/X11; Linux/i.test(ua) && !/CrOS/i.test(ua) && touch)) return 'android'; // tabletas Android en «versión de escritorio»
   if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && touch)) return 'iphone'; // iPadOS se presenta como Mac
   return 'otro';
 }

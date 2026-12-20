@@ -35,6 +35,11 @@ r = await go('GET', '/j/' + tokA + '/', AND, ckA.replace(/=.*/, '=falsa')); chk(
 r = await go('POST', '/j/' + tokI + '/activar', IPAD, null, { touch: '0' }); chk('iphone desde Mac de escritorio → rechazado', r.s === 403, r);
 r = await go('POST', '/j/' + tokI + '/activar', IPH, null, { touch: '1' }); const ckI = r.ck; chk('activar iphone', r.s === 303, r);
 r = await go('GET', '/j/' + tokI + '/', IPH, ckI); chk('jugar iphone', r.game, { s: r.s });
+const tokT = 'T'.repeat(24), tokP = 'P'.repeat(24), tokX = 'X'.repeat(24);
+for (const [k, pl] of [[tokT, 'android'], [tokP, 'iphone'], [tokX, 'android']]) store.set('t:' + sha(k), JSON.stringify({ platform: pl, exp: Date.now() + 864e6 }));
+r = await go('POST', '/j/' + tokT + '/activar', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/131 Safari/537.36', null, { touch: '1' }); chk('tableta Android en modo escritorio', r.s === 303, r);
+r = await go('POST', '/j/' + tokP + '/activar', IPAD, null, { touch: '1' }); chk('iPad (iPadOS se presenta como Mac)', r.s === 303, r);
+r = await go('POST', '/j/' + tokX + '/activar', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/131', null, { touch: '0' }); chk('PC Linux sin pantalla táctil → rechazado', r.s === 403, r);
 const recA = JSON.parse(store.get('t:' + sha(tokA))); recA.exp = Date.now() - 1; store.set('t:' + sha(tokA), JSON.stringify(recA));
 r = await go('GET', '/j/' + tokA + '/', AND, ckA); chk('tras caducar, ni con su cookie', r.s === 410, r);
 for (const x of res) console.log(x.join('  ')); process.exit(res.every(x => x[0] === 'OK ') ? 0 : 1);
