@@ -1400,9 +1400,9 @@ class Player {
   reach() { const s = G.game.save; return Math.min(G.REACH_MAX, (s && s.reach) || 0); } // eslabones de alcance recogidos
   attackBox() {
     const c = this.center(), r = this.reach();
-    if (this.atkDir === 'u') return { x: c.x - 26 - r * 4, y: this.y - 46 - r * 12, w: 52 + r * 8, h: 52 + r * 12 };
-    if (this.atkDir === 'd') return { x: c.x - 22 - r * 3, y: this.y + this.h - 6, w: 44 + r * 6, h: 44 + r * 10 };
-    const w = (this.atkCombo === 2 ? 64 : 54) + r * 16;
+    if (this.atkDir === 'u') return { x: c.x - 30 - r * 4, y: this.y - 54 - r * 12, w: 60 + r * 8, h: 60 + r * 12 };
+    if (this.atkDir === 'd') return { x: c.x - 25 - r * 3, y: this.y + this.h - 6, w: 50 + r * 6, h: 50 + r * 10 };
+    const w = (this.atkCombo === 2 ? 76 : 66) + r * 16;
     return { x: this.face > 0 ? c.x : c.x - w, y: this.y - 4, w, h: 46 };
   }
   attackHits(room) {
@@ -1520,7 +1520,7 @@ G.drawIru = function (ctx, p) {
     else ang = f > 0 ? (-1.9 + e * 2.6) * (p.atkCombo === 1 ? -1 : 1) : (Math.PI + 1.9 - e * 2.6) * (p.atkCombo === 1 ? -1 : 1);
   } else ang = f > 0 ? -1.2 + (running ? Math.sin(ph) * 0.15 : 0) : Math.PI + 1.2 - (running ? Math.sin(ph) * 0.15 : 0);
   if (p.hang) ang = -Math.PI / 2;
-  const sx = cx + f * 3, sy = ty + 8, L = 30 + p.reach() * 9;
+  const sx = cx + f * 3, sy = ty + 8, L = 36 + p.reach() * 9;
   const ex = sx + Math.cos(ang) * L, ey = sy + Math.sin(ang) * L, bx = sx - Math.cos(ang) * 10, by = sy - Math.sin(ang) * 10;
   ctx.strokeStyle = OUT; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
   ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();

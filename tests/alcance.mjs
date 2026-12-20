@@ -22,5 +22,5 @@ const r = await page.evaluate(() => {
   out.reach = g.save.reach; return out;
 });
 console.log(JSON.stringify(r));
-const ok = r.reach === 3 && r.widths.join() === '54,70,86,102' && r.rooms.filter(x => x.endsWith('true')).length === 3 && !r.rooms.some(x => x.includes('tras') && x.endsWith('true')) && !errs.length;
+const ok = r.reach === 3 && r.widths.join() === '66,82,98,114' && r.rooms.filter(x => x.endsWith('true')).length === 3 && !r.rooms.some(x => x.includes('tras') && x.endsWith('true')) && !errs.length;
 console.log(ok ? 'OK alcance' : 'FALLO', errs.join('\n')); await b.close(); process.exit(ok ? 0 : 1);
