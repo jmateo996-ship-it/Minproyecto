@@ -63,7 +63,14 @@ const g = G.game = {
     this.player = new G.Player(this.save); this.player.hp = this.save.maxHp;
     G.Touch.layout();
     if (isNew) { this.state = 'intro'; this.introI = 0; this.introT = 0; G.Audio.music('title'); return; }
-    this.respawnAtBell();
+    this.respawnAtBell(); this.settleRewards();
+  },
+  // si se cerró el juego entre vencer a un jefe y recibir su premio, se entrega al continuar
+  settleRewards() {
+    const s = this.save, owed = s.pend ? [s.pend] : []; s.pend = null;
+    for (const r of G.world.list) { const rw = r.o.reward; if (rw && s.flags['b:' + r.id] && !['heart', 'bowl', 'reach'].includes(rw) && !s.ab[rw] && !owed.includes(rw)) owed.push(rw); }
+    if (s.flags['b:K2'] && !s.cleared) { delete s.flags['b:K2']; this.writeSave(); } // sin final visto: el último jefe se repite
+    if (owed.length) { owed.forEach(rw => this.grant(rw)); this.writeSave(); }
   },
   respawnAtBell() {
     const id = this.save.bell || 'V1', r = G.world.rooms[id];
@@ -76,6 +83,7 @@ const g = G.game = {
 
   // ---------- salas ----------
   loadRoom(id, gpx, gpy) {
+    this.openBars();
     const r = G.world.rooms[id]; G.genRoom(r);
     const prev = this.room; this.room = r; this.applyGates(r);
     this.enemies = []; this.shots = []; this.zones = []; this.pickups = []; this.boss = null; this.bossShown = false; this.echoT = 0; this.wind = 0; this.interact = null;
@@ -150,14 +158,16 @@ const g = G.game = {
   },
 
   // ---------- jefes ----------
+  // Las salas se guardan en memoria: si las rejas no se quitan aquí, la puerta queda cerrada para siempre.
+  openBars() { const L = this.locked; this.locked = null; if (L) for (const [i, v] of L.cells) if (L.gen.t[i] === TT.BARS) L.gen.t[i] = v; },
   startBoss() {
     const kind = this.pendingBoss; this.pendingBoss = null;
     const r = this.room, gen = r.gen;
     const bx = kind === 'pata' ? (gen.W - 12) * TILE : G.clamp(this.player.x + (this.player.x < gen.W * TILE / 2 ? 320 : -320), 4 * TILE, (gen.W - 4) * TILE);
     this.boss = new G.Boss(kind, r, bx);
-    // cerrar puertas
-    this.locked = [];
-    for (const c of gen.doorCells) { const ys = c.y === gen.H - 1 ? [c.y, c.y - 1] : [c.y]; for (const y of ys) { const i = y * gen.W + c.x; this.locked.push([i, gen.t[i]]); gen.t[i] = TT.BARS; } }
+    // cerrar puertas (openBars las devuelve a su estado: al ganar, morir o salir de la sala)
+    this.openBars(); this.locked = { gen, cells: [] };
+    for (const c of gen.doorCells) { const ys = c.y === gen.H - 1 ? [c.y, c.y - 1] : [c.y]; for (const y of ys) { const i = y * gen.W + c.x; this.locked.cells.push([i, gen.t[i]]); gen.t[i] = TT.BARS; } }
     G.Audio.sfx('door'); G.Audio.boss = true;
     const T = G.BOSS_TITLES[kind];
     const intro = G.SCENES[kind + '_in'];
@@ -171,14 +181,14 @@ const g = G.game = {
     for (let i = 0; i < 4; i++) G.FX.burst(b.cx(), b.cy(), 30, i % 2 ? '#ffd36b' : '#fff', 380, { glow: 'rgba(255,230,160,1)' });
     for (const e of this.enemies) if (e.add && e.alive) e.die();
     this.shots = []; this.zones = []; this.wind = 0;
-    if (this.locked) { for (const [i, v] of this.locked) gen.t[i] = v; this.locked = null; }
-    this.save.flags['b:' + r.id] = 1;
+    this.openBars();
+    this.save.flags['b:' + r.id] = 1; this.save.pend = r.o.reward || null; // pendiente hasta entregarla
     this.dropSalt(b.cx(), b.cy(), r.o.boss ? 60 : 30);
     this.player.hp = Math.min(this.save.maxHp, this.player.hp + 2);
     const outro = G.SCENES[b.kind + '_out'];
     const reward = () => {
       const rw = r.o.reward;
-      if (rw) this.grant(rw);
+      this.save.pend = null; if (rw) this.grant(rw);
       this.writeSave();
       if (b.kind === 'campana') this.later(1.5, () => this.startEnding());
     };
@@ -252,7 +262,7 @@ const g = G.game = {
     const s = this.save;
     const items = G.SHOP.map(it => {
       const lvl = () => s.up[it.id] || 0;
-      return { label: () => it.name + (it.max > 1 ? ' ' + 'I'.repeat(lvl() + (lvl() < it.max ? 1 : 0)) : ''), right: () => lvl() >= it.max ? 'AGOTADO' : '◆ ' + it.cost[lvl()],
+      return { sub: it.why, label: () => it.name + (it.max > 1 ? ' ' + 'I'.repeat(lvl() + (lvl() < it.max ? 1 : 0)) : ''), right: () => lvl() >= it.max ? 'AGOTADO' : '◆ ' + it.cost[lvl()],
         action: () => {
           if (lvl() >= it.max) return;
           const cost = it.cost[lvl()]; if (s.salt < cost) { G.Audio.sfx('block'); this.showToast('No tienes sal suficiente', 'Necesitas ' + cost + ' ◆'); return; }
@@ -260,7 +270,7 @@ const g = G.game = {
           G.Audio.sfx('pickup'); this.showToast(it.name, it.desc); this.writeSave();
         } };
     });
-    this.menu = new G.Menu(this.room.o.npc === 'doa' ? 'Caravana de Doa' : 'Trueque de Kesh', items, { back: () => { this.menu = null; this.state = 'play'; }, w: 380, footer: () => 'Tienes ◆ ' + s.salt + ' de sal' });
+    this.menu = new G.Menu({ doa: 'Caravana de Doa', mabu: 'Trueque de Mabu' }[this.room.o.npc] || 'Trueque de Kesh', items, { back: () => { this.menu = null; this.state = 'play'; }, w: 456, ih: 44, footer: () => 'Tienes ◆ ' + s.salt + ' de sal · Se consigue venciendo enemigos · Las mejoras son para siempre' });
     this.state = 'menu';
   },
   echoesMenu(back) {
@@ -402,6 +412,7 @@ const g = G.game = {
     G.FX.update(dt);
     for (const n of this.npcs) n.t += dt;
     this.updateInteract();
+    if (this.locked && !(this.boss && this.boss.alive)) this.openBars(); // seguro: sin jefe no hay rejas
     if (!this.cutscene) this.checkStory();
     this.checkExit();
     this.updateCam(dt);

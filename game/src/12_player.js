@@ -122,7 +122,7 @@ class Player {
       this.x = this.hang.x - this.w / 2; this.y = this.hang.y + 4; this.vx = this.vy = 0;
       if (this.jumpBuf > 0 && !locked) { this.hang = null; this.jumpBuf = 0; this.vy = -C.jumpV * 0.95; this.vx = mx * C.run; G.Audio.sfx('jump'); }
       else if (down || (I.pressed('dash'))) { this.hang = null; this.vy = 50; }
-      if (I.pressed('hook') && this.tryHook(room, this.hang)) this.hang = null;
+      if (I.pressed('hook') && this.tryHook(room, this.hang.r)) this.hang = null; // .r = la anilla: excluirla para pasar a la siguiente
       if (this.hang) { this.ropes(dt); return; }
     }
     if (!locked && I.pressed('hook') && this.has('hook') && !this.hook) this.tryHook(room, null);

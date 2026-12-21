@@ -164,10 +164,10 @@ G.ENDINGS = {
 };
 
 G.SHOP = [
-  { id: 'dmg', name: 'Afinar el bastón', desc: '+30% de daño', cost: [60, 160, 320], max: 3 },
-  { id: 'hp', name: 'Vasija de ámbar', desc: '+1 vida máxima', cost: [120, 260], max: 2 },
-  { id: 'echo', name: 'Cera de eco', desc: 'El eco revela el doble de tiempo', cost: [90], max: 1 },
-  { id: 'parry', name: 'Amuleto del tañido', desc: 'Ventana de parada más amplia', cost: [140], max: 1 },
-  { id: 'heal', name: 'Bálsamo de liquen', desc: 'Curar es más rápido', cost: [110], max: 1 }
+  { id: 'dmg', name: 'Afinar el bastón', desc: '+30% de daño', why: 'Tus golpes hacen un 30% más de daño a enemigos y jefes.', cost: [60, 160, 320], max: 3 },
+  { id: 'hp', name: 'Vasija de ámbar', desc: '+1 vida máxima', why: 'Añade un punto de vida para siempre y te cura del todo.', cost: [120, 260], max: 2 },
+  { id: 'echo', name: 'Cera de eco', desc: 'El eco dura casi el doble', why: 'El eco dura 8 segundos en vez de 4,5: ves lo invisible más tiempo.', cost: [90], max: 1 },
+  { id: 'parry', name: 'Amuleto del tañido', desc: 'Parar es más fácil', why: 'PARAR te protege más tiempo: es más fácil acertar la parada.', cost: [140], max: 1 },
+  { id: 'heal', name: 'Bálsamo de liquen', desc: 'Curar es más rápido', why: 'Curar tarda 0,45 segundos en vez de 0,75: menos riesgo en combate.', cost: [110], max: 1 }
 ];
 })();

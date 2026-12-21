@@ -164,8 +164,10 @@ G.Menu = class {
       ctx.fillStyle = it.disabled ? '#6a6070' : (i === this.sel ? '#fff7d8' : '#d8cfe0');
       ctx.textAlign = it.right !== undefined ? 'left' : 'center';
       const label = (typeof it.label === 'function' ? it.label() : it.label);
-      ctx.fillText(label, it.right !== undefined ? x + 22 : W / 2, iy + ih / 2 + 1);
-      if (it.right !== undefined) { ctx.textAlign = 'right'; ctx.fillText(typeof it.right === 'function' ? it.right() : it.right, x + w - 22, iy + ih / 2 + 1); }
+      const ty = it.sub ? iy + ih / 2 - 5 : iy + ih / 2 + 1; // con explicación debajo, el nombre sube
+      ctx.fillText(label, it.right !== undefined ? x + 22 : W / 2, ty);
+      if (it.right !== undefined) { ctx.textAlign = 'right'; ctx.fillText(typeof it.right === 'function' ? it.right() : it.right, x + w - 22, ty); }
+      if (it.sub) { ctx.textAlign = 'left'; ctx.fillStyle = '#b9a8cf'; ctx.font = '11px ' + FONT; ctx.fillText(it.sub, x + 22, iy + ih / 2 + 11); this.subW = Math.max(this.subW || 0, ctx.measureText(it.sub).width); ctx.font = '13px ' + FONT; }
     }
     if (this.opts.footer) { ctx.textAlign = 'center'; ctx.fillStyle = '#a99cb8'; ctx.font = '10px ' + FONT; ctx.fillText(typeof this.opts.footer === 'function' ? this.opts.footer() : this.opts.footer, W / 2, y + h - 12); }
     if (this.opts.back) { ctx.fillStyle = '#a99cb8'; ctx.font = '11px ' + FONT; ctx.textAlign = 'right'; ctx.fillText('✕ Volver', x + w - 10, y + 18); this.rects.push({ x: x + w - 70, y: y + 4, w: 66, h: 22, back: 1 }); }
