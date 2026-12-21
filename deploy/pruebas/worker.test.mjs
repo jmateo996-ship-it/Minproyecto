@@ -1,8 +1,9 @@
 // Prueba del Worker de enlaces sin red: KV en memoria. node deploy/pruebas/worker.test.mjs
 import fs from 'fs'; import path from 'path'; import os from 'os';
 const here = path.dirname(new URL(import.meta.url).pathname);
-const src = fs.readFileSync(path.join(here, 'worker.js'), 'utf8').replace("import GAME from './game.html';", 'const GAME = ' + JSON.stringify(fs.readFileSync(path.join(here, '../../game/dist/index.html'), 'utf8')) + ';');
-const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'eds-')), 'w.mjs'); fs.writeFileSync(tmp, src);
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eds-')); fs.copyFileSync(path.join(here, 'panel.js'), path.join(dir, 'panel.mjs'));
+const src = fs.readFileSync(path.join(here, 'worker.js'), 'utf8').replace('./panel.js', './panel.mjs').replace("import GAME from './game.html';", 'const GAME = ' + JSON.stringify(fs.readFileSync(path.join(here, '../../game/dist/index.html'), 'utf8')) + ';');
+const tmp = path.join(dir, 'w.mjs'); fs.writeFileSync(tmp, src);
 const W = (await import(tmp)).default;
 import crypto from 'crypto';
 const store = new Map(); const env = { ENLACES: { get: async (k, t) => { const v = store.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => store.set(k, v) } };
@@ -42,4 +43,18 @@ r = await go('POST', '/j/' + tokP + '/activar', IPAD, null, { touch: '1' }); chk
 r = await go('POST', '/j/' + tokX + '/activar', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/131', null, { touch: '0' }); chk('PC Linux sin pantalla táctil → rechazado', r.s === 403, r);
 const recA = JSON.parse(store.get('t:' + sha(tokA))); recA.exp = Date.now() - 1; store.set('t:' + sha(tokA), JSON.stringify(recA));
 r = await go('GET', '/j/' + tokA + '/', AND, ckA); chk('tras caducar, ni con su cookie', r.s === 410, r);
+// ---- panel de entregas ----
+const PT = 'P'.repeat(43), tk = (p, n) => crypto.createHmac('sha256', PT).update(p + '-' + n).digest().subarray(0, 18).toString('base64url'), exp = Date.now() + 864e6;
+store.set('p:' + sha(PT), JSON.stringify({ lotes: [['android', 2], ['iphone', 2]], exp }));
+for (const p of ['android', 'iphone']) for (const n of [1, 2]) store.set('t:' + sha(tk(p, n)), JSON.stringify({ platform: p, exp }));
+const api = async (path, body) => { const r = await W.fetch(new Request(O + '/panel/' + PT + path, body ? { method: 'POST', body: JSON.stringify(body) } : {}), env); return { s: r.status, t: await r.text() }; };
+let q = await W.fetch(new Request(O + '/panel/' + 'X'.repeat(43) + '/'), env); chk('panel con código falso', q.status === 404, q.status);
+q = await api('/'); chk('panel: 4 tarjetas con su enlace', q.s === 200 && ['android', 'iphone'].every(p => [1, 2].every(n => q.t.includes(tk(p, n)))), q.s);
+q = await api('/entrega', { i: 0, to: 'Ana <b>', at: 1000 }); chk('panel: marcar entregado', q.s === 200, q);
+q = await api('/entrega', { i: 0, to: 'Luis', at: 2000 }); chk('panel: no se puede dar dos veces', q.s === 409 && JSON.parse(q.t).to === 'Ana <b>', q);
+q = await api('/estado'); chk('panel: estado guardado', JSON.parse(q.t)[0].to === 'Ana <b>' && !JSON.parse(q.t)[1].at, q.t);
+q = await api('/entrega', { i: 9, to: 'x', at: 1 }); chk('panel: tarjeta inexistente', q.s === 400, q.s);
+q = await api('/entrega', { i: 0, undo: 1, at: 3000 }); chk('panel: deshacer', q.s === 200 && JSON.parse((await api('/estado')).t)[0].undo === true, q.s);
+r = await go('POST', '/j/' + tk('iphone', 1) + '/activar', IPH, null, { touch: '1' }); q = JSON.parse((await api('/estado')).t); chk('panel: muestra la activación', r.s === 303 && q[2].claimed > 0 && !q[3].claimed, q[2]);
+q = await api('/entrega', { i: 2, to: 'Eva', at: 4000 }); chk('panel: uno ya activado no se entrega', q.s === 409, q);
 for (const x of res) console.log(x.join('  ')); process.exit(res.every(x => x[0] === 'OK ') ? 0 : 1);

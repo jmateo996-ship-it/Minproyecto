@@ -1,8 +1,10 @@
 /* Eco de Sal — enlaces de prueba privados (Cloudflare Worker + KV).
    Cada enlace es para una plataforma (android | iphone), caduca en una fecha fija y queda ligado al
    primer navegador que lo ACTIVA pulsando el botón (las vistas previas de WhatsApp o Telegram no lo gastan).
+   /panel/<código>/ es la página privada de entregas del autor (panel.js).
    En KV solo se guarda la huella SHA-256 del código: "t:<huella>" -> { platform, exp, device?, claimed?, ua? } */
 import GAME from './game.html';
+import { panel } from './panel.js';
 
 const H = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY' };
 const NAME = { android: 'Android', iphone: 'iPhone' };
@@ -36,6 +38,8 @@ align-items:center;justify-content:center;text-align:center;padding:30px}@media 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    const pm = url.pathname.match(/^\/panel\/([A-Za-z0-9_-]{32,64})(\/|\/entrega|\/estado)$/);
+    if (pm) return await panel(req, env, url, pm[1], pm[2], H) || msg('Prueba privada', 'Eco de Sal solo se abre con un enlace de invitación personal.', 404);
     const m = url.pathname.match(/^\/j\/([A-Za-z0-9_-]{20,64})(\/(activar)?)?$/);
     if (!m) return msg('Prueba privada', 'Eco de Sal solo se abre con un enlace de invitación personal.', 404);
     const token = m[1], base = `/j/${token}/`, key = 't:' + await sha(token);

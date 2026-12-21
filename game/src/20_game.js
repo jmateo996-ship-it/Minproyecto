@@ -83,7 +83,7 @@ const g = G.game = {
     if (!this.save.visited[id]) { this.save.visited[id] = 1; }
     if (!prev || prev.biome !== r.biome) { const B = G.BIOMES[r.biome]; this.banner = { title: B.name, sub: B.sub, t: 0, dur: 3 }; }
     G.Audio.music(r.biome);
-    this.spawnRoomEntities(r);
+    this.spawnRoomEntities(r); this.echoTip(r);
     if (gpx !== undefined) { this.player.x = gpx - r.x * CW * TILE; this.player.y = gpy - r.y * CH * TILE; }
     this.roomT = 0;
   },
@@ -274,7 +274,7 @@ const g = G.game = {
       { label: 'Mapa', action: () => { this.menu = null; this.state = 'map'; } },
       { label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.pauseMenu()) },
       { label: 'Opciones', action: () => this.optionsMenu(() => this.pauseMenu()) },
-      { label: 'Controles', action: () => this.controlsHelp(() => this.pauseMenu()) },
+      { label: 'Controles y para qué sirven', action: () => this.controlsHelp(() => this.pauseMenu()) },
       { label: 'Volver a la última campana', action: () => { this.menu = null; this.respawnAtBell(); } },
       { label: 'Salir al título', action: () => { this.writeSave(); this.menu = null; this.toTitle(); } }
     ];
@@ -294,18 +294,27 @@ const g = G.game = {
     this.state = 'menu';
   },
   saveOpts() { try { localStorage.setItem('ecodesal_opts', JSON.stringify(this.opts)); } catch (e) { } if (this.save) this.writeSave(); },
-  controlsHelp(back) {
+  controlsHelp(back, sel) {
     const tl = I.lastDevice === 'touch', dj = this.save && this.save.ab.djump;
-    const djHelp = how => ['Doble salto', dj ? how : 'Se aprende en el Redil del Pastor'];
-    const items = (tl ? [
-      ['Mover', 'Joystick izquierdo'], ['Saltar', 'Joystick arriba'], djHelp('En el aire: baja un poco y sube'), ['Atacar (combo x3)', 'GOLPE'], ['Ataque arriba / abajo', 'Joystick + GOLPE'],
-      ['Parada perfecta', 'PARAR justo antes del golpe'], ['Dash', 'DASH'], ['Golpe de campana', 'Abajo + DASH (en el aire)'], ['Gancho', 'GANCHO cerca de una anilla'], ['Eco / Canto', 'ECO (mantén para Canto)'], ['Curar', 'Mantén CURAR'], ['Interactuar', 'Botón que aparece (HABLAR…)']
+    const djHelp = how => dj ? how : 'Se aprende en el Redil del Pastor';
+    // [ficha de la guía, texto de la fila, cómo se hace]
+    const rows = tl ? [
+      ['mover', 'Mover', 'Joystick izquierdo'], ['saltar', 'Saltar', 'Joystick arriba'], ['doble', 'Doble salto', djHelp('En el aire: baja un poco y sube')], ['golpe', 'Atacar (combo x3)', 'GOLPE'], ['pogo', 'Ataque arriba / abajo', 'Joystick + GOLPE'],
+      ['parar', 'Parada perfecta', 'PARAR justo antes del golpe'], ['dash', 'Dash', 'DASH'], ['slam', 'Golpe de campana', 'Abajo + DASH (en el aire)'], ['gancho', 'Gancho', 'GANCHO cerca de una anilla'], ['eco', 'Eco / Canto', 'ECO (mantén para Canto)'], ['curar', 'Curar', 'Mantén CURAR'], ['usar', 'Interactuar', 'Botón que aparece (HABLAR…)']
     ] : [
-      ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], djHelp('Espacio / Z en el aire'), ['Atacar', 'X / J'], ['Parada', 'Q / I'], ['Dash', 'Shift / C'], ['Golpe de campana', 'Abajo + Dash (aire)'],
-      ['Eco / Canto', 'E (mantén para Canto)'], ['Curar', 'Mantén F'], ['Gancho', 'R'], ['Mapa / Pausa', 'M / Esc']
-    ]).map(([a, b]) => ({ label: a, right: b, action: () => { } }));
-    this.menu = new G.Menu('Controles', items, { back, w: 380, ih: 20 });
+      ['mover', 'Mover', 'Flechas / WASD'], ['saltar', 'Saltar', 'Espacio / Z'], ['doble', 'Doble salto', djHelp('Espacio / Z en el aire')], ['golpe', 'Atacar', 'X / J'], ['pogo', 'Ataque arriba / abajo', 'Arriba o abajo + X'], ['parar', 'Parada', 'Q / I'], ['dash', 'Dash', 'Shift / C'], ['slam', 'Golpe de campana', 'Abajo + Dash (aire)'],
+      ['gancho', 'Gancho', 'R cerca de una anilla'], ['eco', 'Eco / Canto', 'E (mantén para Canto)'], ['curar', 'Curar', 'Mantén F'], ['usar', 'Interactuar', 'Arriba / W']
+    ];
+    const items = rows.map(([key, a, b], i) => ({ label: a, right: b + '  ›', action: () => { this.menu = new G.Guide(key, { back: () => this.controlsHelp(back, i) }); } }));
+    this.menu = new G.Menu('Controles', items, { back, w: 400, ih: 20, footer: tl ? 'Toca una función para ver para qué sirve, con imágenes' : 'Elige una función para ver para qué sirve, con imágenes' });
+    this.menu.sel = sel || 0;
     this.state = 'menu';
+  },
+  // la primera vez que el eco hace falta, el juego explica para qué sirve
+  echoTip(r) {
+    const f = this.save.flags, key = I.lastDevice === 'touch' ? 'ECO' : 'E';
+    if (r.o.silent && !f['t:' + r.id]) { f['t:' + r.id] = 1; this.showToast('Aquí hay plataformas que no ves', 'Pulsa ' + key + ': el eco las muestra unos segundos y podrás pisarlas.', 6); }
+    else if (!f['t:ghost'] && this.enemies.some(e => e.type === 'ghost')) { f['t:ghost'] = 1; this.showToast('Algo invisible se mueve cerca', 'Pulsa ' + key + ': el eco descubre a los fantasmas y les haces el doble de daño.', 6); }
   },
   toTitle() {
     this.timers = [];
