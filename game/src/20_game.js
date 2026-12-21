@@ -281,7 +281,7 @@ const g = G.game = {
   pauseMenu() {
     const items = [
       { label: 'Continuar', action: () => { this.menu = null; this.state = 'play'; } },
-      { label: 'Mapa', action: () => { this.menu = null; this.state = 'map'; } },
+      { label: 'Mapa', action: () => { this.menu = null; G.MapView.open(); } },
       { label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.pauseMenu()) },
       { label: 'Opciones', action: () => this.optionsMenu(() => this.pauseMenu()) },
       { label: 'Controles y para qué sirven', action: () => this.controlsHelp(() => this.pauseMenu()) },
@@ -376,7 +376,7 @@ const g = G.game = {
       }
       case 'dialog': if (this.dialog) this.dialog.update(dt); this.tickWorld(dt * 0, true); break;
       case 'menu': if (this.menu) this.menu.update(); break;
-      case 'map': if (I.pressed('map') || I.pressed('pause') || I.pressed('back') || I.pressed('ok') || G.Touch.takeTap()) { this.state = 'play'; } break;
+      case 'map': G.MapView.update(dt); break;
       case 'dead':
         this.deadT += dt; G.FX.update(dt);
         if (this.deadT > 2.2) { this.respawnAtBell(); if (this.lostSalt) this.showToast('La tormenta te devuelve a la campana', 'Perdiste ' + this.lostSalt + ' ◆ de sal'); }
@@ -384,7 +384,7 @@ const g = G.game = {
       case 'play': {
         while (G.Touch.takeTap());
         if (I.pressed('pause')) { this.pauseMenu(); break; }
-        if (I.pressed('map')) { this.state = 'map'; break; }
+        if (I.pressed('map')) { G.MapView.open(); break; }
         this.save.time += dt;
         if (G.FX.hitstop > 0) { G.FX.hitstop -= dt; G.FX.update(dt * 0.2); break; }
         this.tickWorld(dt, false);
@@ -604,7 +604,7 @@ G.resize = function () {
 G.backPressed = function () {
   const st = g.state;
   if (st === 'play') { g.pauseMenu(); return true; }
-  if (st === 'map') { g.state = 'play'; return true; }
+  if (st === 'map') { G.MapView.close(); return true; }
   if (st === 'menu' && g.menu) { if (g.menu.opts.back) g.menu.opts.back(); else { g.menu = null; g.state = 'play'; } return true; }
   if (st === 'dialog') return true;
   if (st === 'credits' || st === 'intro' || st === 'ending') { g.toTitle(); return true; }
