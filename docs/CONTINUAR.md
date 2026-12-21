@@ -7,7 +7,7 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 
 - 50 salas, 7 biomas, 6 minijefes + 6 jefes, 20 Ecos Perdidos, 5 corazones, 2 cuencos, **3 Eslabones de Alcance** (V4, C2, J1).
 - Progresión: dash@V6 (Badajo) → cuenco@C4 (Grillo) → doble salto@C7 (Pastor) → corazón@J4 (Hermanas) → golpe de campana@J7 (Reina) → gancho@S7 (Pata Ciega) → eco profundo@E7 (El Coro) → llave@T7 (Oyamá) → final K2.
-- Versión actual: **1.0.5** (versionCode 6), applicationId `com.ecodesal.juego`.
+- Versión actual: **1.0.6** (versionCode 7), applicationId `com.ecodesal.juego`.
 
 ## Arquitectura
 - Juego en **JavaScript sin dependencias** (canvas 2D, arte vectorial procedural), módulos en `game/src/` con espacio global `G`:
@@ -29,6 +29,7 @@ node tests/smoke.mjs            # todas las salas y jefes sin errores
 node tests/touch.mjs            # controles táctiles y mapa
 node tests/autoplay.mjs         # el modo prueba termina el juego solo (~31 min simulados, final verdadero, 12/12 jefes)
 node tests/prueba_controles.mjs # retroceder / lista / JUGAR-AUTO
+node tests/doble_salto.mjs      # doble salto con gestos del pulgar y salida V3→V5
 node tests/alcance.mjs          # eslabones de alcance
 node deploy/pruebas/worker.test.mjs  # servidor de enlaces privados
 ```
@@ -41,7 +42,6 @@ Playwright usa el Chromium preinstalado: `createRequire(import.meta.url)('playwr
 - **Ficha de Google Play**: icono, gráfico destacado y capturas en `store/`; guía en `docs/PUBLICAR.md`; política de privacidad en `docs/privacidad.md`.
 
 ## Ideas pendientes
-- Añadir «Gancho» a la ayuda de controles táctiles (el botón existe, pero no sale en la lista).
 - Publicar en Google Play (prueba interna → cerrada → producción) siguiendo `docs/PUBLICAR.md`.
 - Versión iOS nativa (hoy solo web vía enlaces).
 

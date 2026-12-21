@@ -60,7 +60,7 @@ G.PCONST = C;
 class Player {
   constructor(save) {
     this.w = 16; this.h = 40; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1;
-    this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.canDJ = true; this.airDash = true;
+    this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.cutT = 0; this.canDJ = true; this.airDash = true;
     this.dashT = 0; this.dashCD = 0; this.atkT = 0; this.atkCombo = 0; this.atkChain = 0; this.atkDir = 'f'; this.hitSet = new Set();
     this.parryT = 0; this.parryCD = 0; this.iT = 0; this.hurtT = 0; this.healT = 0; this.echoHold = 0; this.echoCD = 0;
     this.slam = false; this.hook = null; this.hang = null; this.anim = 0; this.land = 0; this.dead = false; this.drop = 0;
@@ -207,7 +207,10 @@ class Player {
           G.FX.ring(this.x + 8, this.y + this.h, 4, 26, 'rgba(120,255,230,1)', 0.35, 2);
         }
       }
-      if (I.released('jump') && this.vy < -200) this.vy *= 0.45;
+      // soltar pronto = salto bajo. En el joystick se espera un instante: bajar el pulgar puede ser el inicio del doble salto
+      if (I.pressed('jump')) this.cutT = 0;
+      else if (I.released('jump')) this.cutT = G.Touch.stick && this.canDJ && this.has('djump') ? 0.12 : dt;
+      if (this.cutT > 0 && (this.cutT -= dt) <= 0 && this.vy < -200) this.vy *= 0.45;
       const grav = (this.vy > 0 ? 1.15 : 1) * C.grav * (this.atkT > 0 && this.atkDir !== 'd' && this.vy > 0 ? 0.6 : 1);
       this.vy = Math.min(C.maxFall, this.vy + grav * dt);
       if (g.wind && !this.onGround) this.vx += g.wind * dt;

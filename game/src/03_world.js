@@ -95,8 +95,8 @@ G.genRoom = function (room) {
     let removed = [];
     if (opts.djump) { // quitar escalones bajo el superior hasta crear un hueco > 4.5
       let i = 1; while (i < rows.length && rows[i] - rows[0] <= 4.5) { removed.push(i); i++; }
-      if (i < rows.length && rows[i] - rows[0] > 7) { // hueco demasiado grande: reponer uno
-        const mid = rows[0] + 6; rows.splice(i, 0, mid); removed = removed.filter(r => r < i);
+      if (i < rows.length && rows[i] - rows[0] > 5) { // 5 casillas: imposible con un salto (3,5) y con margen para el doble (6,4)
+        const mid = rows[0] + 5; rows.splice(i, 0, mid); removed = removed.filter(r => r < i);
       }
     }
     const ringSet = [];

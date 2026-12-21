@@ -191,7 +191,7 @@ const g = G.game = {
     else if (rw === 'reach') { this.save.reach = Math.min(G.REACH_MAX, (this.save.reach || 0) + 1); }
     else this.save.ab[rw] = 1;
     G.Audio.sfx('ability'); G.FX.flash = 0.5; G.FX.flashCol = '#ffe9a0';
-    this.showToast(info.name + (rw === 'reach' ? ' ' + this.save.reach + '/' + G.REACH_MAX : ''), info.desc, 5);
+    this.showToast(info.name + (rw === 'reach' ? ' ' + this.save.reach + '/' + G.REACH_MAX : ''), (I.lastDevice === 'touch' && info.touch) || info.desc, 5);
     if (rw === 'key') this.applyGates(this.room);
     G.Touch.layout();
   },
@@ -295,15 +295,16 @@ const g = G.game = {
   },
   saveOpts() { try { localStorage.setItem('ecodesal_opts', JSON.stringify(this.opts)); } catch (e) { } if (this.save) this.writeSave(); },
   controlsHelp(back) {
-    const tl = I.lastDevice === 'touch';
+    const tl = I.lastDevice === 'touch', dj = this.save && this.save.ab.djump;
+    const djHelp = how => ['Doble salto', dj ? how : 'Se aprende en el Redil del Pastor'];
     const items = (tl ? [
-      ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'Joystick arriba (baja y sube otra vez)'], ['Atacar (combo x3)', 'GOLPE'], ['Ataque arriba / abajo', 'Joystick + GOLPE'],
-      ['Parada perfecta', 'PARAR justo antes del golpe'], ['Dash', 'DASH'], ['Golpe de campana', 'Abajo + DASH (en el aire)'], ['Eco / Canto', 'ECO (mantén para Canto)'], ['Curar', 'Mantén CURAR'], ['Interactuar', 'Botón que aparece (HABLAR…)']
+      ['Mover', 'Joystick izquierdo'], ['Saltar', 'Joystick arriba'], djHelp('En el aire: baja un poco y sube'), ['Atacar (combo x3)', 'GOLPE'], ['Ataque arriba / abajo', 'Joystick + GOLPE'],
+      ['Parada perfecta', 'PARAR justo antes del golpe'], ['Dash', 'DASH'], ['Golpe de campana', 'Abajo + DASH (en el aire)'], ['Gancho', 'GANCHO cerca de una anilla'], ['Eco / Canto', 'ECO (mantén para Canto)'], ['Curar', 'Mantén CURAR'], ['Interactuar', 'Botón que aparece (HABLAR…)']
     ] : [
-      ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], ['Atacar', 'X / J'], ['Parada', 'Q / I'], ['Dash', 'Shift / C'], ['Golpe de campana', 'Abajo + Dash (aire)'],
+      ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], djHelp('Espacio / Z en el aire'), ['Atacar', 'X / J'], ['Parada', 'Q / I'], ['Dash', 'Shift / C'], ['Golpe de campana', 'Abajo + Dash (aire)'],
       ['Eco / Canto', 'E (mantén para Canto)'], ['Curar', 'Mantén F'], ['Gancho', 'R'], ['Mapa / Pausa', 'M / Esc']
     ]).map(([a, b]) => ({ label: a, right: b, action: () => { } }));
-    this.menu = new G.Menu('Controles', items, { back, w: 380, ih: 22 });
+    this.menu = new G.Menu('Controles', items, { back, w: 380, ih: 20 });
     this.state = 'menu';
   },
   toTitle() {

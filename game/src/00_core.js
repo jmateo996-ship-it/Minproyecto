@@ -32,7 +32,7 @@ const KEYMAP = {
   Escape: 'pause', KeyP: 'pause', KeyM: 'map', Tab: 'map', Enter: 'ok', Backspace: 'back'
 };
 G.Input = {
-  keys: {}, touch: {}, pad: {}, cur: {}, prev: {}, lastDevice: 'keys', stickX: 0, stickY: 0,
+  keys: {}, touch: {}, tapped: {}, pad: {}, cur: {}, prev: {}, lastDevice: 'keys', stickX: 0, stickY: 0,
   init() {
     if (typeof window === 'undefined') return;
     window.addEventListener('keydown', e => {
@@ -66,11 +66,14 @@ G.Input = {
   update() {
     if (typeof navigator !== 'undefined') this.pollPad();
     for (const a of ACTIONS) { this.prev[a] = this.cur[a]; this.cur[a] = !!(this.keys[a] || this.touch[a] || this.pad[a]); }
+    // pulsaciones táctiles que empiezan (y quizá acaban) entre dos fotogramas: no se pierden
+    for (const a in this.tapped) { this.prev[a] = false; this.cur[a] = true; }
+    this.tapped = {};
   },
   down(a) { return this.cur[a]; },
   pressed(a) { return this.cur[a] && !this.prev[a]; },
   released(a) { return !this.cur[a] && this.prev[a]; },
-  clear() { for (const a of ACTIONS) { this.prev[a] = this.cur[a] = true; } this.keys = {}; this.touch = {}; }
+  clear() { for (const a of ACTIONS) { this.prev[a] = this.cur[a] = true; } this.keys = {}; this.touch = {}; this.tapped = {}; }
 };
 
 // ---------------- AUDIO (síntesis procedural) ----------------

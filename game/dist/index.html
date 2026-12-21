@@ -49,7 +49,7 @@ const KEYMAP = {
   Escape: 'pause', KeyP: 'pause', KeyM: 'map', Tab: 'map', Enter: 'ok', Backspace: 'back'
 };
 G.Input = {
-  keys: {}, touch: {}, pad: {}, cur: {}, prev: {}, lastDevice: 'keys', stickX: 0, stickY: 0,
+  keys: {}, touch: {}, tapped: {}, pad: {}, cur: {}, prev: {}, lastDevice: 'keys', stickX: 0, stickY: 0,
   init() {
     if (typeof window === 'undefined') return;
     window.addEventListener('keydown', e => {
@@ -83,11 +83,14 @@ G.Input = {
   update() {
     if (typeof navigator !== 'undefined') this.pollPad();
     for (const a of ACTIONS) { this.prev[a] = this.cur[a]; this.cur[a] = !!(this.keys[a] || this.touch[a] || this.pad[a]); }
+    // pulsaciones táctiles que empiezan (y quizá acaban) entre dos fotogramas: no se pierden
+    for (const a in this.tapped) { this.prev[a] = false; this.cur[a] = true; }
+    this.tapped = {};
   },
   down(a) { return this.cur[a]; },
   pressed(a) { return this.cur[a] && !this.prev[a]; },
   released(a) { return !this.cur[a] && this.prev[a]; },
-  clear() { for (const a of ACTIONS) { this.prev[a] = this.cur[a] = true; } this.keys = {}; this.touch = {}; }
+  clear() { for (const a of ACTIONS) { this.prev[a] = this.cur[a] = true; } this.keys = {}; this.touch = {}; this.tapped = {}; }
 };
 
 // ---------------- AUDIO (síntesis procedural) ----------------
@@ -340,7 +343,7 @@ G.LINK_DEFS = [
 
 G.ABILITY_INFO = {
   dash: { name: 'PASO DE VIENTO', desc: 'Pulsa DASH para deslizarte. Rompe los cristales de sal ámbar.' },
-  djump: { name: 'SALTO RESONANTE', desc: 'Vuelve a saltar en el aire para impulsarte sobre tu propio eco.' },
+  djump: { name: 'SALTO RESONANTE', desc: 'Vuelve a saltar en el aire para impulsarte sobre tu propio eco.', touch: 'En el aire, baja un poco el joystick y vuelve a subirlo.' },
   slam: { name: 'GOLPE DE CAMPANA', desc: 'En el aire: ABAJO + DASH. Rompe suelos agrietados.' },
   hook: { name: 'HILO DE ECO', desc: 'Pulsa GANCHO cerca de una anilla para lanzarte hacia ella.' },
   deep: { name: 'ECO PROFUNDO', desc: 'Tu ECO ahora disuelve los muros de Sal Viva violeta.' },
@@ -624,8 +627,8 @@ G.genRoom = function (room) {
     let removed = [];
     if (opts.djump) { // quitar escalones bajo el superior hasta crear un hueco > 4.5
       let i = 1; while (i < rows.length && rows[i] - rows[0] <= 4.5) { removed.push(i); i++; }
-      if (i < rows.length && rows[i] - rows[0] > 7) { // hueco demasiado grande: reponer uno
-        const mid = rows[0] + 6; rows.splice(i, 0, mid); removed = removed.filter(r => r < i);
+      if (i < rows.length && rows[i] - rows[0] > 5) { // 5 casillas: imposible con un salto (3,5) y con margen para el doble (6,4)
+        const mid = rows[0] + 5; rows.splice(i, 0, mid); removed = removed.filter(r => r < i);
       }
     }
     const ringSet = [];
@@ -1200,7 +1203,7 @@ G.PCONST = C;
 class Player {
   constructor(save) {
     this.w = 16; this.h = 40; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1;
-    this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.canDJ = true; this.airDash = true;
+    this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.cutT = 0; this.canDJ = true; this.airDash = true;
     this.dashT = 0; this.dashCD = 0; this.atkT = 0; this.atkCombo = 0; this.atkChain = 0; this.atkDir = 'f'; this.hitSet = new Set();
     this.parryT = 0; this.parryCD = 0; this.iT = 0; this.hurtT = 0; this.healT = 0; this.echoHold = 0; this.echoCD = 0;
     this.slam = false; this.hook = null; this.hang = null; this.anim = 0; this.land = 0; this.dead = false; this.drop = 0;
@@ -1347,7 +1350,10 @@ class Player {
           G.FX.ring(this.x + 8, this.y + this.h, 4, 26, 'rgba(120,255,230,1)', 0.35, 2);
         }
       }
-      if (I.released('jump') && this.vy < -200) this.vy *= 0.45;
+      // soltar pronto = salto bajo. En el joystick se espera un instante: bajar el pulgar puede ser el inicio del doble salto
+      if (I.pressed('jump')) this.cutT = 0;
+      else if (I.released('jump')) this.cutT = G.Touch.stick && this.canDJ && this.has('djump') ? 0.12 : dt;
+      if (this.cutT > 0 && (this.cutT -= dt) <= 0 && this.vy < -200) this.vy *= 0.45;
       const grav = (this.vy > 0 ? 1.15 : 1) * C.grav * (this.atkT > 0 && this.atkDir !== 'd' && this.vy > 0 ? 0.6 : 1);
       this.vy = Math.min(C.maxFall, this.vy + grav * dt);
       if (g.wind && !this.onGround) this.vx += g.wind * dt;
@@ -2481,7 +2487,7 @@ const Touch = G.Touch = {
         if (G.game.state !== 'play') { this.ids[t.identifier] = { kind: 'menu' }; continue; }
         const btn = this.nearest(p, 8);
         if (btn) { this.ids[t.identifier] = { kind: 'btn', a: btn.a }; }
-        else if (p.x < G.VW * 0.45) { this.ids[t.identifier] = { kind: 'stick' }; this.stick = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: t.identifier }; }
+        else if (p.x < G.VW * 0.45) { this.ids[t.identifier] = { kind: 'stick' }; this.stick = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: t.identifier }; this.lowY = p.y; }
         else this.ids[t.identifier] = { kind: 'none' };
       }
       this.sync();
@@ -2516,12 +2522,23 @@ const Touch = G.Touch = {
       const k = this.stickR / 50, dx = (this.stick.x - this.stick.ox) / k, dy = (this.stick.y - this.stick.oy) / k;
       if (dx < -14) T.left = true; if (dx > 14) T.right = true;
       if (dy < -26 && Math.abs(dy) > Math.abs(dx) * 0.8) T.up = true; if (dy > 22 && Math.abs(dy) > Math.abs(dx) * 0.7) T.down = true;
-      // salto en el joystick: empujar hacia arriba (también en diagonal). Para el doble salto, bajar un poco y volver a subir.
-      if (!this.stickJump && dy < -24 && -dy > Math.abs(dx) * 0.55) this.stickJump = true;
-      else if (this.stickJump && dy > -12) this.stickJump = false;
+      this.stickToJump(dx, dy);
       if (this.stickJump) T.jump = true;
     } else this.stickJump = false;
     I.touch = T;
+  },
+  // Salto en el joystick: empujar hacia arriba (también en diagonal). Para el doble salto basta con
+  // bajar un poco y volver a subir: se mide el recorrido del dedo (y real), no su distancia al centro.
+  stickToJump(dx, dy) {
+    const y = this.stick.y, DOWN = 9, UP = 8; // px lógicos; por debajo es temblor del pulgar
+    if (this.stickJump) {
+      this.peakY = Math.min(this.peakY, y);
+      if (dy > -12 || y - this.peakY >= DOWN) { this.stickJump = false; this.lowY = y; }
+      return;
+    }
+    this.lowY = Math.max(this.lowY, y);
+    const again = dy < -12 && this.lowY - y >= UP;
+    if ((dy < -24 || again) && -dy > Math.abs(dx) * 0.55 && this.lowY - y >= UP) { this.stickJump = true; this.peakY = y; I.tapped.jump = true; }
   },
   takeTap() { return this.taps.shift(); },
   draw(ctx) {
@@ -2925,7 +2942,7 @@ const g = G.game = {
     else if (rw === 'reach') { this.save.reach = Math.min(G.REACH_MAX, (this.save.reach || 0) + 1); }
     else this.save.ab[rw] = 1;
     G.Audio.sfx('ability'); G.FX.flash = 0.5; G.FX.flashCol = '#ffe9a0';
-    this.showToast(info.name + (rw === 'reach' ? ' ' + this.save.reach + '/' + G.REACH_MAX : ''), info.desc, 5);
+    this.showToast(info.name + (rw === 'reach' ? ' ' + this.save.reach + '/' + G.REACH_MAX : ''), (I.lastDevice === 'touch' && info.touch) || info.desc, 5);
     if (rw === 'key') this.applyGates(this.room);
     G.Touch.layout();
   },
@@ -3029,15 +3046,16 @@ const g = G.game = {
   },
   saveOpts() { try { localStorage.setItem('ecodesal_opts', JSON.stringify(this.opts)); } catch (e) { } if (this.save) this.writeSave(); },
   controlsHelp(back) {
-    const tl = I.lastDevice === 'touch';
+    const tl = I.lastDevice === 'touch', dj = this.save && this.save.ab.djump;
+    const djHelp = how => ['Doble salto', dj ? how : 'Se aprende en el Redil del Pastor'];
     const items = (tl ? [
-      ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'Joystick arriba (baja y sube otra vez)'], ['Atacar (combo x3)', 'GOLPE'], ['Ataque arriba / abajo', 'Joystick + GOLPE'],
-      ['Parada perfecta', 'PARAR justo antes del golpe'], ['Dash', 'DASH'], ['Golpe de campana', 'Abajo + DASH (en el aire)'], ['Eco / Canto', 'ECO (mantén para Canto)'], ['Curar', 'Mantén CURAR'], ['Interactuar', 'Botón que aparece (HABLAR…)']
+      ['Mover', 'Joystick izquierdo'], ['Saltar', 'Joystick arriba'], djHelp('En el aire: baja un poco y sube'), ['Atacar (combo x3)', 'GOLPE'], ['Ataque arriba / abajo', 'Joystick + GOLPE'],
+      ['Parada perfecta', 'PARAR justo antes del golpe'], ['Dash', 'DASH'], ['Golpe de campana', 'Abajo + DASH (en el aire)'], ['Gancho', 'GANCHO cerca de una anilla'], ['Eco / Canto', 'ECO (mantén para Canto)'], ['Curar', 'Mantén CURAR'], ['Interactuar', 'Botón que aparece (HABLAR…)']
     ] : [
-      ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], ['Atacar', 'X / J'], ['Parada', 'Q / I'], ['Dash', 'Shift / C'], ['Golpe de campana', 'Abajo + Dash (aire)'],
+      ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], djHelp('Espacio / Z en el aire'), ['Atacar', 'X / J'], ['Parada', 'Q / I'], ['Dash', 'Shift / C'], ['Golpe de campana', 'Abajo + Dash (aire)'],
       ['Eco / Canto', 'E (mantén para Canto)'], ['Curar', 'Mantén F'], ['Gancho', 'R'], ['Mapa / Pausa', 'M / Esc']
     ]).map(([a, b]) => ({ label: a, right: b, action: () => { } }));
-    this.menu = new G.Menu('Controles', items, { back, w: 380, ih: 22 });
+    this.menu = new G.Menu('Controles', items, { back, w: 380, ih: 20 });
     this.state = 'menu';
   },
   toTitle() {

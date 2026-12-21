@@ -49,7 +49,7 @@ const Touch = G.Touch = {
         if (G.game.state !== 'play') { this.ids[t.identifier] = { kind: 'menu' }; continue; }
         const btn = this.nearest(p, 8);
         if (btn) { this.ids[t.identifier] = { kind: 'btn', a: btn.a }; }
-        else if (p.x < G.VW * 0.45) { this.ids[t.identifier] = { kind: 'stick' }; this.stick = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: t.identifier }; }
+        else if (p.x < G.VW * 0.45) { this.ids[t.identifier] = { kind: 'stick' }; this.stick = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: t.identifier }; this.lowY = p.y; }
         else this.ids[t.identifier] = { kind: 'none' };
       }
       this.sync();
@@ -84,12 +84,23 @@ const Touch = G.Touch = {
       const k = this.stickR / 50, dx = (this.stick.x - this.stick.ox) / k, dy = (this.stick.y - this.stick.oy) / k;
       if (dx < -14) T.left = true; if (dx > 14) T.right = true;
       if (dy < -26 && Math.abs(dy) > Math.abs(dx) * 0.8) T.up = true; if (dy > 22 && Math.abs(dy) > Math.abs(dx) * 0.7) T.down = true;
-      // salto en el joystick: empujar hacia arriba (también en diagonal). Para el doble salto, bajar un poco y volver a subir.
-      if (!this.stickJump && dy < -24 && -dy > Math.abs(dx) * 0.55) this.stickJump = true;
-      else if (this.stickJump && dy > -12) this.stickJump = false;
+      this.stickToJump(dx, dy);
       if (this.stickJump) T.jump = true;
     } else this.stickJump = false;
     I.touch = T;
+  },
+  // Salto en el joystick: empujar hacia arriba (también en diagonal). Para el doble salto basta con
+  // bajar un poco y volver a subir: se mide el recorrido del dedo (y real), no su distancia al centro.
+  stickToJump(dx, dy) {
+    const y = this.stick.y, DOWN = 9, UP = 8; // px lógicos; por debajo es temblor del pulgar
+    if (this.stickJump) {
+      this.peakY = Math.min(this.peakY, y);
+      if (dy > -12 || y - this.peakY >= DOWN) { this.stickJump = false; this.lowY = y; }
+      return;
+    }
+    this.lowY = Math.max(this.lowY, y);
+    const again = dy < -12 && this.lowY - y >= UP;
+    if ((dy < -24 || again) && -dy > Math.abs(dx) * 0.55 && this.lowY - y >= UP) { this.stickJump = true; this.peakY = y; I.tapped.jump = true; }
   },
   takeTap() { return this.taps.shift(); },
   draw(ctx) {
