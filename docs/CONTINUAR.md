@@ -7,7 +7,7 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 
 - 50 salas, 7 biomas, 6 minijefes + 6 jefes, 20 Ecos Perdidos, 5 corazones, 2 cuencos, **3 Eslabones de Alcance** (V4, C2, J1).
 - Progresión: dash@V6 (Badajo) → cuenco@C4 (Grillo) → doble salto@C7 (Pastor) → corazón@J4 (Hermanas) → golpe de campana@J7 (Reina) → gancho@S7 (Pata Ciega) → eco profundo@E7 (El Coro) → llave@T7 (Oyamá) → final K2.
-- Versión actual: **1.0.7** (versionCode 8), applicationId `com.ecodesal.juego`.
+- Versión actual: **1.0.8** (versionCode 9), applicationId `com.ecodesal.juego`.
 
 ## Arquitectura
 - Juego en **JavaScript sin dependencias** (canvas 2D, arte vectorial procedural), módulos en `game/src/` con espacio global `G`:
@@ -31,6 +31,7 @@ node tests/autoplay.mjs         # el modo prueba termina el juego solo (~31 min 
 node tests/prueba_controles.mjs # retroceder / lista / JUGAR-AUTO
 node tests/doble_salto.mjs      # doble salto con gestos del pulgar y salida V3→V5
 node tests/alcance.mjs          # eslabones de alcance
+node tests/pozo.mjs             # el Pozo de Ecos enseña a usar el eco
 node tests/guia.mjs             # guía ilustrada y aviso del eco
 node tests/panel.mjs            # panel de entregas de invitaciones
 node deploy/pruebas/worker.test.mjs  # servidor de enlaces privados
