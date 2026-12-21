@@ -1,0 +1,49 @@
+# Eco de Sal — resumen para continuar en otro chat
+
+Pega este archivo (o su enlace en GitHub) al empezar un chat nuevo. Repositorio `jmateo996-ship-it/Minproyecto`, rama `claude/exciting-hopper-c97if7`.
+
+## Qué es
+Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **ciega que ve por eco**, vive en Velasal, una ciudad sobre el lomo del coloso Kayra. La Gran Campana no guía a Kayra: lo **arrastra** encadenado. La antagonista es la Archicampanera Oyamá. Kayra quiere detenerse y **poner su huevo** (sala E8, «Útero de Kayra»). Jefe final: LA CAMPANA ROTA (K2). Dos finales: el verdadero pide 16 o más Ecos Perdidos.
+
+- 50 salas, 7 biomas, 6 minijefes + 6 jefes, 20 Ecos Perdidos, 5 corazones, 2 cuencos, **3 Eslabones de Alcance** (V4, C2, J1).
+- Progresión: dash@V6 (Badajo) → cuenco@C4 (Grillo) → doble salto@C7 (Pastor) → corazón@J4 (Hermanas) → golpe de campana@J7 (Reina) → gancho@S7 (Pata Ciega) → eco profundo@E7 (El Coro) → llave@T7 (Oyamá) → final K2.
+- Versión actual: **1.0.5** (versionCode 6), applicationId `com.ecodesal.juego`.
+
+## Arquitectura
+- Juego en **JavaScript sin dependencias** (canvas 2D, arte vectorial procedural), módulos en `game/src/` con espacio global `G`:
+  `00_core` (entrada, audio, utilidades) · `01_world_data` (salas, conexiones, habilidades) · `02_story` (diálogos, prólogo, títulos de jefes) · `03_world` (generación de salas) · `10_render` · `12_player` · `13_enemies` · `14_bosses` · `15_ui` (táctil, menús, HUD, mapa) · `20_game` (bucle, estados, guardado) · `21_auto` (modo prueba que juega solo, retroceso, lista de escenarios).
+- `node scripts/build.mjs` → `game/dist/index.html` (un único HTML de ~250 KB) y lo copia a `android/app/src/main/assets/index.html`.
+- **Android**: shell Kotlin con WebView + WebViewAssetLoader (`android/`). AGP 8.13, Gradle 8.14, Kotlin 2.2, SDK 36, mín. 26. Firma «upload» leída de `android/keystore.properties`.
+  `cd android && ./gradlew bundleRelease assembleRelease` → AAB y APK en `app/build/outputs/`. Al publicar una versión nueva, sube versionCode/versionName en `android/app/build.gradle.kts`.
+- `demo/index.html`: copia de dist para la demo web (sin `viewport-fit=cover`, título «— demo»).
+
+## ⚠️ Claves de firma (NO están en git)
+`android/upload-keystore.jks` y `android/keystore.properties` están en `.gitignore`. **Guarda las copias que te envié**: sin ese keystore no podrás actualizar la app en Google Play. En un chat nuevo, súbelos de nuevo a `android/` antes de compilar el AAB.
+
+## Pruebas
+```bash
+node tests/world.test.js        # mundo y progresión
+node tests/bot.mjs              # recorridos con física
+node tests/vertical.mjs         # 56 salidas verticales
+node tests/smoke.mjs            # todas las salas y jefes sin errores
+node tests/touch.mjs            # controles táctiles y mapa
+node tests/autoplay.mjs         # el modo prueba termina el juego solo (~31 min simulados, final verdadero, 12/12 jefes)
+node tests/prueba_controles.mjs # retroceder / lista / JUGAR-AUTO
+node tests/alcance.mjs          # eslabones de alcance
+node deploy/pruebas/worker.test.mjs  # servidor de enlaces privados
+```
+Playwright usa el Chromium preinstalado: `createRequire(import.meta.url)('playwright')`.
+
+## Lo que ya existe fuera del código
+- **Demo web (artifact de Claude)**: https://claude.ai/artifact/9DcQeQQMFpJafdJZ8LQZtD (privado, slug `428bdaf3-1d9a-442f-8aab-b6e74a924fc2`).
+- **Enlaces de prueba privados** (Cloudflare Worker `ecodesal-pruebas` en la cuenta de Cloudflare del usuario, KV `ecodesal-enlaces`): web del juego final; cada enlace es Android o iPhone (tabletas incluidas), se liga al primer dispositivo que pulsa «Activar y jugar» y caduca. Hay 20 creados (5 Android, 15 iPhone) que caducan el **30/12/2026** (15:12 y 16:41, hora de España). Los enlaces no están en git. Ver `deploy/pruebas/README.md` para desplegar y crear más.
+- **Reel de Instagram** (40 s, 1080×1920): se genera con `marketing/reel/` (README dentro). Texto de publicación en `marketing/reel/caption.txt`.
+- **Ficha de Google Play**: icono, gráfico destacado y capturas en `store/`; guía en `docs/PUBLICAR.md`; política de privacidad en `docs/privacidad.md`.
+
+## Ideas pendientes
+- Añadir «Gancho» a la ayuda de controles táctiles (el botón existe, pero no sale en la lista).
+- Publicar en Google Play (prueba interna → cerrada → producción) siguiendo `docs/PUBLICAR.md`.
+- Versión iOS nativa (hoy solo web vía enlaces).
+
+## Preferencias de trabajo
+Español. Arquitecto senior de juegos móviles: plan por módulos, un cambio por iteración, probar antes de seguir, refactorizar; cuidar rendimiento, batería y táctil; generar AAB. No pedir permiso para pasos obvios; avisar solo ante decisiones irreversibles.
