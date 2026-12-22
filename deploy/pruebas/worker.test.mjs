@@ -2,7 +2,7 @@
 import fs from 'fs'; import path from 'path'; import os from 'os';
 const here = path.dirname(new URL(import.meta.url).pathname);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eds-')); fs.copyFileSync(path.join(here, 'panel.js'), path.join(dir, 'panel.mjs'));
-const src = fs.readFileSync(path.join(here, 'worker.js'), 'utf8').replace('./panel.js', './panel.mjs').replace("import GAME from './game.html';", 'const GAME = ' + JSON.stringify(fs.readFileSync(path.join(here, '../../game/dist/index.html'), 'utf8')) + ';');
+const src = fs.readFileSync(path.join(here, 'worker.js'), 'utf8').replace('./panel.js', './panel.mjs').replace("import GAME from './game.html';", () => 'const GAME = ' + JSON.stringify(fs.readFileSync(path.join(here, '../../game/dist/index.html'), 'utf8')) + ';');
 const tmp = path.join(dir, 'w.mjs'); fs.writeFileSync(tmp, src);
 const W = (await import(tmp)).default;
 import crypto from 'crypto';
