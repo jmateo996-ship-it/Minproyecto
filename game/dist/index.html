@@ -3322,7 +3322,8 @@ const g = G.game = {
     else if (!f['t:ghost'] && this.enemies.some(e => e.type === 'ghost')) { f['t:ghost'] = 1; this.showToast('Algo invisible se mueve cerca', 'Pulsa ' + key + ': el eco descubre a los fantasmas y les haces el doble de daño.', 6); }
   },
   toTitle() {
-    this.timers = [];
+    this.timers = []; this.openBars();
+    this.save = this.room = this.boss = null; // en el título no hay partida cargada: nada puede escribir encima de la guardada
     this.state = 'title'; G.Audio.music('title'); G.Audio.boss = false;
     const has = !!G.Save.load();
     const items = [];
@@ -3436,6 +3437,8 @@ const g = G.game = {
     const VW = G.VW, VH = G.VH;
     ctx.setTransform(G.S, 0, 0, G.S, 0, 0);
     if (this.state === 'title' || this.state === 'credits' || this.state === 'intro' || this.state === 'ending' || this.state === 'boot') { this.renderCards(ctx); return; }
+    // menús abiertos desde el título: aún no hay sala que dibujar detrás
+    if (!this.room) { drawTitleScene(ctx, this.t, false); if (this.menu) this.menu.draw(ctx); return; }
     const r = this.room, cam = this.cam;
     let sx = 0, sy = 0; if (G.FX.shake > 0) { sx = (Math.random() - 0.5) * G.FX.shake; sy = (Math.random() - 0.5) * G.FX.shake; }
     G.drawBackground(ctx, r.biome, r.x * CW * TILE + cam.x, r.y * CH * TILE + cam.y, this.t);
