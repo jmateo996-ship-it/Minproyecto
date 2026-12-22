@@ -43,21 +43,15 @@ function tileSprite(bk, type, mask, v) {
     const gr = g.createLinearGradient(0, 0, 0, TILE);
     gr.addColorStop(0, B.tile); gr.addColorStop(1, dn ? B.tileDark : shade(B.tile, -0.18));
     g.fillStyle = gr; g.fillRect(0, 0, TILE, TILE);
-    // textura por bioma
-    g.globalAlpha = 0.25;
-    if (bk === 'V' || bk === 'T' || bk === 'K') { // ladrillo
-      g.strokeStyle = B.tileDark; g.lineWidth = 1;
-      const off = v % 2 ? 8 : 0;
-      g.beginPath(); g.moveTo(0, 16); g.lineTo(32, 16); g.moveTo(off + 12, 0); g.lineTo(off + 12, 16); g.moveTo((off + 26) % 32, 16); g.lineTo((off + 26) % 32, 32); g.stroke();
-    } else if (bk === 'C') {
-      g.strokeStyle = B.tileDark; g.lineWidth = 2; g.beginPath(); g.ellipse(16, 16 + v * 3, 14, 4, 0.2 * v, 0, Math.PI * 2); g.stroke();
-    } else if (bk === 'S') {
-      g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); g.moveTo(4, 28); g.lineTo(14 + v * 3, 6); g.lineTo(26, 24); g.stroke();
-    } else if (bk === 'E') {
-      g.strokeStyle = '#ff7aa0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 10 + v * 5); g.bezierCurveTo(10, 2, 20, 30, 32, 14 + v * 3); g.stroke();
-    } else if (bk === 'J') {
-      g.fillStyle = '#2b4a30'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(rnd() * 32, rnd() * 32, 2 + rnd() * 3, 0, 7); g.fill(); }
-    }
+    // textura por distrito
+    g.globalAlpha = 0.3; g.lineWidth = 1; g.strokeStyle = B.tileDark; g.fillStyle = B.tileDark;
+    if (bk === 'V') { g.strokeRect(0.5, 0.5, 31, 31); g.beginPath(); g.moveTo(0, 10 + v * 6); g.lineTo(9 + v * 5, 14); g.lineTo(20, 9); g.stroke(); } // losas de hormigón agrietadas
+    else if (bk === 'C') { const off = v % 2 ? 0 : 8; for (const y of [0, 8, 16, 24]) { g.strokeRect(-0.5 + ((y / 8) % 2 ? off : 0), y + 0.5, 16, 8); g.strokeRect(15.5 + ((y / 8) % 2 ? off : 0), y + 0.5, 16, 8); } } // ladrillo de alcantarilla
+    else if (bk === 'J') { g.strokeRect(0.5, 0.5, 31, 31); for (const [x, y] of [[4, 4], [28, 4], [4, 28], [28, 28]]) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); } g.fillStyle = '#8a3a14'; g.fillRect(6 + v * 6, 12, 6, 10); } // chapa oxidada con remaches
+    else if (bk === 'S') { g.beginPath(); for (let y = 6; y < 32; y += 8) { g.moveTo(0, y); g.lineTo(32, y); } g.stroke(); } // tela asfáltica
+    else if (bk === 'E') { g.strokeStyle = '#8a8478'; g.strokeRect(0.5, 0.5, 15, 15); g.strokeRect(16.5, 0.5, 15, 15); g.strokeRect(0.5, 16.5, 15, 15); g.strokeRect(16.5, 16.5, 15, 15); g.fillStyle = '#7a1020'; if (v === 1) { g.globalAlpha = 0.5; g.fillRect(10, 18, 3, 12); } } // azulejo blanco
+    else if (bk === 'T') { g.strokeStyle = '#d9b44a'; g.strokeRect(2.5, 2.5, 27, 27); g.beginPath(); g.moveTo(16, 6); g.lineTo(26, 16); g.lineTo(16, 26); g.lineTo(6, 16); g.closePath(); g.stroke(); } // mármol verde con oro
+    else { g.strokeStyle = '#7a5aff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 8 + v * 6); g.bezierCurveTo(10, 30, 22, 0, 32, 18); g.stroke(); } // carne con venas de tinta
     g.globalAlpha = 0.18; g.fillStyle = '#000';
     for (let i = 0; i < 5; i++) g.fillRect(rnd() * 30, rnd() * 30, 2, 2);
     g.globalAlpha = 1;
@@ -70,9 +64,9 @@ function tileSprite(bk, type, mask, v) {
       g.fillStyle = B.edge; g.fillRect(0, 0, TILE, 9);
       g.fillStyle = B.top; g.fillRect(0, 0, TILE, 6);
       g.fillStyle = shade(B.top, 0.4); g.fillRect(0, 0, TILE, 2);
-      // hierba / costra
-      g.fillStyle = B.top;
-      for (let i = 0; i < 5; i++) { const x = rnd() * 30; g.beginPath(); g.moveTo(x, 1); g.lineTo(x + 2, -4 - rnd() * 3); g.lineTo(x + 4, 1); g.fill(); }
+      if (bk === 'V' || bk === 'S') { g.fillStyle = shade(B.top, -0.3); for (let x = 0; x < 32; x += 8) g.fillRect(x, 6, 7, 2); } // bordillo / pretil
+      else if (bk === 'C' || bk === 'K') { g.fillStyle = bk === 'C' ? 'rgba(157,255,58,0.5)' : 'rgba(176,122,255,0.5)'; g.fillRect(rnd() * 24, 6, 6, 3 + rnd() * 6); } // limo / tinta que chorrea
+      else if (bk === 'T') { g.fillStyle = '#7a1020'; g.fillRect(0, 6, TILE, 3); } // alfombra roja
     }
     if (type === TT.CRACK) {
       g.strokeStyle = '#1a0d08'; g.lineWidth = 2; g.beginPath();
@@ -80,18 +74,39 @@ function tileSprite(bk, type, mask, v) {
       g.strokeStyle = '#7a1020'; g.lineWidth = 0.8; g.stroke();
     }
   } else if (type === TT.PLAT) {
-    g.fillStyle = B.edge; g.fillRect(0, 0, TILE, 11);
-    g.fillStyle = B.plat; g.fillRect(lf ? 2 : 0, 1, TILE - (lf ? 2 : 0) - (rt ? 2 : 0), 8);
-    g.fillStyle = shade(B.plat, 0.35); g.fillRect(0, 1, TILE, 2);
-    g.fillStyle = B.edge;
-    if (lf) { g.fillRect(4, 10, 3, 8); }
-    if (rt) { g.fillRect(TILE - 7, 10, 3, 8); }
-    g.globalAlpha = 0.3; g.fillRect(10 + v * 4, 3, 1, 5); g.globalAlpha = 1;
+    if (bk === 'V' || bk === 'S') { // rejilla de escalera de incendios
+      g.fillStyle = '#1a1a22'; g.fillRect(0, 0, TILE, 4); g.fillRect(0, 8, TILE, 2);
+      g.fillStyle = '#4a4a56'; for (let x = 1; x < 32; x += 4) g.fillRect(x, 1, 2, 8);
+      if (lf || rt) { g.fillStyle = '#1a1a22'; g.fillRect(lf ? 1 : TILE - 3, -6, 2, 16); }
+    } else if (bk === 'C') { // tubería
+      g.fillStyle = '#2a3226'; g.fillRect(0, 0, TILE, 10); g.fillStyle = '#5a6a4a'; g.fillRect(0, 2, TILE, 4);
+      if (v === 0) { g.fillStyle = '#7a8a5a'; g.fillRect(12, 0, 4, 10); }
+    } else if (bk === 'J') { // tablón de cubierta
+      g.fillStyle = B.edge; g.fillRect(0, 0, TILE, 9); g.fillStyle = '#7a5a3a'; g.fillRect(lf ? 1 : 0, 1, TILE - (lf ? 1 : 0) - (rt ? 1 : 0), 6);
+      g.fillStyle = '#4a3020'; g.fillRect(10 + v * 5, 1, 1, 6);
+    } else if (bk === 'E') { // raíl con ganchos
+      g.fillStyle = '#5a5a64'; g.fillRect(0, 0, TILE, 6); g.fillStyle = '#9a9aa6'; g.fillRect(0, 1, TILE, 2);
+      g.strokeStyle = '#9a9aa6'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(16, 6); g.lineTo(16, 12); g.arc(19, 12, 3, Math.PI, Math.PI * 2.4, true); g.stroke();
+    } else if (bk === 'T') { // palco dorado
+      g.fillStyle = '#3a1010'; g.fillRect(0, 0, TILE, 6); g.fillStyle = '#d9b44a'; g.fillRect(0, 0, TILE, 2);
+      g.fillStyle = '#d9b44a'; for (let x = 3; x < 32; x += 7) g.fillRect(x, 6, 2, 8); g.fillRect(0, 13, TILE, 2);
+    } else { // membrana de tinta
+      g.fillStyle = '#1a1030'; g.beginPath(); g.moveTo(0, 0); g.lineTo(32, 0); g.lineTo(32, 6); g.quadraticCurveTo(16, 14, 0, 6); g.fill();
+      g.fillStyle = 'rgba(176,122,255,0.6)'; g.fillRect(0, 0, TILE, 2);
+    }
   } else if (type === TT.SPIKE) {
-    g.fillStyle = B.edge; g.fillRect(0, 26, TILE, 6);
-    for (let i = 0; i < 4; i++) {
-      const x = i * 8; g.fillStyle = B.edge; g.beginPath(); g.moveTo(x - 1, 28); g.lineTo(x + 4, 8 + (i + v) % 2 * 4); g.lineTo(x + 9, 28); g.fill();
-      g.fillStyle = B.spike; g.beginPath(); g.moveTo(x + 1, 27); g.lineTo(x + 4, 11 + (i + v) % 2 * 4); g.lineTo(x + 7, 27); g.fill();
+    if (bk === 'C' || bk === 'K' || bk === 'J' || bk === 'V') { // líquido: ácido, tinta, agua sucia del puerto
+      const col = bk === 'C' ? ['#2a5a10', '#9dff3a'] : bk === 'K' ? ['#100a20', '#b07aff'] : ['#0a1a2a', '#6aa8c8'];
+      g.fillStyle = col[0]; g.fillRect(0, 12, TILE, 20); g.fillStyle = col[1]; g.globalAlpha = 0.8;
+      g.beginPath(); g.moveTo(0, 13); for (let x = 0; x <= 32; x += 8) g.quadraticCurveTo(x + 4, 10 + (v % 2) * 2, x + 8, 13); g.lineTo(32, 16); g.lineTo(0, 16); g.fill(); g.globalAlpha = 1;
+    } else if (bk === 'S') { // vacío entre edificios: solo se ve la calle muy abajo
+      g.fillStyle = '#05040a'; g.fillRect(0, 0, TILE, TILE); g.fillStyle = 'rgba(255,214,140,0.35)'; g.fillRect(6 + v * 7, 22, 3, 2);
+    } else if (bk === 'E') { // cuchillas de la cadena de despiece
+      g.fillStyle = '#3a3a44'; g.fillRect(0, 26, TILE, 6);
+      for (let i = 0; i < 2; i++) { g.fillStyle = '#d8dce6'; g.beginPath(); g.moveTo(2 + i * 16, 26); g.lineTo(9 + i * 16, 10 + v * 2); g.lineTo(14 + i * 16, 26); g.fill(); }
+    } else { // T: cristales rotos de copas
+      g.fillStyle = '#1a3a2a'; g.fillRect(0, 28, TILE, 4);
+      for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(220,240,255,0.85)'; const x = 2 + i * 6; g.beginPath(); g.moveTo(x, 29); g.lineTo(x + 2 + (i + v) % 3, 16 + ((i * 5 + v) % 8)); g.lineTo(x + 5, 29); g.fill(); }
     }
   } else if (type === TT.CRYSTAL) {
     // cristal de neón: vidrio con un tubo encendido dentro

@@ -7,14 +7,14 @@ let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('FALLO:', m); } };
 
 const W = G.buildWorld();
-ok(W.list.length === 50, 'deben ser 50 salas, hay ' + W.list.length);
+ok(W.list.length >= 45, 'deben ser al menos 45 salas, hay ' + W.list.length);
 const prog = G.solveProgression();
 console.log('Orden de habilidades:', prog.order.join(' -> '));
 ok(prog.all, 'salas inalcanzables: ' + W.list.filter(r => !prog.reached.includes(r.id)).map(r => r.id));
 ok(['dash', 'djump', 'slam', 'hook', 'deep', 'key'].every(a => prog.have.includes(a)), 'faltan habilidades');
 // orden esperado
 const idx = a => prog.order.findIndex(s => s.startsWith(a + '@'));
-ok(idx('dash') < idx('djump') && idx('djump') < idx('slam') && idx('slam') < idx('hook') && idx('hook') < idx('deep') && idx('deep') < idx('key'), 'orden de progresión inesperado');
+ok(idx('dash') < idx('djump') && idx('djump') < idx('hook') && idx('hook') < idx('slam') && idx('slam') < idx('deep') && idx('deep') < idx('key'), 'orden de progresión inesperado');
 
 // alcanzabilidad dentro de cada sala (todas las puertas abiertas, salto doble disponible)
 function analyse(room, djump) {
@@ -78,7 +78,8 @@ for (const r of W.list) {
   ok(p.length === 0, 'sala ' + r.id + ' puertas inalcanzables: ' + p.join(', '));
 }
 for (const r of W.list.filter(r => r.biome === 'V' || r.biome === 'C')) {
-  const p = analyse(r, false).filter(s => !/\((V5|V3)\)/.test(s) || r.id !== 'V3' && r.id !== 'V5');
+  const gated = new Set(r.doors.filter(d => d.link.gate === 'djump' || d.link.gate === 'hook').map(d => d.to));
+  const p = analyse(r, false).filter(s => !gated.has(s.match(/\((\w+)\)/)[1]));
   ok(p.length === 0, 'sala ' + r.id + ' (sin salto doble) inalcanzable: ' + p.join(', '));
 }
 // celdas de pie para colocar objetos

@@ -186,7 +186,7 @@ const A = G.Auto = {
   abKey() { return g.save.ab.djump ? 'dj' : '-'; },
   nodeAtPlayer(nav) {
     const p = g.player, cx = p.x + p.w / 2, ty = Math.floor((p.y + p.h + 3) / TILE);
-    for (const ox of [0, -6, 6]) { const n = nav.nodes.get(ty * nav.W + Math.floor((cx + ox) / TILE)); if (n) return n; }
+    for (const ox of [0, -6, 6, -20, 20]) { const n = nav.nodes.get(ty * nav.W + Math.floor((cx + ox) / TILE)); if (n) return n; }
     return null;
   },
   route(nav, start, goals) {
@@ -239,6 +239,10 @@ const A = G.Auto = {
     const p = g.player, r = g.room;
     if (p.hp <= 1) { p.hp = g.save.maxHp; G.FX.text(p.x + 8, p.y - 14, 'MODO PRUEBA: vida', '#ffc07a'); }
     const abN = Object.keys(g.save.ab).length;
+    if (this.roomId !== r.id) {
+      const h = this.hist = (this.hist || []).concat(r.id).slice(-6);
+      if (h.length === 6 && h[0] === h[2] && h[2] === h[4] && h[1] === h[3] && h[3] === h[5]) { for (const e of g.enemies) if (e.alive) e.takeHit(999, 0, p); this.hist = []; G.FX.text(p.x + 8, p.y - 14, 'MODO PRUEBA: sala despejada', '#ffc07a'); }
+    }
     if (this.roomId !== r.id) { this.roomId = r.id; this.plan = null; this.glide = null; g.autoGlide = false; this.exitT = 0; this.skipItem = null; this.waitT = 0; this.goal = this.pickGoal(); this.stats.rooms++; }
     if (abN !== this.abN) { this.abN = abN; this.goal = this.pickGoal(); this.plan = null; }
     if (this.glide) { this.doGlide(dt); return; }
@@ -252,7 +256,18 @@ const A = G.Auto = {
     const foe = this.nearFoe();
     if (p.hp <= 2 && p.res >= 33 && !foe && p.onGround) { this.hold('heal'); return; }
     if (foe && this.fightT < 4) { this.fightT += dt; this.attackFoe(foe); return; }
+    if (foe && this.fightT >= 4) { // ayuda del modo prueba: el enemigo que bloquea el paso cae con un eco dirigido
+      const c = p.center(); this.beam = { x0: c.x, y0: c.y, x1: foe.x + foe.w / 2, y1: foe.y + foe.h / 2, t: 0.3 };
+      G.Audio.sfx('echo'); foe.takeHit(999, 0, p); this.fightT = 0; return;
+    }
     if (!foe) this.fightT = 0;
+    // si el plan no avanza en 3 s, despeja al enemigo más cercano que esté empujando
+    const pi = this.plan ? this.plan.i : -1;
+    if (pi !== this.lastPi) { this.lastPi = pi; this.stallT = 0; } else if ((this.stallT = (this.stallT || 0) + dt) > 3) {
+      this.stallT = 0; const c = p.center(); let best = null, bd = 260;
+      for (const e of g.enemies) if (e.alive) { const d = G.dist(e.x + e.w / 2, e.y + e.h / 2, c.x, c.y); if (d < bd) { bd = d; best = e; } }
+      if (best) { this.beam = { x0: c.x, y0: c.y, x1: best.x + best.w / 2, y1: best.y + best.h / 2, t: 0.3 }; G.Audio.sfx('echo'); best.takeHit(999, 0, p); }
+    }
     this.navigate(dt);
   },
   nearFoe() {

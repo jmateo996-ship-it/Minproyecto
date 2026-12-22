@@ -64,7 +64,7 @@ G.SCENES = {
   ],
   hermanas_in: [['sys', 'Dos navajas silban a la vez. Las Gemelas Garfio sonríen con los mismos dientes de oro.']],
   reina_in: [['voz', 'Otra niña con tinta en la piel. ¿Cuánto te queda de ti, cariño?']],
-  reina_out: [['voz', 'La tinta no da poder, niña. Lo presta. Y cobra en recuerdos.'], ['iru', 'Ancla. Ya puedo reventar suelos podridos.'], ['iru', '¿Cuándo era el cumpleaños de Teo? ...Joder. ¿Cuándo era?']],
+  reina_out: [['voz', 'La tinta no da poder, niña. Lo presta. Y cobra en recuerdos.'], ['iru', 'Cabo de amarre. Ya llego a las argollas.'], ['iru', '¿Cuándo era el cumpleaños de Teo? ...Joder. ¿Cuándo era?']],
   s4: [
     ['doa', 'Aquí Radio Chispa, emitiendo desde el tejado más alto de esta ciudad podrida.'],
     ['doa', 'Lía Saavedra. Media ciudad te busca y la otra media apuesta por cuánto duras.'],
@@ -72,7 +72,7 @@ G.SCENES = {
     ['doa', 'Pero el vaquero de neón... se ha despertado. Lleva veinte años encendido. Y tiene hambre.']
   ],
   pata_in: [['sys', 'El vaquero del cartel arranca las botas de la azotea. Chisporrotea. Te apunta con el dedo.']],
-  pata_out: [['sys', 'Entre los tubos rotos, un trozo de cinta: Teo en el muelle. Una mujer le sujeta el brazo con una máquina de tatuar.'], ['iru', 'Cabo de amarre. Puedo llegar a las argollas...'], ['iru', 'Esa mujer lleva mi chaqueta.']],
+  pata_out: [['sys', 'Entre los tubos rotos, un trozo de cinta: Teo en el muelle. Una mujer le sujeta el brazo con una máquina de tatuar.'], ['iru', 'Ancla. Ya puedo reventar suelos podridos...'], ['iru', 'Esa mujer lleva mi chaqueta.']],
   e4: [
     ['kesh', 'Cámara de mi primo. Aquí nadie pregunta. Aquí es donde La Madre fabrica la tinta.'],
     ['kesh', 'La desangran de esa cosa, la cortan con sangre de cerdo y la embotellan en el Matadero.'],

@@ -44,3 +44,11 @@ node malatinta/scripts/build.mjs
 for t in smoke alcance touch bot vertical prueba_controles autoplay; do node malatinta/tests/$t.mjs; done
 ```
 Para Android (`com.malatinta.juego`), dentro de `malatinta/android`, ejecuta `./gradlew bundleRelease`. Se firma con la clave de subida de `keystore.properties`, que no está en git.
+
+## v1.1.0 — mapa y niveles propios
+- Mapa nuevo de Puerto Carmín (49 salas, 50 conexiones), en corte transversal de ciudad: calle del Muelle en el centro, Azoteas encima, Casino como torre al oeste, Cloacas y Matadero debajo, Cementerio de Barcos al sureste y El Fondo abajo del todo.
+- Orden de habilidades nuevo: dash → doble salto → cabo (gancho) → ancla (golpe abajo) → mirada → llave.
+- Generador nuevo (`03_world.js`): cajas, contenedores y toldos en el muelle; andenes, tuberías y canales de ácido en las cloacas; cascos varados con aparejos en el cementerio de barcos; edificios a distinta altura con huecos al vacío en las azoteas; altillos y cámaras frigoríficas en el matadero; mesas, palcos y tragaperras en el casino; costillas y charcos de tinta en El Fondo; escaleras de incendios en las salas altas.
+- Pasarelas y peligros dibujados distintos en cada distrito (rejilla, tubería, tablón, raíl, palco, membrana / agua, ácido, vacío, cuchillas, cristales, tinta).
+- Mecánica nueva: Lía se agarra a las paredes, se desliza por ellas y salta de una pared a otra.
+- Modo prueba: despeja la sala si se queda rebotando entre dos salas.

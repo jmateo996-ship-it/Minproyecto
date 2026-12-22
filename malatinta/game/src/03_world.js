@@ -69,7 +69,7 @@ G.genRoom = function (room) {
   const W = room.w * CW, H = room.h * CH, floorRow = H - 2;
   const t = new Uint8Array(W * H).fill(T.SOLID);
   const res = new Uint8Array(W * H);
-  const rnd = G.rng(G.hash(room.id + '#eco'));
+  const rnd = G.rng(G.hash(room.id + '#tinta'));
   const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const set = (x, y, v) => { if (inb(x, y)) t[y * W + x] = v; };
   const get = (x, y) => inb(x, y) ? t[y * W + x] : T.SOLID;
@@ -158,53 +158,90 @@ G.genRoom = function (room) {
   const cx = Math.floor(Math.min(W, CW) / 2) + (room.o.bigbell ? CW : 0);
   if (room.o.bell || room.o.npc || room.o.egg || room.o.bigbell) reserve(cx - 6, floorRow - 6, cx + 6, floorRow);
 
-  if (isArena) {
-    // arena: suelo plano y plataformas simétricas
-    const n = Math.max(2, room.w);
-    for (let i = 0; i < n; i++) {
-      const px = Math.round((i + 0.5) * W / n) - 2, py = floorRow - (i % 2 ? 4 : 7) - (room.h > 1 ? 6 : 0);
-      if (!isRes(px, py, px + 4, py)) for (let x = px; x < px + 5; x++) set(x, py, T.PLAT);
+  // ---- arquitectura de Puerto Carmín (cada distrito construye lo suyo) ----
+  const B = room.biome;
+  const fill = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x > 0 && x < W - 1 && y > 0 && y <= floorRow) set(x, y, v); };
+  const empty = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!inb(x, y) || get(x, y) !== T.EMPTY) return false; return true; };
+  const can = (x0, y0, x1, y1) => x0 > 0 && x1 < W - 1 && y0 > 0 && !isRes(x0, y0, x1, y1) && empty(x0, y0, x1, y1);
+  const plat = (x0, x1, y) => { for (let x = x0; x <= x1; x++) if (get(x, y) === T.EMPTY) set(x, y, room.o.silent && rnd() < 0.35 ? T.SILENT : T.PLAT); };
+  // escalera de incendios: balcones alternos (izq./dcha.) subiendo de 3 en 3
+  function fireEscape(x0, top) {
+    let left = rnd() < 0.5;
+    for (let y = floorRow - 3; y >= top; y -= 3) {
+      const a = left ? x0 : x0 + 9, b = a + 6;
+      if (!isRes(a, y - 2, b, y) && empty(a, y - 2, b, y)) { plat(a, b, y); if (top > floorRow - 8) reserve(a - 1, y - 3, b + 1, floorRow); }
+      left = !left;
     }
-    if (room.h > 1) for (let i = 0; i < n; i++) {
-      const px = Math.round((i + 0.5) * W / n) - 2, py = floorRow - (i % 2 ? 4 : 3);
-      if (!isRes(px, py, px + 4, py)) for (let x = px; x < px + 5; x++) set(x, py, T.PLAT);
+  }
+  if (isArena) {
+    // arena: suelo despejado; palcos laterales y una pasarela central alta
+    const tiers = room.h > 1 ? [4, 8, 12, 16] : [4, 8];
+    for (const [k, dy] of tiers.entries()) {
+      const y = floorRow - dy; if (y < 3) continue;
+      const w = 6, xs = k % 2 ? [Math.floor(W / 2) - 4] : [3, W - 3 - w];
+      for (const x of xs) if (!isRes(x, y, x + w, y)) plat(x, x + (k % 2 ? 8 : w), y);
     }
   } else {
-    // montículos en el suelo
-    const nm = Math.floor(room.w * 1.6);
-    for (let i = 0; i < nm * 3 && i < 60; i++) {
-      const w = rnd.int(3, 7), h = rnd.int(1, 3), x = rnd.int(2, W - w - 2);
-      if (isRes(x - 1, floorRow - h - 3, x + w, floorRow)) continue;
-      for (let xx = x; xx < x + w; xx++) for (let yy = floorRow - h; yy < floorRow; yy++) set(xx, yy, T.SOLID);
-      reserve(x - 2, floorRow - h - 3, x + w + 1, floorRow);
-      if (i > nm) break;
+    // 1) suelo y techo propios del distrito
+    if (B === 'S') { // azoteas: edificios de distinta altura y huecos al vacío
+      let x = 1, h = 0;
+      while (x < W - 2) {
+        const x1 = Math.min(W - 2, x + rnd.int(5, 9) - 1); let nh = G.clamp(h + rnd.int(-2, 2), 0, 3);
+        if (isRes(x, floorRow - 4, x1, floorRow - 1)) nh = 0;
+        if (nh) fill(x, floorRow - nh, x1, floorRow - 1, T.SOLID);
+        x = x1 + 1; h = nh;
+        if (x < W - 5 && rnd() < 0.65 && !isRes(x - 1, floorRow - 4, x + 3, floorRow)) {
+          const gw = rnd.int(2, 3); for (let k = 0; k < gw; k++) set(x + k, floorRow, T.SPIKE); x += gw; h = Math.min(h, 1);
+        }
+      }
     }
-    // fosos de pinchos (máx 3 de ancho)
-    const np = Math.floor(room.w * 1.3);
-    for (let i = 0, made = 0; i < 40 && made < np; i++) {
-      const w = rnd.int(2, 3), x = rnd.int(3, W - w - 3);
-      if (isRes(x - 2, floorRow - 3, x + w + 1, floorRow)) continue;
-      for (let xx = x; xx < x + w; xx++) set(xx, floorRow, T.SPIKE);
-      reserve(x - 2, floorRow - 4, x + w + 1, floorRow); made++;
+    if ((B === 'C' || B === 'K') && room.h === 1) { // techo bajo de túnel / de carne de la Bestia
+      for (let x = 1; x < W - 1; x++) { const d = B === 'C' ? 3 : 2 + ((x * 7) % 5 === 0 ? 2 : 0); for (let y = 1; y <= d; y++) if (!isRes(x, y, x, y)) set(x, y, T.SOLID); }
     }
-    // islas flotantes y plataformas
-    const ni = room.w * room.h * 3;
-    for (let i = 0, made = 0; i < 80 && made < ni; i++) {
-      const w = rnd.int(3, 6), plat = rnd() < 0.55, h = plat ? 1 : rnd.int(1, 2);
-      const x = rnd.int(3, W - w - 3), y = rnd.int(4, floorRow - 4);
-      if (isRes(x - 2, y - 3, x + w + 1, y + h + 2)) continue;
-      let clear = true;
-      for (let yy = y - 3; yy <= y + h + 2 && clear; yy++) for (let xx = x - 2; xx <= x + w + 1; xx++) if (get(xx, yy) !== T.EMPTY) { clear = false; break; }
-      if (!clear) continue;
-      for (let xx = x; xx < x + w; xx++) for (let yy = y; yy < y + h; yy++) set(xx, yy, plat ? (rnd() < 0.3 && room.o.silent ? T.SILENT : T.PLAT) : T.SOLID);
-      made++;
+    if (room.h === 1 && B !== 'C') for (let i = 0; i < room.w; i++) if (rnd() < 0.6) fireEscape(i * CW + 3 + rnd.int(0, 5), floorRow - 6);
+    // 2) estructuras a lo largo del suelo
+    let x = 3;
+    while (x < W - 6) {
+      const r = rnd(); let w = 0;
+      const ok = (w2, h2) => can(x - 1, floorRow - h2, x + w2, floorRow - 1) && !isRes(x - 1, floorRow, x + w2, floorRow);
+      if (B === 'V') {
+        if (r < 0.3 && ok(6, 4)) { w = 6; fill(x, floorRow - 1, x + 1, floorRow - 1, T.SOLID); fill(x + 2, floorRow - 2, x + 3, floorRow - 1, T.SOLID); fill(x + 4, floorRow - 3, x + 5, floorRow - 1, T.SOLID); } // cajas en escalera
+        else if (r < 0.5 && ok(6, 3)) { w = 6; fill(x, floorRow - 2, x + 5, floorRow - 1, T.SOLID); } // contenedor
+        else if (r < 0.75 && ok(3, 1)) { w = 3; fill(x, floorRow, x + 2, floorRow, T.SPIKE); } // hueco al agua del muelle
+        else if (ok(6, 4)) { w = 6; plat(x, x + 5, floorRow - 3); fill(x, floorRow - 1, x, floorRow - 1, T.SOLID); } // toldo y bolardo
+      } else if (B === 'C') {
+        if (r < 0.35 && ok(3, 1)) { w = 3; fill(x, floorRow, x + 2, floorRow, T.SPIKE); } // canal de ácido
+        else if (r < 0.6 && ok(7, 3)) { w = 7; fill(x, floorRow - 2, x + 6, floorRow - 1, T.SOLID); } // andén elevado
+        else if (ok(8, 4)) { w = 8; plat(x, x + 7, floorRow - 3); fill(x + 3, floorRow - 1, x + 4, floorRow - 1, T.SOLID); } // tubería con válvula
+      } else if (B === 'J') {
+        if (r < 0.45 && ok(9, 4)) { // casco varado en escalón y aparejo encima
+          w = 9; fill(x, floorRow - 1, x + 8, floorRow - 1, T.SOLID); fill(x + 1, floorRow - 2, x + 7, floorRow - 2, T.SOLID); fill(x + 2, floorRow - 3, x + 6, floorRow - 3, T.SOLID);
+          if (floorRow - 10 > 2 && empty(x + 1, floorRow - 10, x + 7, floorRow - 4) && !isRes(x + 1, floorRow - 10, x + 7, floorRow - 4)) { fill(x + 4, floorRow - 10, x + 4, floorRow - 7, T.SOLID); plat(x + 1, x + 7, floorRow - 6); plat(x + 2, x + 6, floorRow - 9); }
+        } else if (r < 0.75 && ok(2, 1)) { w = 2; fill(x, floorRow, x + 1, floorRow, T.SPIKE); } // agua entre cascos
+        else if (ok(4, 2)) { w = 4; fill(x, floorRow - 1, x + 3, floorRow - 1, T.SOLID); } // pila de tablones
+      } else if (B === 'S') {
+        const roof = (() => { let y = floorRow; while (y > 2 && G.isSolidType(get(x + 1, y - 1))) y--; return y; })();
+        if (roof === floorRow && get(x + 1, floorRow) === T.SPIKE) { x++; continue; }
+        if (r < 0.35 && can(x, roof - 3, x + 3, roof - 1) && G.isSolidType(get(x, roof)) && G.isSolidType(get(x + 3, roof))) { w = 4; fill(x, roof - 2, x + 3, roof - 2, T.SOLID); fill(x, roof - 1, x, roof - 1, T.SOLID); fill(x + 3, roof - 1, x + 3, roof - 1, T.SOLID); } // depósito de agua
+        else if (r < 0.7 && can(x, roof - 4, x + 6, roof - 3)) { w = 7; plat(x, x + 6, roof - 3); } // cartel publicitario
+        else w = 2;
+      } else if (B === 'E') {
+        if (r < 0.45 && ok(12, 6)) { w = 12; fill(x, floorRow - 2, x + 1, floorRow - 1, T.SOLID); plat(x, x + 11, floorRow - 5); } // altillo con cajas
+        else if (r < 0.7 && ok(4, 4)) { w = 4; fill(x, floorRow - 3, x + 3, floorRow - 1, T.SOLID); fill(x - 2 < 1 ? x : x - 2, floorRow - 1, x - 1, floorRow - 1, T.SOLID); } // cámara de frío con escalón
+        else if (ok(2, 1)) { w = 2; fill(x, floorRow, x + 1, floorRow, T.SPIKE); } // desagüe de sangre
+      } else if (B === 'T') {
+        if (r < 0.35 && ok(4, 2)) { w = 4; fill(x, floorRow - 1, x + 3, floorRow - 1, T.SOLID); } // mesa de juego
+        else if (r < 0.7 && ok(10, 7)) { w = 10; plat(x, x + 5, floorRow - 3); plat(x + 4, x + 9, floorRow - 6); } // palcos
+        else if (ok(5, 3)) { w = 5; fill(x, floorRow - 2, x, floorRow - 1, T.SOLID); fill(x + 2, floorRow - 2, x + 2, floorRow - 1, T.SOLID); fill(x + 4, floorRow - 2, x + 4, floorRow - 1, T.SOLID); } // tragaperras
+      } else { // K
+        if (r < 0.4 && ok(3, 1)) { w = 3; fill(x, floorRow, x + 2, floorRow, T.SPIKE); } // charco de tinta
+        else if (ok(8, 5)) { w = 8; fill(x, floorRow - 3, x + 1, floorRow - 1, T.SOLID); fill(x + 6, floorRow - 3, x + 7, floorRow - 1, T.SOLID); plat(x + 2, x + 5, floorRow - 4); } // costillas con puente
+      }
+      if (w) reserve(x - 1, floorRow - 6, x + w, floorRow);
+      x += Math.max(w, 1) + rnd.int(1, 4);
     }
-    // estalactitas
-    for (let i = 0; i < room.w * 4; i++) {
-      const x = rnd.int(2, W - 3), h = rnd.int(1, 2);
-      if (isRes(x - 1, 0, x + 1, h + 3)) continue;
-      for (let yy = 1; yy <= h; yy++) set(x, yy, T.SOLID);
-    }
+    // 3) en salas altas: escaleras de incendios / balcones por cada columna de celdas
+    if (room.h > 1) for (let i = 0; i < room.w; i++) fireEscape(i * CW + 4 + rnd.int(0, 3), 4);
   }
 
   // lugares donde se puede estar de pie (para colocar cosas)

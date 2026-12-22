@@ -60,3 +60,6 @@ Español. Arquitecto senior de juegos móviles: plan por módulos, un cambio por
 - Toda la información está en `malatinta/README.md`.
 - Demo (artifact): https://claude.ai/artifact/8HSMJBbEzMTZLuKozoJkvB (slug 3afb7e4e-fb69-4a0b-af92-f43d276a35c0).
 - Pruebas OK: smoke, alcance, touch, bot, vertical 56/0, controles. Autoplay: final verdadero, 12/12 jefes, ~31,7 min simulados.
+
+### Mala Tinta v1.1.0
+Mapa, generador de niveles y salto de pared propios (ver malatinta/README.md). El modo prueba termina el juego con el final verdadero en unos 37 min simulados. AAB versionCode 2.

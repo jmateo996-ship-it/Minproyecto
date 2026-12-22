@@ -276,73 +276,72 @@ G.BIOMES = {
 // [id, bioma, x, y, w, h, nombre, opciones]
 // opciones: bell (farola de descanso), shop, npc, story, item ('heart'|'bowl'|'reach'), echo (índice de recuerdo de Teo), boss/mini (tipo), reward, safe, silent
 G.ROOM_DEFS = [
-  ['V1', 'V', 6, 5, 2, 1, 'La Aguja (tu estudio)', { bell: 1, start: 1, safe: 1, npc: 'tula', story: 'v1' }],
-  ['V2', 'V', 8, 5, 2, 1, 'Calle del Ancla', { echo: 0 }],
-  ['V3', 'V', 10, 4, 3, 2, 'Plaza de las Grúas', { bell: 1, shop: 1, safe: 1, npc: 'kesh', story: 'v3', bigbell: 1 }],
-  ['V4', 'V', 13, 5, 2, 1, 'Mercado de Pescado', { item: 'reach' }],
-  ['V5', 'V', 10, 3, 2, 1, 'Tejados del Muelle', {}],
-  ['V6', 'V', 8, 6, 2, 1, 'Almacén de Barriles', { mini: 'badajo', reward: 'dash' }],
-  ['V7', 'V', 6, 6, 2, 2, 'Pozo de Amarre', { echo: 1 }],
-  ['V8', 'V', 11, 6, 2, 1, 'Aljibe Inundado', { item: 'heart' }],
-  ['V9', 'V', 12, 3, 1, 1, 'El Faro Apagado', { echo: 2, safe: 1 }],
-
-  ['C1', 'C', 6, 8, 2, 1, 'Rejilla de Desagüe', {}],
-  ['C2', 'C', 3, 8, 3, 1, 'Colector Mayor', { item: 'reach' }],
-  ['C3', 'C', 0, 8, 3, 2, 'Clínica de Sor Nieves', { bell: 1, shop: 1, safe: 1, npc: 'mabu', story: 'c3', echo: 3 }],
-  ['C4', 'C', 3, 9, 2, 1, 'Nido de Ratas', { mini: 'grillo', reward: 'bowl' }],
-  ['C5', 'C', 5, 9, 3, 2, 'Túnel Oscuro', { silent: 1, echo: 4 }],
-  ['C6', 'C', 0, 10, 3, 1, 'Osario de Contrabando', { echo: 5 }],
-  ['C7', 'C', 3, 11, 4, 1, 'Capilla Ahogada', { boss: 'pastor', reward: 'djump' }],
-  ['C8', 'C', 1, 11, 2, 1, 'Grieta del Colector', { item: 'heart' }],
-
-  ['J1', 'J', 13, 3, 2, 1, 'Varadero', { item: 'reach' }],
-  ['J2', 'J', 15, 2, 2, 2, 'El Remolcador (bar de La Perla)', { bell: 1, safe: 1, npc: 'kesh', story: 'j2' }],
-  ['J3', 'J', 13, 1, 2, 2, 'Mástiles al Viento', { silent: 1, echo: 6 }],
-  ['J4', 'J', 17, 2, 2, 1, 'Astillero de las Gemelas', { mini: 'hermanas', reward: 'heart' }],
-  ['J5', 'J', 17, 3, 3, 1, 'Cascos Colgantes', { echo: 7 }],
-  ['J6', 'J', 13, 0, 3, 1, 'Puente de Mando', { item: 'heart' }],
-  ['J7', 'J', 19, 1, 3, 2, 'Proa del Mascarón', { boss: 'reina', reward: 'slam' }],
-  ['J8', 'J', 20, 3, 2, 1, 'Dique Seco', { echo: 8 }],
-
-  ['S1', 'S', 13, 6, 3, 1, 'Escalera de Incendios', { echo: 9 }],
-  ['S2', 'S', 16, 6, 2, 2, 'Cornisa del Viento', { wind: 1 }],
-  ['S3', 'S', 18, 7, 4, 1, 'Mar de Antenas', { wind: 1, echo: 10 }],
-  ['S4', 'S', 16, 8, 2, 1, 'Radio Pirata del Chispa', { bell: 1, shop: 1, safe: 1, npc: 'doa', story: 's4' }],
-  ['S5', 'S', 18, 8, 2, 1, 'Grúa de las Tenazas', { mini: 'cangrejo', reward: 'bowl' }],
-  ['S6', 'S', 20, 8, 3, 2, 'Neón Roto', { echo: 11, wind: 1 }],
-  ['S7', 'S', 17, 10, 4, 1, 'Cartel del Hotel Ovidia', { boss: 'pata', reward: 'hook' }],
-  ['S8', 'S', 14, 8, 2, 2, 'Ático Sellado', { item: 'heart' }],
-
-  ['E1', 'E', 14, 10, 3, 1, 'Muelle de Carga', {}],
-  ['E2', 'E', 11, 10, 3, 2, 'Sala de Despiece', { silent: 1 }],
-  ['E3', 'E', 8, 10, 3, 1, 'Tuberías de Sangre', { echo: 12 }],
-  ['E4', 'E', 8, 11, 3, 2, 'Cámara de La Perla', { bell: 1, shop: 1, safe: 1, npc: 'kesh', story: 'e4', echo: 13 }],
-  ['E5', 'E', 11, 12, 3, 1, 'Pasillo sin Luz', { mini: 'anguila', reward: 'heart' }],
-  ['E6', 'E', 14, 11, 3, 2, 'Cámara Frigorífica', { echo: 14, silent: 1 }],
-  ['E7', 'E', 10, 13, 5, 1, 'Nave de los Colgados', { boss: 'coro', reward: 'deep' }],
-  ['E8', 'E', 8, 13, 2, 2, 'Cámara 9', { echo: 15, story: 'e8', safe: 1, egg: 1 }],
-
-  ['T1', 'T', 10, 2, 2, 1, 'Puerta de Servicio', {}],
-  ['T2', 'T', 8, 1, 2, 2, 'Archivo de Deudas', { echo: 16, silent: 1 }],
-  ['T3', 'T', 10, 0, 2, 2, 'Escalera de Fichas', { item: 'heart' }],
-  ['T4', 'T', 6, 1, 2, 1, 'Mesa del Crupier', { mini: 'centinela', reward: 'heart' }],
-  ['T5', 'T', 6, 2, 2, 1, 'Bodega del Casino', { bell: 1, safe: 1, echo: 18 }],
-  ['T6', 'T', 7, 0, 3, 1, 'Sala VIP', { echo: 17 }],
-  ['T7', 'T', 3, 0, 4, 1, 'Ático de La Madre', { boss: 'oyama', reward: 'key' }],
-
-  ['K1', 'K', 8, 15, 3, 1, 'Compuerta del Fondo', { bell: 1, safe: 1, story: 'k1', echo: 19 }],
-  ['K2', 'K', 11, 15, 4, 2, 'El Fondo', { boss: 'campana' }]
+  // Muelle Siete: la calle, de oeste a este, con el faro al final
+  ['V1', 'V', 9, 5, 2, 1, 'La Aguja (tu estudio)', { bell: 1, safe: 1, npc: 'tula', story: 'v1' }],
+  ['V2', 'V', 11, 5, 3, 1, 'Calle del Ancla', { echo: 0 }],
+  ['V3', 'V', 14, 4, 3, 2, 'Plaza de las Grúas', { bell: 1, safe: 1, shop: 1, npc: 'kesh', story: 'v3', bigbell: 1 }],
+  ['V4', 'V', 17, 5, 2, 1, 'Mercado de Pescado', { item: 'reach' }],
+  ['V5', 'V', 6, 5, 3, 1, 'Callejón de los Gatos', { echo: 1 }],
+  ['V6', 'V', 19, 5, 2, 1, 'Almacén de Barriles', { mini: 'badajo', reward: 'dash' }],
+  ['V7', 'V', 21, 1, 1, 5, 'El Faro Apagado', { echo: 2 }],
+  ['V8', 'V', 11, 4, 3, 1, 'Tejados del Muelle', { item: 'heart' }],
+  // Las Cloacas: túneles largos bajo la calle
+  ['C1', 'C', 6, 6, 2, 1, 'Rejilla de Desagüe', { bell: 1, safe: 1 }],
+  ['C2', 'C', 3, 7, 6, 1, 'Colector Mayor', { echo: 3 }],
+  ['C3', 'C', 9, 7, 2, 1, 'Clínica de Sor Nieves', { safe: 1, npc: 'mabu', story: 'c3' }],
+  ['C4', 'C', 11, 7, 2, 1, 'Nido de Ratas', { mini: 'grillo', reward: 'bowl' }],
+  ['C5', 'C', 13, 7, 4, 1, 'Túnel Oscuro', { echo: 4, silent: 1 }],
+  ['C6', 'C', 13, 8, 2, 1, 'Osario de Contrabando', { item: 'reach' }],
+  ['C7', 'C', 17, 7, 4, 1, 'Capilla Ahogada', { boss: 'pastor', reward: 'djump' }],
+  ['C8', 'C', 3, 8, 2, 1, 'Desagüe Profundo', { echo: 5 }],
+  // Cementerio de Barcos: el puerto viejo, al sureste
+  ['J1', 'J', 18, 6, 3, 1, 'Varadero', { echo: 6 }],
+  ['J2', 'J', 21, 6, 2, 1, 'El Remolcador (bar de La Perla)', { bell: 1, safe: 1, story: 'j2' }],
+  ['J3', 'J', 23, 5, 1, 3, 'Mástiles al Viento', { echo: 7 }],
+  ['J4', 'J', 21, 7, 2, 1, 'Astillero de las Gemelas', { mini: 'hermanas', reward: 'heart' }],
+  ['J5', 'J', 24, 6, 2, 3, 'Cascos Colgantes', { echo: 8 }],
+  ['J6', 'J', 24, 4, 2, 2, 'Puente de Mando', { item: 'heart' }],
+  ['J7', 'J', 22, 9, 3, 2, 'Proa del Mascarón', { boss: 'reina', reward: 'hook' }],
+  ['J8', 'J', 20, 9, 2, 1, 'Dique Seco', { echo: 9 }],
+  // Las Azoteas: encima de la plaza
+  ['S1', 'S', 14, 2, 1, 2, 'Escalera de Incendios', {}],
+  ['S2', 'S', 15, 3, 3, 1, 'Cornisa del Viento', { wind: 1 }],
+  ['S3', 'S', 15, 1, 3, 2, 'Mar de Antenas', { echo: 10 }],
+  ['S4', 'S', 18, 1, 2, 1, 'Radio Pirata del Chispa', { bell: 1, shop: 1, safe: 1, npc: 'doa', story: 's4' }],
+  ['S5', 'S', 18, 2, 2, 1, 'Grúa de las Tenazas', { mini: 'cangrejo', reward: 'heart' }],
+  ['S6', 'S', 18, 3, 3, 1, 'Neón Roto', { echo: 11, item: 'reach' }],
+  ['S7', 'S', 14, 0, 4, 1, 'Cartel del Hotel Ovidia', { boss: 'pata', reward: 'slam' }],
+  ['S8', 'S', 20, 1, 1, 2, 'Ático Sellado', { echo: 12 }],
+  // El Matadero: bajo las cloacas, al oeste
+  ['E1', 'E', 2, 9, 3, 1, 'Muelle de Carga', {}],
+  ['E2', 'E', 5, 9, 3, 2, 'Sala de Despiece', { silent: 1 }],
+  ['E3', 'E', 8, 9, 3, 1, 'Tuberías de Sangre', { echo: 13 }],
+  ['E4', 'E', 8, 10, 2, 1, 'Cámara de La Perla', { bell: 1, shop: 1, safe: 1, npc: 'kesh', story: 'e4' }],
+  ['E5', 'E', 10, 10, 3, 1, 'Pasillo sin Luz', { mini: 'anguila', reward: 'heart' }],
+  ['E6', 'E', 11, 9, 2, 1, 'Cámara Frigorífica', { echo: 14, silent: 1 }],
+  ['E7', 'E', 5, 11, 5, 1, 'Nave de los Colgados', { boss: 'coro', reward: 'deep' }],
+  ['E8', 'E', 10, 11, 2, 2, 'Cámara 9', { echo: 15, story: 'e8', safe: 1, egg: 1 }],
+  // Casino Ovidia: la torre del oeste
+  ['T1', 'T', 3, 5, 3, 1, 'Puerta de Servicio', {}],
+  ['T2', 'T', 3, 3, 2, 2, 'Archivo de Deudas', { echo: 16, silent: 1 }],
+  ['T3', 'T', 5, 1, 1, 4, 'Escalera de Fichas', { item: 'heart' }],
+  ['T4', 'T', 3, 2, 2, 1, 'Mesa del Crupier', { mini: 'centinela', reward: 'heart' }],
+  ['T5', 'T', 1, 3, 2, 1, 'Bodega del Casino', { bell: 1, safe: 1, echo: 18 }],
+  ['T6', 'T', 6, 1, 3, 1, 'Sala VIP', { echo: 17 }],
+  ['T7', 'T', 1, 1, 4, 1, 'Ático de La Madre', { boss: 'oyama', reward: 'key' }],
+  // El Fondo
+  ['K1', 'K', 10, 13, 3, 1, 'Compuerta del Fondo', { bell: 1, safe: 1, story: 'k1', echo: 19 }],
+  ['K2', 'K', 13, 13, 4, 2, 'El Fondo', { boss: 'campana' }]
 ];
 
 // [a, b, puerta] — puerta: dash | djump | slam | hook | deep | key
 G.LINK_DEFS = [
-  ['V1', 'V2'], ['V2', 'V3'], ['V3', 'V4'], ['V3', 'V5', 'djump'], ['V2', 'V6'], ['V1', 'V7', 'slam'], ['V6', 'V7', 'dash'],
-  ['V3', 'V8', 'slam'], ['V5', 'V9'], ['V5', 'T1', 'deep'], ['V9', 'J1'], ['V4', 'S1', 'slam'], ['V7', 'C1'],
-  ['C1', 'C2'], ['C2', 'C3'], ['C2', 'C4'], ['C4', 'C5'], ['C3', 'C6'], ['C5', 'C7'], ['C6', 'C8', 'slam'], ['C1', 'C5', 'slam'], ['C5', 'E3', 'deep'],
-  ['J1', 'J2'], ['J1', 'J3'], ['J3', 'J6', 'hook'], ['J2', 'J4'], ['J2', 'J5'], ['J4', 'J7'], ['J5', 'J8'], ['J7', 'J8'],
-  ['S1', 'S2'], ['S2', 'S3'], ['S2', 'S4'], ['S4', 'S5'], ['S5', 'S6'], ['S3', 'S6'], ['S6', 'S7'], ['S4', 'S8', 'deep'], ['S7', 'E1', 'hook'],
-  ['E1', 'E2'], ['E1', 'E6'], ['E2', 'E3'], ['E3', 'E4'], ['E2', 'E5'], ['E4', 'E5'], ['E5', 'E7'], ['E6', 'E7'], ['E7', 'E8'], ['E8', 'K1', 'key'], ['K1', 'K2'],
-  ['T1', 'T2'], ['T1', 'T3'], ['T2', 'T5'], ['T5', 'T4'], ['T4', 'T7'], ['T3', 'T6'], ['T2', 'T6']
+  ['V1', 'V2'], ['V2', 'V3'], ['V3', 'V4'], ['V4', 'V6'], ['V6', 'V7'], ['V1', 'V5', 'dash'], ['V2', 'V8', 'djump'], ['V3', 'S1', 'hook'], ['V5', 'T1', 'deep'],
+  ['V5', 'C1'], ['C1', 'C2'], ['C2', 'C3'], ['C3', 'C4'], ['C4', 'C5'], ['C5', 'C7'], ['C5', 'C6', 'slam'], ['C2', 'C8', 'slam'], ['C7', 'J1', 'djump'],
+  ['J1', 'J2'], ['J2', 'J3'], ['J2', 'J4'], ['J3', 'J5'], ['J5', 'J6', 'hook'], ['J5', 'J7'], ['J7', 'J8'],
+  ['S1', 'S2'], ['S1', 'S3'], ['S3', 'S4'], ['S4', 'S5'], ['S2', 'S6'], ['S5', 'S6'], ['S3', 'S7'], ['S4', 'S8', 'deep'],
+  ['C8', 'E1'], ['E1', 'E2'], ['E2', 'E3'], ['E3', 'E4'], ['E2', 'E4'], ['E4', 'E5'], ['E3', 'E6'], ['E2', 'E7'], ['E7', 'E8'], ['E8', 'K1', 'key'], ['K1', 'K2'],
+  ['T1', 'T2'], ['T2', 'T3'], ['T2', 'T4'], ['T2', 'T5'], ['T3', 'T6'], ['T4', 'T7']
 ];
 
 G.ABILITY_INFO = {
@@ -425,7 +424,7 @@ G.SCENES = {
   ],
   hermanas_in: [['sys', 'Dos navajas silban a la vez. Las Gemelas Garfio sonríen con los mismos dientes de oro.']],
   reina_in: [['voz', 'Otra niña con tinta en la piel. ¿Cuánto te queda de ti, cariño?']],
-  reina_out: [['voz', 'La tinta no da poder, niña. Lo presta. Y cobra en recuerdos.'], ['iru', 'Ancla. Ya puedo reventar suelos podridos.'], ['iru', '¿Cuándo era el cumpleaños de Teo? ...Joder. ¿Cuándo era?']],
+  reina_out: [['voz', 'La tinta no da poder, niña. Lo presta. Y cobra en recuerdos.'], ['iru', 'Cabo de amarre. Ya llego a las argollas.'], ['iru', '¿Cuándo era el cumpleaños de Teo? ...Joder. ¿Cuándo era?']],
   s4: [
     ['doa', 'Aquí Radio Chispa, emitiendo desde el tejado más alto de esta ciudad podrida.'],
     ['doa', 'Lía Saavedra. Media ciudad te busca y la otra media apuesta por cuánto duras.'],
@@ -433,7 +432,7 @@ G.SCENES = {
     ['doa', 'Pero el vaquero de neón... se ha despertado. Lleva veinte años encendido. Y tiene hambre.']
   ],
   pata_in: [['sys', 'El vaquero del cartel arranca las botas de la azotea. Chisporrotea. Te apunta con el dedo.']],
-  pata_out: [['sys', 'Entre los tubos rotos, un trozo de cinta: Teo en el muelle. Una mujer le sujeta el brazo con una máquina de tatuar.'], ['iru', 'Cabo de amarre. Puedo llegar a las argollas...'], ['iru', 'Esa mujer lleva mi chaqueta.']],
+  pata_out: [['sys', 'Entre los tubos rotos, un trozo de cinta: Teo en el muelle. Una mujer le sujeta el brazo con una máquina de tatuar.'], ['iru', 'Ancla. Ya puedo reventar suelos podridos...'], ['iru', 'Esa mujer lleva mi chaqueta.']],
   e4: [
     ['kesh', 'Cámara de mi primo. Aquí nadie pregunta. Aquí es donde La Madre fabrica la tinta.'],
     ['kesh', 'La desangran de esa cosa, la cortan con sangre de cerdo y la embotellan en el Matadero.'],
@@ -609,7 +608,7 @@ G.genRoom = function (room) {
   const W = room.w * CW, H = room.h * CH, floorRow = H - 2;
   const t = new Uint8Array(W * H).fill(T.SOLID);
   const res = new Uint8Array(W * H);
-  const rnd = G.rng(G.hash(room.id + '#eco'));
+  const rnd = G.rng(G.hash(room.id + '#tinta'));
   const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const set = (x, y, v) => { if (inb(x, y)) t[y * W + x] = v; };
   const get = (x, y) => inb(x, y) ? t[y * W + x] : T.SOLID;
@@ -698,53 +697,90 @@ G.genRoom = function (room) {
   const cx = Math.floor(Math.min(W, CW) / 2) + (room.o.bigbell ? CW : 0);
   if (room.o.bell || room.o.npc || room.o.egg || room.o.bigbell) reserve(cx - 6, floorRow - 6, cx + 6, floorRow);
 
-  if (isArena) {
-    // arena: suelo plano y plataformas simétricas
-    const n = Math.max(2, room.w);
-    for (let i = 0; i < n; i++) {
-      const px = Math.round((i + 0.5) * W / n) - 2, py = floorRow - (i % 2 ? 4 : 7) - (room.h > 1 ? 6 : 0);
-      if (!isRes(px, py, px + 4, py)) for (let x = px; x < px + 5; x++) set(x, py, T.PLAT);
+  // ---- arquitectura de Puerto Carmín (cada distrito construye lo suyo) ----
+  const B = room.biome;
+  const fill = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x > 0 && x < W - 1 && y > 0 && y <= floorRow) set(x, y, v); };
+  const empty = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!inb(x, y) || get(x, y) !== T.EMPTY) return false; return true; };
+  const can = (x0, y0, x1, y1) => x0 > 0 && x1 < W - 1 && y0 > 0 && !isRes(x0, y0, x1, y1) && empty(x0, y0, x1, y1);
+  const plat = (x0, x1, y) => { for (let x = x0; x <= x1; x++) if (get(x, y) === T.EMPTY) set(x, y, room.o.silent && rnd() < 0.35 ? T.SILENT : T.PLAT); };
+  // escalera de incendios: balcones alternos (izq./dcha.) subiendo de 3 en 3
+  function fireEscape(x0, top) {
+    let left = rnd() < 0.5;
+    for (let y = floorRow - 3; y >= top; y -= 3) {
+      const a = left ? x0 : x0 + 9, b = a + 6;
+      if (!isRes(a, y - 2, b, y) && empty(a, y - 2, b, y)) { plat(a, b, y); if (top > floorRow - 8) reserve(a - 1, y - 3, b + 1, floorRow); }
+      left = !left;
     }
-    if (room.h > 1) for (let i = 0; i < n; i++) {
-      const px = Math.round((i + 0.5) * W / n) - 2, py = floorRow - (i % 2 ? 4 : 3);
-      if (!isRes(px, py, px + 4, py)) for (let x = px; x < px + 5; x++) set(x, py, T.PLAT);
+  }
+  if (isArena) {
+    // arena: suelo despejado; palcos laterales y una pasarela central alta
+    const tiers = room.h > 1 ? [4, 8, 12, 16] : [4, 8];
+    for (const [k, dy] of tiers.entries()) {
+      const y = floorRow - dy; if (y < 3) continue;
+      const w = 6, xs = k % 2 ? [Math.floor(W / 2) - 4] : [3, W - 3 - w];
+      for (const x of xs) if (!isRes(x, y, x + w, y)) plat(x, x + (k % 2 ? 8 : w), y);
     }
   } else {
-    // montículos en el suelo
-    const nm = Math.floor(room.w * 1.6);
-    for (let i = 0; i < nm * 3 && i < 60; i++) {
-      const w = rnd.int(3, 7), h = rnd.int(1, 3), x = rnd.int(2, W - w - 2);
-      if (isRes(x - 1, floorRow - h - 3, x + w, floorRow)) continue;
-      for (let xx = x; xx < x + w; xx++) for (let yy = floorRow - h; yy < floorRow; yy++) set(xx, yy, T.SOLID);
-      reserve(x - 2, floorRow - h - 3, x + w + 1, floorRow);
-      if (i > nm) break;
+    // 1) suelo y techo propios del distrito
+    if (B === 'S') { // azoteas: edificios de distinta altura y huecos al vacío
+      let x = 1, h = 0;
+      while (x < W - 2) {
+        const x1 = Math.min(W - 2, x + rnd.int(5, 9) - 1); let nh = G.clamp(h + rnd.int(-2, 2), 0, 3);
+        if (isRes(x, floorRow - 4, x1, floorRow - 1)) nh = 0;
+        if (nh) fill(x, floorRow - nh, x1, floorRow - 1, T.SOLID);
+        x = x1 + 1; h = nh;
+        if (x < W - 5 && rnd() < 0.65 && !isRes(x - 1, floorRow - 4, x + 3, floorRow)) {
+          const gw = rnd.int(2, 3); for (let k = 0; k < gw; k++) set(x + k, floorRow, T.SPIKE); x += gw; h = Math.min(h, 1);
+        }
+      }
     }
-    // fosos de pinchos (máx 3 de ancho)
-    const np = Math.floor(room.w * 1.3);
-    for (let i = 0, made = 0; i < 40 && made < np; i++) {
-      const w = rnd.int(2, 3), x = rnd.int(3, W - w - 3);
-      if (isRes(x - 2, floorRow - 3, x + w + 1, floorRow)) continue;
-      for (let xx = x; xx < x + w; xx++) set(xx, floorRow, T.SPIKE);
-      reserve(x - 2, floorRow - 4, x + w + 1, floorRow); made++;
+    if ((B === 'C' || B === 'K') && room.h === 1) { // techo bajo de túnel / de carne de la Bestia
+      for (let x = 1; x < W - 1; x++) { const d = B === 'C' ? 3 : 2 + ((x * 7) % 5 === 0 ? 2 : 0); for (let y = 1; y <= d; y++) if (!isRes(x, y, x, y)) set(x, y, T.SOLID); }
     }
-    // islas flotantes y plataformas
-    const ni = room.w * room.h * 3;
-    for (let i = 0, made = 0; i < 80 && made < ni; i++) {
-      const w = rnd.int(3, 6), plat = rnd() < 0.55, h = plat ? 1 : rnd.int(1, 2);
-      const x = rnd.int(3, W - w - 3), y = rnd.int(4, floorRow - 4);
-      if (isRes(x - 2, y - 3, x + w + 1, y + h + 2)) continue;
-      let clear = true;
-      for (let yy = y - 3; yy <= y + h + 2 && clear; yy++) for (let xx = x - 2; xx <= x + w + 1; xx++) if (get(xx, yy) !== T.EMPTY) { clear = false; break; }
-      if (!clear) continue;
-      for (let xx = x; xx < x + w; xx++) for (let yy = y; yy < y + h; yy++) set(xx, yy, plat ? (rnd() < 0.3 && room.o.silent ? T.SILENT : T.PLAT) : T.SOLID);
-      made++;
+    if (room.h === 1 && B !== 'C') for (let i = 0; i < room.w; i++) if (rnd() < 0.6) fireEscape(i * CW + 3 + rnd.int(0, 5), floorRow - 6);
+    // 2) estructuras a lo largo del suelo
+    let x = 3;
+    while (x < W - 6) {
+      const r = rnd(); let w = 0;
+      const ok = (w2, h2) => can(x - 1, floorRow - h2, x + w2, floorRow - 1) && !isRes(x - 1, floorRow, x + w2, floorRow);
+      if (B === 'V') {
+        if (r < 0.3 && ok(6, 4)) { w = 6; fill(x, floorRow - 1, x + 1, floorRow - 1, T.SOLID); fill(x + 2, floorRow - 2, x + 3, floorRow - 1, T.SOLID); fill(x + 4, floorRow - 3, x + 5, floorRow - 1, T.SOLID); } // cajas en escalera
+        else if (r < 0.5 && ok(6, 3)) { w = 6; fill(x, floorRow - 2, x + 5, floorRow - 1, T.SOLID); } // contenedor
+        else if (r < 0.75 && ok(3, 1)) { w = 3; fill(x, floorRow, x + 2, floorRow, T.SPIKE); } // hueco al agua del muelle
+        else if (ok(6, 4)) { w = 6; plat(x, x + 5, floorRow - 3); fill(x, floorRow - 1, x, floorRow - 1, T.SOLID); } // toldo y bolardo
+      } else if (B === 'C') {
+        if (r < 0.35 && ok(3, 1)) { w = 3; fill(x, floorRow, x + 2, floorRow, T.SPIKE); } // canal de ácido
+        else if (r < 0.6 && ok(7, 3)) { w = 7; fill(x, floorRow - 2, x + 6, floorRow - 1, T.SOLID); } // andén elevado
+        else if (ok(8, 4)) { w = 8; plat(x, x + 7, floorRow - 3); fill(x + 3, floorRow - 1, x + 4, floorRow - 1, T.SOLID); } // tubería con válvula
+      } else if (B === 'J') {
+        if (r < 0.45 && ok(9, 4)) { // casco varado en escalón y aparejo encima
+          w = 9; fill(x, floorRow - 1, x + 8, floorRow - 1, T.SOLID); fill(x + 1, floorRow - 2, x + 7, floorRow - 2, T.SOLID); fill(x + 2, floorRow - 3, x + 6, floorRow - 3, T.SOLID);
+          if (floorRow - 10 > 2 && empty(x + 1, floorRow - 10, x + 7, floorRow - 4) && !isRes(x + 1, floorRow - 10, x + 7, floorRow - 4)) { fill(x + 4, floorRow - 10, x + 4, floorRow - 7, T.SOLID); plat(x + 1, x + 7, floorRow - 6); plat(x + 2, x + 6, floorRow - 9); }
+        } else if (r < 0.75 && ok(2, 1)) { w = 2; fill(x, floorRow, x + 1, floorRow, T.SPIKE); } // agua entre cascos
+        else if (ok(4, 2)) { w = 4; fill(x, floorRow - 1, x + 3, floorRow - 1, T.SOLID); } // pila de tablones
+      } else if (B === 'S') {
+        const roof = (() => { let y = floorRow; while (y > 2 && G.isSolidType(get(x + 1, y - 1))) y--; return y; })();
+        if (roof === floorRow && get(x + 1, floorRow) === T.SPIKE) { x++; continue; }
+        if (r < 0.35 && can(x, roof - 3, x + 3, roof - 1) && G.isSolidType(get(x, roof)) && G.isSolidType(get(x + 3, roof))) { w = 4; fill(x, roof - 2, x + 3, roof - 2, T.SOLID); fill(x, roof - 1, x, roof - 1, T.SOLID); fill(x + 3, roof - 1, x + 3, roof - 1, T.SOLID); } // depósito de agua
+        else if (r < 0.7 && can(x, roof - 4, x + 6, roof - 3)) { w = 7; plat(x, x + 6, roof - 3); } // cartel publicitario
+        else w = 2;
+      } else if (B === 'E') {
+        if (r < 0.45 && ok(12, 6)) { w = 12; fill(x, floorRow - 2, x + 1, floorRow - 1, T.SOLID); plat(x, x + 11, floorRow - 5); } // altillo con cajas
+        else if (r < 0.7 && ok(4, 4)) { w = 4; fill(x, floorRow - 3, x + 3, floorRow - 1, T.SOLID); fill(x - 2 < 1 ? x : x - 2, floorRow - 1, x - 1, floorRow - 1, T.SOLID); } // cámara de frío con escalón
+        else if (ok(2, 1)) { w = 2; fill(x, floorRow, x + 1, floorRow, T.SPIKE); } // desagüe de sangre
+      } else if (B === 'T') {
+        if (r < 0.35 && ok(4, 2)) { w = 4; fill(x, floorRow - 1, x + 3, floorRow - 1, T.SOLID); } // mesa de juego
+        else if (r < 0.7 && ok(10, 7)) { w = 10; plat(x, x + 5, floorRow - 3); plat(x + 4, x + 9, floorRow - 6); } // palcos
+        else if (ok(5, 3)) { w = 5; fill(x, floorRow - 2, x, floorRow - 1, T.SOLID); fill(x + 2, floorRow - 2, x + 2, floorRow - 1, T.SOLID); fill(x + 4, floorRow - 2, x + 4, floorRow - 1, T.SOLID); } // tragaperras
+      } else { // K
+        if (r < 0.4 && ok(3, 1)) { w = 3; fill(x, floorRow, x + 2, floorRow, T.SPIKE); } // charco de tinta
+        else if (ok(8, 5)) { w = 8; fill(x, floorRow - 3, x + 1, floorRow - 1, T.SOLID); fill(x + 6, floorRow - 3, x + 7, floorRow - 1, T.SOLID); plat(x + 2, x + 5, floorRow - 4); } // costillas con puente
+      }
+      if (w) reserve(x - 1, floorRow - 6, x + w, floorRow);
+      x += Math.max(w, 1) + rnd.int(1, 4);
     }
-    // estalactitas
-    for (let i = 0; i < room.w * 4; i++) {
-      const x = rnd.int(2, W - 3), h = rnd.int(1, 2);
-      if (isRes(x - 1, 0, x + 1, h + 3)) continue;
-      for (let yy = 1; yy <= h; yy++) set(x, yy, T.SOLID);
-    }
+    // 3) en salas altas: escaleras de incendios / balcones por cada columna de celdas
+    if (room.h > 1) for (let i = 0; i < room.w; i++) fireEscape(i * CW + 4 + rnd.int(0, 3), 4);
   }
 
   // lugares donde se puede estar de pie (para colocar cosas)
@@ -832,21 +868,15 @@ function tileSprite(bk, type, mask, v) {
     const gr = g.createLinearGradient(0, 0, 0, TILE);
     gr.addColorStop(0, B.tile); gr.addColorStop(1, dn ? B.tileDark : shade(B.tile, -0.18));
     g.fillStyle = gr; g.fillRect(0, 0, TILE, TILE);
-    // textura por bioma
-    g.globalAlpha = 0.25;
-    if (bk === 'V' || bk === 'T' || bk === 'K') { // ladrillo
-      g.strokeStyle = B.tileDark; g.lineWidth = 1;
-      const off = v % 2 ? 8 : 0;
-      g.beginPath(); g.moveTo(0, 16); g.lineTo(32, 16); g.moveTo(off + 12, 0); g.lineTo(off + 12, 16); g.moveTo((off + 26) % 32, 16); g.lineTo((off + 26) % 32, 32); g.stroke();
-    } else if (bk === 'C') {
-      g.strokeStyle = B.tileDark; g.lineWidth = 2; g.beginPath(); g.ellipse(16, 16 + v * 3, 14, 4, 0.2 * v, 0, Math.PI * 2); g.stroke();
-    } else if (bk === 'S') {
-      g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); g.moveTo(4, 28); g.lineTo(14 + v * 3, 6); g.lineTo(26, 24); g.stroke();
-    } else if (bk === 'E') {
-      g.strokeStyle = '#ff7aa0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 10 + v * 5); g.bezierCurveTo(10, 2, 20, 30, 32, 14 + v * 3); g.stroke();
-    } else if (bk === 'J') {
-      g.fillStyle = '#2b4a30'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(rnd() * 32, rnd() * 32, 2 + rnd() * 3, 0, 7); g.fill(); }
-    }
+    // textura por distrito
+    g.globalAlpha = 0.3; g.lineWidth = 1; g.strokeStyle = B.tileDark; g.fillStyle = B.tileDark;
+    if (bk === 'V') { g.strokeRect(0.5, 0.5, 31, 31); g.beginPath(); g.moveTo(0, 10 + v * 6); g.lineTo(9 + v * 5, 14); g.lineTo(20, 9); g.stroke(); } // losas de hormigón agrietadas
+    else if (bk === 'C') { const off = v % 2 ? 0 : 8; for (const y of [0, 8, 16, 24]) { g.strokeRect(-0.5 + ((y / 8) % 2 ? off : 0), y + 0.5, 16, 8); g.strokeRect(15.5 + ((y / 8) % 2 ? off : 0), y + 0.5, 16, 8); } } // ladrillo de alcantarilla
+    else if (bk === 'J') { g.strokeRect(0.5, 0.5, 31, 31); for (const [x, y] of [[4, 4], [28, 4], [4, 28], [28, 28]]) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); } g.fillStyle = '#8a3a14'; g.fillRect(6 + v * 6, 12, 6, 10); } // chapa oxidada con remaches
+    else if (bk === 'S') { g.beginPath(); for (let y = 6; y < 32; y += 8) { g.moveTo(0, y); g.lineTo(32, y); } g.stroke(); } // tela asfáltica
+    else if (bk === 'E') { g.strokeStyle = '#8a8478'; g.strokeRect(0.5, 0.5, 15, 15); g.strokeRect(16.5, 0.5, 15, 15); g.strokeRect(0.5, 16.5, 15, 15); g.strokeRect(16.5, 16.5, 15, 15); g.fillStyle = '#7a1020'; if (v === 1) { g.globalAlpha = 0.5; g.fillRect(10, 18, 3, 12); } } // azulejo blanco
+    else if (bk === 'T') { g.strokeStyle = '#d9b44a'; g.strokeRect(2.5, 2.5, 27, 27); g.beginPath(); g.moveTo(16, 6); g.lineTo(26, 16); g.lineTo(16, 26); g.lineTo(6, 16); g.closePath(); g.stroke(); } // mármol verde con oro
+    else { g.strokeStyle = '#7a5aff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 8 + v * 6); g.bezierCurveTo(10, 30, 22, 0, 32, 18); g.stroke(); } // carne con venas de tinta
     g.globalAlpha = 0.18; g.fillStyle = '#000';
     for (let i = 0; i < 5; i++) g.fillRect(rnd() * 30, rnd() * 30, 2, 2);
     g.globalAlpha = 1;
@@ -859,9 +889,9 @@ function tileSprite(bk, type, mask, v) {
       g.fillStyle = B.edge; g.fillRect(0, 0, TILE, 9);
       g.fillStyle = B.top; g.fillRect(0, 0, TILE, 6);
       g.fillStyle = shade(B.top, 0.4); g.fillRect(0, 0, TILE, 2);
-      // hierba / costra
-      g.fillStyle = B.top;
-      for (let i = 0; i < 5; i++) { const x = rnd() * 30; g.beginPath(); g.moveTo(x, 1); g.lineTo(x + 2, -4 - rnd() * 3); g.lineTo(x + 4, 1); g.fill(); }
+      if (bk === 'V' || bk === 'S') { g.fillStyle = shade(B.top, -0.3); for (let x = 0; x < 32; x += 8) g.fillRect(x, 6, 7, 2); } // bordillo / pretil
+      else if (bk === 'C' || bk === 'K') { g.fillStyle = bk === 'C' ? 'rgba(157,255,58,0.5)' : 'rgba(176,122,255,0.5)'; g.fillRect(rnd() * 24, 6, 6, 3 + rnd() * 6); } // limo / tinta que chorrea
+      else if (bk === 'T') { g.fillStyle = '#7a1020'; g.fillRect(0, 6, TILE, 3); } // alfombra roja
     }
     if (type === TT.CRACK) {
       g.strokeStyle = '#1a0d08'; g.lineWidth = 2; g.beginPath();
@@ -869,18 +899,39 @@ function tileSprite(bk, type, mask, v) {
       g.strokeStyle = '#7a1020'; g.lineWidth = 0.8; g.stroke();
     }
   } else if (type === TT.PLAT) {
-    g.fillStyle = B.edge; g.fillRect(0, 0, TILE, 11);
-    g.fillStyle = B.plat; g.fillRect(lf ? 2 : 0, 1, TILE - (lf ? 2 : 0) - (rt ? 2 : 0), 8);
-    g.fillStyle = shade(B.plat, 0.35); g.fillRect(0, 1, TILE, 2);
-    g.fillStyle = B.edge;
-    if (lf) { g.fillRect(4, 10, 3, 8); }
-    if (rt) { g.fillRect(TILE - 7, 10, 3, 8); }
-    g.globalAlpha = 0.3; g.fillRect(10 + v * 4, 3, 1, 5); g.globalAlpha = 1;
+    if (bk === 'V' || bk === 'S') { // rejilla de escalera de incendios
+      g.fillStyle = '#1a1a22'; g.fillRect(0, 0, TILE, 4); g.fillRect(0, 8, TILE, 2);
+      g.fillStyle = '#4a4a56'; for (let x = 1; x < 32; x += 4) g.fillRect(x, 1, 2, 8);
+      if (lf || rt) { g.fillStyle = '#1a1a22'; g.fillRect(lf ? 1 : TILE - 3, -6, 2, 16); }
+    } else if (bk === 'C') { // tubería
+      g.fillStyle = '#2a3226'; g.fillRect(0, 0, TILE, 10); g.fillStyle = '#5a6a4a'; g.fillRect(0, 2, TILE, 4);
+      if (v === 0) { g.fillStyle = '#7a8a5a'; g.fillRect(12, 0, 4, 10); }
+    } else if (bk === 'J') { // tablón de cubierta
+      g.fillStyle = B.edge; g.fillRect(0, 0, TILE, 9); g.fillStyle = '#7a5a3a'; g.fillRect(lf ? 1 : 0, 1, TILE - (lf ? 1 : 0) - (rt ? 1 : 0), 6);
+      g.fillStyle = '#4a3020'; g.fillRect(10 + v * 5, 1, 1, 6);
+    } else if (bk === 'E') { // raíl con ganchos
+      g.fillStyle = '#5a5a64'; g.fillRect(0, 0, TILE, 6); g.fillStyle = '#9a9aa6'; g.fillRect(0, 1, TILE, 2);
+      g.strokeStyle = '#9a9aa6'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(16, 6); g.lineTo(16, 12); g.arc(19, 12, 3, Math.PI, Math.PI * 2.4, true); g.stroke();
+    } else if (bk === 'T') { // palco dorado
+      g.fillStyle = '#3a1010'; g.fillRect(0, 0, TILE, 6); g.fillStyle = '#d9b44a'; g.fillRect(0, 0, TILE, 2);
+      g.fillStyle = '#d9b44a'; for (let x = 3; x < 32; x += 7) g.fillRect(x, 6, 2, 8); g.fillRect(0, 13, TILE, 2);
+    } else { // membrana de tinta
+      g.fillStyle = '#1a1030'; g.beginPath(); g.moveTo(0, 0); g.lineTo(32, 0); g.lineTo(32, 6); g.quadraticCurveTo(16, 14, 0, 6); g.fill();
+      g.fillStyle = 'rgba(176,122,255,0.6)'; g.fillRect(0, 0, TILE, 2);
+    }
   } else if (type === TT.SPIKE) {
-    g.fillStyle = B.edge; g.fillRect(0, 26, TILE, 6);
-    for (let i = 0; i < 4; i++) {
-      const x = i * 8; g.fillStyle = B.edge; g.beginPath(); g.moveTo(x - 1, 28); g.lineTo(x + 4, 8 + (i + v) % 2 * 4); g.lineTo(x + 9, 28); g.fill();
-      g.fillStyle = B.spike; g.beginPath(); g.moveTo(x + 1, 27); g.lineTo(x + 4, 11 + (i + v) % 2 * 4); g.lineTo(x + 7, 27); g.fill();
+    if (bk === 'C' || bk === 'K' || bk === 'J' || bk === 'V') { // líquido: ácido, tinta, agua sucia del puerto
+      const col = bk === 'C' ? ['#2a5a10', '#9dff3a'] : bk === 'K' ? ['#100a20', '#b07aff'] : ['#0a1a2a', '#6aa8c8'];
+      g.fillStyle = col[0]; g.fillRect(0, 12, TILE, 20); g.fillStyle = col[1]; g.globalAlpha = 0.8;
+      g.beginPath(); g.moveTo(0, 13); for (let x = 0; x <= 32; x += 8) g.quadraticCurveTo(x + 4, 10 + (v % 2) * 2, x + 8, 13); g.lineTo(32, 16); g.lineTo(0, 16); g.fill(); g.globalAlpha = 1;
+    } else if (bk === 'S') { // vacío entre edificios: solo se ve la calle muy abajo
+      g.fillStyle = '#05040a'; g.fillRect(0, 0, TILE, TILE); g.fillStyle = 'rgba(255,214,140,0.35)'; g.fillRect(6 + v * 7, 22, 3, 2);
+    } else if (bk === 'E') { // cuchillas de la cadena de despiece
+      g.fillStyle = '#3a3a44'; g.fillRect(0, 26, TILE, 6);
+      for (let i = 0; i < 2; i++) { g.fillStyle = '#d8dce6'; g.beginPath(); g.moveTo(2 + i * 16, 26); g.lineTo(9 + i * 16, 10 + v * 2); g.lineTo(14 + i * 16, 26); g.fill(); }
+    } else { // T: cristales rotos de copas
+      g.fillStyle = '#1a3a2a'; g.fillRect(0, 28, TILE, 4);
+      for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(220,240,255,0.85)'; const x = 2 + i * 6; g.beginPath(); g.moveTo(x, 29); g.lineTo(x + 2 + (i + v) % 3, 16 + ((i * 5 + v) % 8)); g.lineTo(x + 5, 29); g.fill(); }
     }
   } else if (type === TT.CRYSTAL) {
     // cristal de neón: vidrio con un tubo encendido dentro
@@ -1357,6 +1408,11 @@ class Player {
     this.hook = { x: best.x, y: best.y, t: 0, r: best }; this.slam = false; this.dashT = 0; this.face = best.x > c.x ? 1 : -1;
     G.Audio.sfx('hook'); return true;
   }
+  wallAt(room, dir) {
+    const px = dir < 0 ? this.x - 2 : this.x + this.w + 2;
+    for (const py of [this.y + 10, this.y + this.h - 10]) { const v = Phys.tile(room, Math.floor(px / TILE), Math.floor(py / TILE)); if (v !== -1 && v !== TT.BARS && G.isSolidType(v)) return true; }
+    return false;
+  }
   physics(dt, room, mx, up, down) {
     const g = G.game;
     if (this.slam) {
@@ -1365,7 +1421,12 @@ class Player {
       const target = mx * C.run;
       const acc = this.onGround ? C.accG : C.accA;
       if (this.atkT > 0 && this.onGround) this.vx = G.approach(this.vx, 0, 1400 * dt);
+      else if (this.wallLock > 0) this.wallLock -= dt; // tras el impulso de pared, el mando no frena la patada
       else this.vx = G.approach(this.vx, target, acc * dt);
+      // pared: Lía se agarra y se desliza; desde ahí puede saltar a la pared de enfrente
+      const wd = this.onGround ? 0 : (this.wallAt(room, -1) ? -1 : this.wallAt(room, 1) ? 1 : 0);
+      this.wall = wd && mx === wd ? wd : 0;
+      if (this.wall && this.vy > 110) { this.vy = 110; if (Math.random() < 0.3) G.FX.add({ x: this.x + (wd > 0 ? this.w : 0), y: this.y + 30, vx: 0, vy: -20, life: 0.3, max: 0.3, col: 'rgba(200,200,220,0.6)', size: 2, g: 0, drag: 1 }); }
       if (mx && this.atkT <= 0) this.face = mx;
       // salto
       if (this.jumpBuf > 0 && !g.cutscene) {
@@ -1373,6 +1434,9 @@ class Player {
         else if (this.onGround || this.coyote > 0) {
           this.vy = -C.jumpV; this.onGround = false; this.coyote = 0; this.jumpBuf = 0; G.Audio.sfx('jump');
           G.FX.burst(this.x + 8, this.y + this.h, 6, 'rgba(255,255,255,0.5)', 80, { g: 0, life: 0.3 });
+        } else if (this.wall && this.vy > 0) {
+          this.vy = -C.jumpV * 0.9; this.vx = -this.wall * 330; this.face = -this.wall; this.wallLock = 0.16; this.jumpBuf = 0; G.Audio.sfx('jump');
+          G.FX.burst(this.x + (this.wall > 0 ? this.w : 0), this.y + 24, 6, 'rgba(255,255,255,0.5)', 80, { g: 0, life: 0.3 });
         } else if (this.canDJ && this.has('djump')) {
           this.vy = -C.djV; this.canDJ = false; this.jumpBuf = 0; G.Audio.sfx('djump');
           G.FX.ring(this.x + 8, this.y + this.h, 4, 26, 'rgba(120,255,230,1)', 0.35, 2);
@@ -3989,7 +4053,7 @@ const A = G.Auto = {
   abKey() { return g.save.ab.djump ? 'dj' : '-'; },
   nodeAtPlayer(nav) {
     const p = g.player, cx = p.x + p.w / 2, ty = Math.floor((p.y + p.h + 3) / TILE);
-    for (const ox of [0, -6, 6]) { const n = nav.nodes.get(ty * nav.W + Math.floor((cx + ox) / TILE)); if (n) return n; }
+    for (const ox of [0, -6, 6, -20, 20]) { const n = nav.nodes.get(ty * nav.W + Math.floor((cx + ox) / TILE)); if (n) return n; }
     return null;
   },
   route(nav, start, goals) {
@@ -4042,6 +4106,10 @@ const A = G.Auto = {
     const p = g.player, r = g.room;
     if (p.hp <= 1) { p.hp = g.save.maxHp; G.FX.text(p.x + 8, p.y - 14, 'MODO PRUEBA: vida', '#ffc07a'); }
     const abN = Object.keys(g.save.ab).length;
+    if (this.roomId !== r.id) {
+      const h = this.hist = (this.hist || []).concat(r.id).slice(-6);
+      if (h.length === 6 && h[0] === h[2] && h[2] === h[4] && h[1] === h[3] && h[3] === h[5]) { for (const e of g.enemies) if (e.alive) e.takeHit(999, 0, p); this.hist = []; G.FX.text(p.x + 8, p.y - 14, 'MODO PRUEBA: sala despejada', '#ffc07a'); }
+    }
     if (this.roomId !== r.id) { this.roomId = r.id; this.plan = null; this.glide = null; g.autoGlide = false; this.exitT = 0; this.skipItem = null; this.waitT = 0; this.goal = this.pickGoal(); this.stats.rooms++; }
     if (abN !== this.abN) { this.abN = abN; this.goal = this.pickGoal(); this.plan = null; }
     if (this.glide) { this.doGlide(dt); return; }
@@ -4055,7 +4123,18 @@ const A = G.Auto = {
     const foe = this.nearFoe();
     if (p.hp <= 2 && p.res >= 33 && !foe && p.onGround) { this.hold('heal'); return; }
     if (foe && this.fightT < 4) { this.fightT += dt; this.attackFoe(foe); return; }
+    if (foe && this.fightT >= 4) { // ayuda del modo prueba: el enemigo que bloquea el paso cae con un eco dirigido
+      const c = p.center(); this.beam = { x0: c.x, y0: c.y, x1: foe.x + foe.w / 2, y1: foe.y + foe.h / 2, t: 0.3 };
+      G.Audio.sfx('echo'); foe.takeHit(999, 0, p); this.fightT = 0; return;
+    }
     if (!foe) this.fightT = 0;
+    // si el plan no avanza en 3 s, despeja al enemigo más cercano que esté empujando
+    const pi = this.plan ? this.plan.i : -1;
+    if (pi !== this.lastPi) { this.lastPi = pi; this.stallT = 0; } else if ((this.stallT = (this.stallT || 0) + dt) > 3) {
+      this.stallT = 0; const c = p.center(); let best = null, bd = 260;
+      for (const e of g.enemies) if (e.alive) { const d = G.dist(e.x + e.w / 2, e.y + e.h / 2, c.x, c.y); if (d < bd) { bd = d; best = e; } }
+      if (best) { this.beam = { x0: c.x, y0: c.y, x1: best.x + best.w / 2, y1: best.y + best.h / 2, t: 0.3 }; G.Audio.sfx('echo'); best.takeHit(999, 0, p); }
+    }
     this.navigate(dt);
   },
   nearFoe() {

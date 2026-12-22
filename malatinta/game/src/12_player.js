@@ -186,6 +186,11 @@ class Player {
     this.hook = { x: best.x, y: best.y, t: 0, r: best }; this.slam = false; this.dashT = 0; this.face = best.x > c.x ? 1 : -1;
     G.Audio.sfx('hook'); return true;
   }
+  wallAt(room, dir) {
+    const px = dir < 0 ? this.x - 2 : this.x + this.w + 2;
+    for (const py of [this.y + 10, this.y + this.h - 10]) { const v = Phys.tile(room, Math.floor(px / TILE), Math.floor(py / TILE)); if (v !== -1 && v !== TT.BARS && G.isSolidType(v)) return true; }
+    return false;
+  }
   physics(dt, room, mx, up, down) {
     const g = G.game;
     if (this.slam) {
@@ -194,7 +199,12 @@ class Player {
       const target = mx * C.run;
       const acc = this.onGround ? C.accG : C.accA;
       if (this.atkT > 0 && this.onGround) this.vx = G.approach(this.vx, 0, 1400 * dt);
+      else if (this.wallLock > 0) this.wallLock -= dt; // tras el impulso de pared, el mando no frena la patada
       else this.vx = G.approach(this.vx, target, acc * dt);
+      // pared: Lía se agarra y se desliza; desde ahí puede saltar a la pared de enfrente
+      const wd = this.onGround ? 0 : (this.wallAt(room, -1) ? -1 : this.wallAt(room, 1) ? 1 : 0);
+      this.wall = wd && mx === wd ? wd : 0;
+      if (this.wall && this.vy > 110) { this.vy = 110; if (Math.random() < 0.3) G.FX.add({ x: this.x + (wd > 0 ? this.w : 0), y: this.y + 30, vx: 0, vy: -20, life: 0.3, max: 0.3, col: 'rgba(200,200,220,0.6)', size: 2, g: 0, drag: 1 }); }
       if (mx && this.atkT <= 0) this.face = mx;
       // salto
       if (this.jumpBuf > 0 && !g.cutscene) {
@@ -202,6 +212,9 @@ class Player {
         else if (this.onGround || this.coyote > 0) {
           this.vy = -C.jumpV; this.onGround = false; this.coyote = 0; this.jumpBuf = 0; G.Audio.sfx('jump');
           G.FX.burst(this.x + 8, this.y + this.h, 6, 'rgba(255,255,255,0.5)', 80, { g: 0, life: 0.3 });
+        } else if (this.wall && this.vy > 0) {
+          this.vy = -C.jumpV * 0.9; this.vx = -this.wall * 330; this.face = -this.wall; this.wallLock = 0.16; this.jumpBuf = 0; G.Audio.sfx('jump');
+          G.FX.burst(this.x + (this.wall > 0 ? this.w : 0), this.y + 24, 6, 'rgba(255,255,255,0.5)', 80, { g: 0, life: 0.3 });
         } else if (this.canDJ && this.has('djump')) {
           this.vy = -C.djV; this.canDJ = false; this.jumpBuf = 0; G.Audio.sfx('djump');
           G.FX.ring(this.x + 8, this.y + this.h, 4, 26, 'rgba(120,255,230,1)', 0.35, 2);

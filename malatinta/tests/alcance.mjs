@@ -11,10 +11,10 @@ const r = await page.evaluate(() => {
   const p = () => g.player;
   const box = () => { const pl = p(); pl.atkDir = 'f'; pl.atkCombo = 0; return pl.attackBox().w; };
   out.widths.push(box());
-  for (const id of ['V4', 'C2', 'J1']) {
+  for (const id of ['V4', 'C6', 'S6']) {
     g.loadRoom(id); const it = g.items.find(i => i.kind === 'reach'); out.rooms.push(id + ':' + !!it);
     if (!it) continue;
-    const pl = p(); pl.place(it.x - pl.w / 2, it.y - 20 - pl.h / 2); pl.vx = pl.vy = 0; g.update(1 / 60);
+    const pl = p(); pl.place(it.x - pl.w / 2, it.y - 20 - pl.h / 2); pl.vx = pl.vy = 0; for (let k = 0; k < 20 && !it.taken; k++) g.update(1 / 60);
     out.toasts.push(g.toast && g.toast.title); out.widths.push(box());
     g.loadRoom(id); out.rooms.push(id + ' tras recoger:' + !!g.items.find(i => i.kind === 'reach'));
   }

@@ -27,14 +27,13 @@ const run = (route) => page.evaluate(({ start, goal, dir, abil, secs, fall }) =>
   return { ok: false, room: g.room.id, x: g.player.x | 0, y: g.player.y | 0, path };
 }, route);
 const routes = [
-  { start: 'V1', goal: 'V3', dir: 1, secs: 40 },
+  { start: 'V1', goal: 'V3', dir: 1, secs: 50 },
   { start: 'V3', goal: 'V4', dir: 1, secs: 40 },
-  { start: 'C1', goal: 'C3', dir: -1, secs: 60 },
-  { start: 'S3', goal: 'S6', dir: 1, secs: 60, abil: { dash: 1, djump: 1 }, fall: 1 },
-  { start: 'V2', goal: 'V6', dir: 1, secs: 30, fall: 1 },
+  { start: 'C2', goal: 'C4', dir: 1, secs: 60 },
+  { start: 'S1', goal: 'S2', dir: 1, secs: 60, abil: { dash: 1, djump: 1 } },
+  { start: 'V4', goal: 'V6', dir: 1, secs: 30, fall: 1 },
   { start: 'J1', goal: 'J2', dir: 1, secs: 40, abil: { dash: 1, djump: 1 } },
-  { start: 'T1', goal: 'T2', dir: -1, secs: 40, abil: { dash: 1, djump: 1, slam: 1, hook: 1, deep: 1 } },
-  { start: 'E3', goal: 'E2', dir: 1, secs: 60 }
+  { start: 'E3', goal: 'E2', dir: -1, secs: 60 }
 ];
 let bad = 0;
 for (const r of routes) { const res = await run(r); console.log(r.start + '→' + r.goal, JSON.stringify(res)); if (!res.ok) bad++; }

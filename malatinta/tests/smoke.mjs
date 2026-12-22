@@ -31,7 +31,7 @@ const st = await page.evaluate(() => ({ state: G.game.state, room: G.game.room.i
 console.log('estado', JSON.stringify(st));
 // recorrer todas las salas y renderizar
 const rooms = await page.evaluate(() => G.world.list.map(r => r.id));
-const shotsOf = ['V3', 'C3', 'C5', 'J2', 'J7', 'S3', 'S7', 'E2', 'E8', 'T2', 'T7', 'K2'];
+const shotsOf = ['V3', 'V7', 'C2', 'C3', 'J3', 'J7', 'S3', 'S7', 'E2', 'E7', 'T3', 'T7', 'K2'];
 for (const id of rooms) {
   await page.evaluate(id => { const g = G.game; g.state = 'play'; g.dialog = null; g.cutscene = false; g.save.flags['s:' + (G.world.rooms[id].o.story)] = 1; g.loadRoom(id); const s = G.world.rooms[id].gen.stand.find(s => s.floor) || G.world.rooms[id].gen.stand[0]; g.player.place(s.x * 32, s.y * 32 - 40); g.player.hp = 99; g.snapCam(); }, id);
   await page.waitForTimeout(shotsOf.includes(id) ? 1400 : 150);
