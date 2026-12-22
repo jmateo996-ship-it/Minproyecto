@@ -5,7 +5,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const b = await chromium.launch();
 const url = 'file://' + path.join(root, 'game/dist/index.html');
 // capturas
-const page = await b.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 });
+const page = await b.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2, locale: 'es-ES' }); // sin locale saldrían en inglés
 await page.goto(url); await page.waitForFunction(() => window.G && G.__ready); await page.waitForTimeout(400);
 await page.screenshot({ path: root + '/store/screenshot_1_titulo.png' });
 const scenes = [['C7', 3.2, 'screenshot_2_pastor'], ['J2', 1.5, 'screenshot_3_jardines'], ['T7', 2.4, 'screenshot_4_oyama'], ['E2', 1.5, 'screenshot_5_entranas'], ['K2', 3.5, 'screenshot_6_campana'], ['S3', 1.5, 'screenshot_7_salar']];

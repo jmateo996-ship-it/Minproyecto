@@ -7,15 +7,18 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 
 - 50 salas, 7 biomas, 6 minijefes + 6 jefes, 20 Ecos Perdidos, 5 corazones, 2 cuencos, **3 Eslabones de Alcance** (V4, C2, J1).
 - Progresión: dash@V6 (Badajo) → cuenco@C4 (Grillo) → doble salto@C7 (Pastor) → corazón@J4 (Hermanas) → golpe de campana@J7 (Reina) → gancho@S7 (Pata Ciega) → eco profundo@E7 (El Coro) → llave@T7 (Oyamá) → final K2.
-- Versión actual: **1.1.0** (versionCode 14), applicationId `com.ecodesal.juego`.
+- Versión en esta rama: **1.2.0** (versionCode 15), con idiomas; falta compilarla y firmarla. La firmada para Play es la 1.1.0 (código 14), solo en español, applicationId `com.ecodesal.juego`.
 
 ## Arquitectura
 - Juego en **JavaScript sin dependencias** (canvas 2D, arte vectorial procedural), módulos en `game/src/` con espacio global `G`:
-  `00_core` (entrada, audio, utilidades) · `01_world_data` (salas, conexiones, habilidades) · `02_story` (diálogos, prólogo, títulos de jefes) · `03_world` (generación de salas) · `10_render` · `12_player` · `13_enemies` · `14_bosses` · `15_ui` (táctil, menús, HUD, mapa) · `16_guide` (guía ilustrada de controles) · `20_game` (bucle, estados, guardado) · `21_auto` (modo prueba que juega solo, retroceso, lista de escenarios).
+  `00_core` (entrada, audio, utilidades) · `01_world_data` (salas, conexiones, habilidades) · `02_story` (diálogos, prólogo, títulos de jefes) · `03_world` (generación de salas) · `04_i18n` (idiomas) · `05_lang` (traducciones) · `10_render` · `12_player` · `13_enemies` · `14_bosses` · `15_ui` (táctil, menús, HUD, mapa) · `16_guide` (guía ilustrada de controles) · `20_game` (bucle, estados, guardado) · `21_auto` (modo prueba que juega solo, retroceso, lista de escenarios).
 - `node scripts/build.mjs` → `game/dist/index.html` (un único HTML de ~250 KB) y lo copia a `android/app/src/main/assets/index.html`.
 - **Android**: shell Kotlin con WebView + WebViewAssetLoader (`android/`). AGP 8.13, Gradle 8.14, Kotlin 2.2, SDK 36, mín. 26. Firma «upload» leída de `android/keystore.properties`.
   `cd android && ./gradlew bundleRelease assembleRelease` → AAB y APK en `app/build/outputs/`. Al publicar una versión nueva, sube versionCode/versionName en `android/app/build.gradle.kts`.
 - `demo/index.html`: copia de dist para la demo web (sin `viewport-fit=cover`, título «— demo»).
+
+## Idiomas
+Español (original), inglés, chino tradicional y japonés; se elige solo según el móvil (otros idiomas → inglés) y se cambia en Opciones › Idioma. El código sigue en español: `G.T` traduce al pintar. Un texto nuevo necesita su línea en `05_lang.js`; `tests/idiomas.mjs` avisa si falta o no cabe. Ficha de Play traducida: `docs/FICHA_IDIOMAS.md`. No hay voces grabadas. Las traducciones no las ha revisado un hablante nativo.
 
 ## Compra del juego completo
 Gratis hasta el Pastor de Polvo (C7); un pago (`juego_completo`, 2,99 €) desbloquea el resto. Juego: `game/src/18_store.js` (solo limita si existe el puente de Android; la web va entera). Android: `Store.kt`, Play Billing 9.2.1. La compra real solo se prueba instalando desde Google Play (prueba interna + probadores de licencias).
@@ -39,6 +42,7 @@ node tests/alcance.mjs          # eslabones de alcance
 node tests/rejas.mjs            # las rejas de los 12 jefes siempre se abren
 node tests/salidas.mjs          # ninguna sala sin salida, con cada habilidad
 node tests/compra.mjs           # juego completo: compra, cancelación, pendiente, restaurar, reembolso (tienda simulada)
+node tests/idiomas.mjs          # traducciones completas, que caben, y selector
 node tests/menus.mjs            # todas las ventanas: ✕, deslizar listas, sin ecos y con ecos
 node tests/inicio.mjs           # todo el menú de inicio, con y sin partida, directo y en marco aislado
 node tests/mapa.mjs             # mapa: se cierra solo con ✕, ampliar y arrastrar

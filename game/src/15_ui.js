@@ -6,9 +6,9 @@ const FONT_T = 'Georgia, "Times New Roman", serif', FONT = 'system-ui, -apple-sy
 G.FONT = FONT; G.FONT_T = FONT_T;
 
 G.wrap = function (ctx, text, maxW) {
-  const words = text.split(' '), lines = []; let line = '';
-  for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
-  if (line) lines.push(line); return lines;
+  const lines = []; let line = '';
+  for (const w of G.breaks(G.T(text))) { if (line && w !== ' ' && ctx.measureText(line + w).width > maxW) { lines.push(line.trimEnd()); line = w; } else if (line || w !== ' ') line += w; }
+  if (line.trim()) lines.push(line.trimEnd()); return lines;
 };
 function panel(ctx, x, y, w, h, a) {
   ctx.fillStyle = 'rgba(12,8,20,' + (a || 0.82) + ')'; ctx.strokeStyle = 'rgba(255,211,107,0.55)'; ctx.lineWidth = 1.5;
@@ -200,8 +200,8 @@ G.Menu = class {
 G.Dialog = class {
   constructor(lines, onEnd) { this.lines = lines; this.i = 0; this.chars = 0; this.onEnd = onEnd; this.done = false; }
   update(dt) {
-    const [who, text] = this.lines[this.i];
-    const prev = Math.floor(this.chars); this.chars = Math.min(text.length, this.chars + dt * 48);
+    const text = G.T(this.lines[this.i][1]);
+    const prev = Math.floor(this.chars); this.chars = Math.min(text.length, this.chars + dt * (G.cjk() ? 26 : 48));
     if (Math.floor(this.chars) > prev && Math.floor(this.chars) % 3 === 0) G.Audio.sfx('text');
     let adv = I.pressed('ok') || I.pressed('jump') || I.pressed('attack');
     if (Touch.takeTap()) adv = true; while (Touch.takeTap());
@@ -212,17 +212,17 @@ G.Dialog = class {
   }
   draw(ctx, time) {
     if (this.done) return;
-    const [who, text] = this.lines[this.i], c = G.CHARS[who] || G.CHARS.sys, W = G.VW, H = G.VH;
+    const who = this.lines[this.i][0], text = G.T(this.lines[this.i][1]), c = G.CHARS[who] || G.CHARS.sys, W = G.VW, H = G.VH;
     const w = Math.min(560, W - 40), x = (W - w) / 2, h = 86, y = H - h - 14;
     panel(ctx, x, y, w, h, 0.9);
     let tx = x + 14;
     if (c.name) {
       ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(x + 34, y + 43, 22, 0, 7); ctx.fill();
-      ctx.fillStyle = '#120a14'; ctx.font = 'bold 18px ' + FONT_T; ctx.textAlign = 'center'; ctx.fillText(c.name[0] === '?' ? '?' : c.name.replace('Maestra ', '').replace('Archicampanera ', '')[0], x + 34, y + 50);
+      ctx.fillStyle = '#120a14'; ctx.font = 'bold 18px ' + FONT_T; ctx.textAlign = 'center'; ctx.fillText(G.T(c.name.replace('Maestra ', '').replace('Archicampanera ', ''))[0], x + 34, y + 50);
       tx = x + 68;
       ctx.textAlign = 'left'; ctx.fillStyle = c.color; ctx.font = 'bold 12px ' + FONT; ctx.fillText(c.name, tx, y + 20);
     }
-    ctx.fillStyle = who === 'sys' ? '#d8cfe0' : '#fff'; ctx.font = (who === 'sys' || who === 'voz' || who === 'kayra' ? 'italic ' : '') + '13px ' + FONT; ctx.textAlign = 'left';
+    ctx.fillStyle = who === 'sys' ? '#d8cfe0' : '#fff'; ctx.font = (who === 'sys' || who === 'voz' || who === 'kayra' ? G.italic() : '') + '13px ' + FONT; ctx.textAlign = 'left';
     const lines = G.wrap(ctx, text.slice(0, Math.floor(this.chars)), x + w - tx - 14);
     lines.forEach((l, i) => ctx.fillText(l, tx, y + (c.name ? 40 : 28) + i * 17));
     if (this.chars >= text.length && Math.sin(time * 6) > 0) { ctx.fillStyle = '#ffd36b'; ctx.fillText('▼', x + w - 22, y + h - 10); }
@@ -275,7 +275,7 @@ G.drawHUD = function (ctx, g, time) {
     const w = Math.min(420, G.VW - 40), x = (G.VW - w) / 2, y = 60;
     panel(ctx, x, y, w, t.sub ? 52 : 32, 0.9);
     ctx.textAlign = 'center'; ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 14px ' + FONT_T; ctx.fillText(t.title, G.VW / 2, y + 21);
-    if (t.sub) { ctx.fillStyle = '#e8e0f0'; ctx.font = '11px ' + FONT; ctx.fillText(t.sub, G.VW / 2, y + 40); }
+    if (t.sub) { ctx.fillStyle = '#e8e0f0'; let fs = 11; ctx.font = '11px ' + FONT; while (fs > 8 && ctx.measureText(t.sub).width > w - 16) { fs -= 0.5; ctx.font = fs + 'px ' + FONT; } g.toastW = ctx.measureText(t.sub).width; ctx.fillText(t.sub, G.VW / 2, y + 40); }
     ctx.globalAlpha = 1;
   }
   // rótulo de zona / jefe
@@ -284,13 +284,13 @@ G.drawHUD = function (ctx, g, time) {
     ctx.globalAlpha = Math.max(0, k); ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, G.VH * 0.32, G.VW, 64);
     ctx.fillStyle = b.boss ? '#ff8a6a' : '#fff3d8'; ctx.font = 'bold ' + (b.boss ? 24 : 22) + 'px ' + FONT_T; ctx.fillText(b.title, G.VW / 2, G.VH * 0.32 + 30);
-    ctx.fillStyle = '#d8cfe0'; ctx.font = 'italic 12px ' + FONT; ctx.fillText(b.sub, G.VW / 2, G.VH * 0.32 + 50);
+    ctx.fillStyle = '#d8cfe0'; ctx.font = G.italic() + '12px ' + FONT; ctx.fillText(b.sub, G.VW / 2, G.VH * 0.32 + 50);
     ctx.globalAlpha = 1;
   }
   // frase corta (bark)
   if (g.bark) {
     const k = Math.min(1, g.bark.t * 3, (g.bark.dur - g.bark.t) * 2); ctx.globalAlpha = Math.max(0, k);
-    const c = G.CHARS[g.bark.who] || G.CHARS.sys; ctx.font = 'italic 13px ' + FONT; ctx.textAlign = 'center';
+    const c = G.CHARS[g.bark.who] || G.CHARS.sys; ctx.font = G.italic() + '13px ' + FONT; ctx.textAlign = 'center';
     ctx.fillStyle = '#000'; ctx.fillText(g.bark.text, G.VW / 2 + 1, 101); ctx.fillStyle = c.color; ctx.fillText(g.bark.text, G.VW / 2, 100); ctx.globalAlpha = 1;
   }
 };

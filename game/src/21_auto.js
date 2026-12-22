@@ -37,7 +37,7 @@ const A = G.Auto = {
     const st = g.state;
     if (st === 'intro' || st === 'ending') { if (g.introT > 3.4) this.press('ok'); return; }
     if (st === 'credits') { this.cardT += dt; if (this.cardT > 7) this.stop(); return; }
-    if (st === 'dialog') { const d = g.dialog; this.dlgT += dt; if (d && d.chars >= d.lines[d.i][1].length && this.dlgT > 1.6) { this.press('ok'); this.dlgT = 0; } return; }
+    if (st === 'dialog') { const d = g.dialog; this.dlgT += dt; if (d && d.chars >= G.T(d.lines[d.i][1]).length && this.dlgT > 1.6) { this.press('ok'); this.dlgT = 0; } return; }
     this.dlgT = 0;
     if (st === 'menu') { g.menu = null; g.state = 'play'; return; }
     if (st === 'map') { g.state = 'play'; return; }

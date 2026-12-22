@@ -302,7 +302,9 @@ const g = G.game = {
   optionsMenu(back) {
     const o = this.opts;
     const pct = v => Math.round(v * 100) + '%';
+    const turn = d => { const L = G.LANGS, i = L.findIndex(l => l[0] === G.lang); o.lang = L[(i + d + L.length) % L.length][0]; G.setLang(o.lang); this.saveOpts(); };
     const items = [
+      { label: 'Idioma', right: () => '◀ ' + G.LANGS.find(l => l[0] === G.lang)[1] + ' ▶', adjust: turn, action: () => turn(1) },
       { label: 'Música', right: () => '◀ ' + pct(o.music) + ' ▶', adjust: d => { o.music = G.clamp(Math.round((o.music + d * 0.1) * 10) / 10, 0, 1); G.Audio.vol.music = o.music; G.Audio.setVol(); this.saveOpts(); }, action: () => { } },
       { label: 'Efectos', right: () => '◀ ' + pct(o.sfx) + ' ▶', adjust: d => { o.sfx = G.clamp(Math.round((o.sfx + d * 0.1) * 10) / 10, 0, 1); G.Audio.vol.sfx = o.sfx; G.Audio.setVol(); G.Audio.sfx('ui'); this.saveOpts(); }, action: () => { } },
       { label: 'Ahorro de batería', right: () => o.lowFx ? 'SÍ' : 'NO', action: () => { o.lowFx = !o.lowFx; G.lowFx = o.lowFx; G.resize(); this.saveOpts(); } },
@@ -479,7 +481,7 @@ const g = G.game = {
     if (this.state === 'dialog' && this.dialog) this.dialog.draw(ctx, this.t);
     if (this.state === 'map') G.drawMap(ctx, this, this.t);
     if (this.state === 'menu' && this.menu) this.menu.draw(ctx);
-    if (this.state === 'dead') { ctx.fillStyle = 'rgba(240,240,250,' + Math.min(1, this.deadT / 1.5) + ')'; ctx.fillRect(0, 0, VW, VH); ctx.fillStyle = 'rgba(60,60,80,' + Math.min(1, this.deadT / 1.5) + ')'; ctx.font = 'italic 16px ' + FONT_T; ctx.textAlign = 'center'; ctx.fillText('La sal te cubre... pero tu eco sigue sonando.', VW / 2, VH / 2); }
+    if (this.state === 'dead') { ctx.fillStyle = 'rgba(240,240,250,' + Math.min(1, this.deadT / 1.5) + ')'; ctx.fillRect(0, 0, VW, VH); ctx.fillStyle = 'rgba(60,60,80,' + Math.min(1, this.deadT / 1.5) + ')'; ctx.font = G.italic() + '16px ' + FONT_T; ctx.textAlign = 'center'; ctx.fillText('La sal te cubre... pero tu eco sigue sonando.', VW / 2, VH / 2); }
     if (this.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + this.fade + ')'; ctx.fillRect(0, 0, VW, VH); }
   },
   drawItem(ctx, it) {
@@ -535,14 +537,14 @@ const g = G.game = {
       ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, 0, VW, VH);
       ctx.font = 'bold 46px ' + FONT_T; ctx.fillStyle = '#120a14'; ctx.fillText('ECO DE SAL', VW / 2 + 2, 84);
       const gr = ctx.createLinearGradient(0, 50, 0, 90); gr.addColorStop(0, '#fff3c8'); gr.addColorStop(1, '#ffb347'); ctx.fillStyle = gr; ctx.fillText('ECO DE SAL', VW / 2, 82);
-      ctx.font = 'italic 13px ' + FONT_T; ctx.fillStyle = '#f2e6ff'; ctx.fillText('«Durante mil años os he llevado. Nadie me preguntó adónde.»', VW / 2, 110);
+      ctx.font = G.italic() + '13px ' + FONT_T; ctx.fillStyle = '#f2e6ff'; const quote = '«Durante mil años os he llevado. Nadie me preguntó adónde.»'; let qs = 13; while (qs > 9 && ctx.measureText(quote).width > VW - 24) { qs -= 0.5; ctx.font = G.italic() + qs + 'px ' + FONT_T; } ctx.fillText(quote, VW / 2, 110);
       if (this.menu) { this.menu.opts.noBg = true; ctx.save(); ctx.translate(0, 50); this.menu.draw(ctx); ctx.restore(); this.menu.rects.forEach(r => r.y += 50); }
-      ctx.font = '9px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText('v1.0 · Un juego original', VW / 2, VH - 8);
+      ctx.font = '9px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText('v1.2 · Un juego original', VW / 2, VH - 8);
     } else if (this.state === 'intro' || this.state === 'ending') {
       const cards = this.state === 'intro' ? G.PROLOGUE : G.ENDINGS[this.endKind];
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, VW, VH);
       const txt = cards[Math.min(this.introI, cards.length - 1)] || '';
-      ctx.globalAlpha = Math.min(1, this.introT * 1.5); ctx.fillStyle = '#fff3e0'; ctx.font = 'italic 17px ' + FONT_T;
+      ctx.globalAlpha = Math.min(1, this.introT * 1.5); ctx.fillStyle = '#fff3e0'; ctx.font = G.italic() + '17px ' + FONT_T;
       const lines = G.wrap(ctx, txt, Math.min(520, VW - 60)); lines.forEach((l, i) => ctx.fillText(l, VW / 2, VH / 2 - (lines.length - 1) * 12 + i * 24));
       ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 4); ctx.font = '10px ' + FONT; ctx.fillStyle = '#ffd36b'; ctx.fillText('toca o pulsa para continuar', VW / 2, VH - 20); ctx.globalAlpha = 1;
     } else if (this.state === 'credits') {
@@ -626,6 +628,7 @@ G.onAppPause = function () { if (g.save && g.state !== 'title') g.writeSave(); i
 G.boot = function () {
   G.canvas = document.getElementById('game'); const ctx = G.canvas.getContext('2d', { alpha: false });
   try { const o = JSON.parse(localStorage.getItem('ecodesal_opts')); if (o) Object.assign(g.opts, o); } catch (e) { }
+  G.i18nCanvas(ctx); G.setLang(g.opts.lang || G.detectLang());
   G.lowFx = g.opts.lowFx; G.Audio.vol.music = g.opts.music; G.Audio.vol.sfx = g.opts.sfx;
   G.buildWorld(); G.Store.init(); I.init(); G.Touch.init(G.canvas);
   window.addEventListener('resize', G.resize); G.resize();
