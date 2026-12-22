@@ -18,6 +18,8 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 - `demo/index.html`: copia de dist para la demo web (sin `viewport-fit=cover`, título «— demo»).
 
 ## ⚠️ Claves de firma (NO están en git)
+**Claves nuevas desde el 22/12/2026** (sustituyen a las anteriores en Eco de Sal). Huella SHA-1 del certificado de subida: `BF:5D:B9:13:CB:89:A5:A4:7E:95:CA:8B:8D:21:B1:16:07:FA:0F:3C`. Comprobar que el AAB lleva esta huella antes de subirlo.
+
 `android/upload-keystore.jks` y `android/keystore.properties` están en `.gitignore`. **Guarda las copias que te envié**: sin ese keystore no podrás actualizar la app en Google Play. En un chat nuevo, súbelos de nuevo a `android/` antes de compilar el AAB.
 
 ## Pruebas
