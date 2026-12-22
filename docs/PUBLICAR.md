@@ -31,7 +31,8 @@ Para cada actualización, sube `versionCode` (y `versionName`) en `android/app/b
 - **Icono**: `store/icon_512.png`. **Gráfico destacado**: `store/feature_graphic_1024x500.png`.
 - **Capturas** (horizontal, 1920×1080): `store/screenshot_*.png`.
 - **Clasificación de contenido** (cuestionario IARC): violencia fantástica sin sangre → previsiblemente PEGI 7 / Everyone 10+.
-- **Seguridad de los datos**: la app **no recopila ni comparte datos**. No pide permisos, no usa internet y guarda la partida solo en el dispositivo.
+- **Seguridad de los datos**: el desarrollador **no recopila ni comparte datos**; la partida se guarda en el dispositivo. La app lleva la biblioteca de compras de Google Play: revisa lo que Google pida declarar sobre ella al rellenar el formulario.
+- **Compras en la app**: sí. Producto de pago único, ID `juego_completo`, 2,99 €. Nombre: «Juego completo». Descripción: «Desbloquea todas las regiones, los 12 jefes y los dos finales. Un solo pago.» Tiene que estar **activo**.
 - **Anuncios**: no contiene anuncios.
 - **Política de privacidad**: https://ecodesal-pruebas.exodo2942.workers.dev/privacidad
 - **Público objetivo**: 13-15, 16-17 y 18+ (no marcar edades infantiles: hay combate).
@@ -51,6 +52,9 @@ Eres Iru, una aprendiz de campanera que nació ciega pero "ve" con el eco. Golpe
 • 20 Ecos Perdidos que reconstruyen una historia que el Consejo quiso enterrar.
 • Dos finales.
 • Controles táctiles pensados para móvil, con soporte para mando y teclado.
-• Sin anuncios, sin conexión, sin recopilación de datos.
+• Sin anuncios y sin recopilación de datos. Se juega sin conexión.
+
+EMPIEZA GRATIS
+Juega gratis las primeras 13 salas, hasta vencer al Pastor de Polvo. Si quieres seguir, un único pago desbloquea el juego completo para siempre.
 
 Durante mil años la llevaron. Nadie le preguntó adónde quería ir.

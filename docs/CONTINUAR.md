@@ -7,7 +7,7 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 
 - 50 salas, 7 biomas, 6 minijefes + 6 jefes, 20 Ecos Perdidos, 5 corazones, 2 cuencos, **3 Eslabones de Alcance** (V4, C2, J1).
 - Progresión: dash@V6 (Badajo) → cuenco@C4 (Grillo) → doble salto@C7 (Pastor) → corazón@J4 (Hermanas) → golpe de campana@J7 (Reina) → gancho@S7 (Pata Ciega) → eco profundo@E7 (El Coro) → llave@T7 (Oyamá) → final K2.
-- Versión actual: **1.0.12** (versionCode 13), applicationId `com.ecodesal.juego`.
+- Versión actual: **1.1.0** (versionCode 14), applicationId `com.ecodesal.juego`.
 
 ## Arquitectura
 - Juego en **JavaScript sin dependencias** (canvas 2D, arte vectorial procedural), módulos en `game/src/` con espacio global `G`:
@@ -16,6 +16,9 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 - **Android**: shell Kotlin con WebView + WebViewAssetLoader (`android/`). AGP 8.13, Gradle 8.14, Kotlin 2.2, SDK 36, mín. 26. Firma «upload» leída de `android/keystore.properties`.
   `cd android && ./gradlew bundleRelease assembleRelease` → AAB y APK en `app/build/outputs/`. Al publicar una versión nueva, sube versionCode/versionName en `android/app/build.gradle.kts`.
 - `demo/index.html`: copia de dist para la demo web (sin `viewport-fit=cover`, título «— demo»).
+
+## Compra del juego completo
+Gratis hasta el Pastor de Polvo (C7); un pago (`juego_completo`, 2,99 €) desbloquea el resto. Juego: `game/src/18_store.js` (solo limita si existe el puente de Android; la web va entera). Android: `Store.kt`, Play Billing 9.2.1. La compra real solo se prueba instalando desde Google Play (prueba interna + probadores de licencias).
 
 ## ⚠️ Claves de firma (NO están en git)
 **Claves nuevas desde el 22/12/2026** (sustituyen a las anteriores en Eco de Sal). Huella SHA-1 del certificado de subida: `BF:5D:B9:13:CB:89:A5:A4:7E:95:CA:8B:8D:21:B1:16:07:FA:0F:3C`. Comprobar que el AAB lleva esta huella antes de subirlo.
@@ -35,6 +38,7 @@ node tests/doble_salto.mjs      # doble salto con gestos del pulgar y salida V3�
 node tests/alcance.mjs          # eslabones de alcance
 node tests/rejas.mjs            # las rejas de los 12 jefes siempre se abren
 node tests/salidas.mjs          # ninguna sala sin salida, con cada habilidad
+node tests/compra.mjs           # juego completo: compra, cancelación, pendiente, restaurar, reembolso (tienda simulada)
 node tests/menus.mjs            # todas las ventanas: ✕, deslizar listas, sin ecos y con ecos
 node tests/inicio.mjs           # todo el menú de inicio, con y sin partida, directo y en marco aislado
 node tests/mapa.mjs             # mapa: se cierra solo con ✕, ampliar y arrastrar

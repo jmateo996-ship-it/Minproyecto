@@ -3009,6 +3009,47 @@ G.drawMap = function (ctx, g, time) {
 };
 })();
 
+/* src/18_store.js */
+// ECO DE SAL — juego completo: gratis hasta vencer al Pastor de Polvo; un solo pago desbloquea el resto.
+// Solo actúa en la app de Google Play (el puente AndroidBridge ofrece la compra). En la web el juego va entero.
+(function () {
+'use strict';
+const G = globalThis.G;
+const S = G.Store = {
+  owned: false, price: '', ready: false, pending: false, note: '',
+  get active() { const b = globalThis.AndroidBridge; return !!(b && b.storeBuy); },
+  get limited() { return this.active && !this.owned; },
+  // parte gratuita = todo lo alcanzable solo con el Paso de Viento (lo que hay antes de usar el doble salto)
+  free() {
+    if (this._free) return this._free;
+    const F = new Set(['V1']); let more = true;
+    while (more) { more = false; for (const l of G.world.links) if ((!l.gate || l.gate === 'dash') && F.has(l.a) !== F.has(l.b)) { F.add(l.a); F.add(l.b); more = true; } }
+    return this._free = F;
+  },
+  locked(id) { return this.limited && !this.free().has(id); },
+  init() { if (this.active) try { this.apply(JSON.parse(AndroidBridge.storeState())); } catch (e) { } },
+  apply(s) { this.owned = !!s.owned; this.price = String(s.price || ''); this.ready = !!s.ready; this.pending = !!s.pending; },
+  // llamado desde Android cuando cambia algo. event: bought | restored | none | cancel | error | pending
+  onState(s) {
+    const was = this.owned; this.apply(s); const g = G.game, open = g.menu && g.menu.store;
+    this.note = { none: 'No hay ninguna compra en esta cuenta de Google.', cancel: '', error: 'No se ha podido conectar con Google Play. Inténtalo más tarde.', pending: 'Pago pendiente: se desbloqueará cuando Google lo confirme.' }[s.event] || '';
+    if (this.owned && !was && (s.event || open)) { if (open) g.menu.opts.back(); G.Audio.sfx('ability'); g.showToast('¡Juego completo desbloqueado!', 'Gracias por apoyar Eco de Sal. Todo Kayra te espera.', 5); }
+    else if (g.state === 'title' && was !== this.owned) g.toTitle();
+  },
+  buy() { this.note = 'Abriendo Google Play…'; try { AndroidBridge.storeBuy(); } catch (e) { this.note = 'No se ha podido abrir Google Play.'; } },
+  restore() { this.note = 'Buscando tu compra…'; try { AndroidBridge.storeRestore(); } catch (e) { this.note = 'No se ha podido abrir Google Play.'; } },
+  menu(back, end) {
+    const g = G.game, items = [
+      { label: 'Desbloquear juego completo', right: () => this.pending ? 'pendiente' : this.price, sub: '5 regiones más, 9 jefes y los dos finales. Un solo pago, sin anuncios.', action: () => this.buy() },
+      { label: 'Ya lo compré', right: '', sub: 'Recupera tu compra si has cambiado de móvil o reinstalado el juego.', action: () => this.restore() },
+      { label: 'Ahora no', right: '', sub: 'Puedes seguir explorando la parte gratuita. Tu partida se conserva.', action: () => back() }
+    ];
+    g.menu = new G.Menu(end ? 'El camino continúa' : 'Juego completo', items, { back, w: 456, ih: 50, footer: () => this.note || (end ? 'Has completado la parte gratuita de Eco de Sal' : 'El pago lo gestiona Google Play') });
+    g.menu.store = true; g.state = 'menu';
+  }
+};
+})();
+
 /* src/20_game.js */
 // ECO DE SAL — bucle principal y lógica de juego
 (function () {
@@ -3085,7 +3126,8 @@ const g = G.game = {
     if (owed.length) { owed.forEach(rw => this.grant(rw)); this.writeSave(); }
   },
   respawnAtBell() {
-    const id = this.save.bell || 'V1', r = G.world.rooms[id];
+    let id = this.save.bell || 'V1'; if (G.Store.locked(id)) id = 'V1';
+    const r = G.world.rooms[id];
     this.loadRoom(id);
     const b = this.bellPos(r); this.player.place(b.x - 8, b.y - 40); this.player.vx = this.player.vy = 0;
     this.player.hp = this.save.maxHp; this.player.dead = false; this.player.lastSafe = { x: this.player.x, y: this.player.y };
@@ -3149,6 +3191,11 @@ const g = G.game = {
     if (dir === 'L') ccx = r.x - 1; else if (dir === 'R') ccx = r.x + r.w; else if (dir === 'U') ccy = r.y - 1; else ccy = r.y + r.h;
     const nr = G.roomAtCell(ccx, ccy);
     if (!nr) { p.x = G.clamp(p.x, 0, W - p.w); p.y = G.clamp(p.y, -40, H - p.h); return; }
+    if (G.Store.locked(nr.id)) { // parte de pago: la jugadora vuelve a la sala y se ofrece el juego completo
+      p.x = G.clamp(p.x, 2, W - p.w - 2); if (dir === 'U') { p.y = 2; p.vy = 0; } if (dir === 'D') { p.y = H - p.h - 2; p.vy = -600; } p.hook = p.hang = null; p.vx = 0;
+      if (!(this.t < this.offerAt)) { this.offerAt = this.t + 4; G.Store.menu(() => { this.menu = null; this.state = 'play'; I.clear(); }, true); }
+      return;
+    }
     this.loadRoom(nr.id, gx, gy);
     if (dir === 'U') { p.vy = Math.min(p.vy, -700); p.y = nr.gen.H * TILE - p.h + 4; }
     if (dir === 'D') { p.y = Math.max(p.y, -p.h + 2); }
@@ -3202,6 +3249,7 @@ const g = G.game = {
       const rw = r.o.reward;
       this.save.pend = null; if (rw) this.grant(rw);
       this.writeSave();
+      if (b.kind === 'pastor' && G.Store.limited) this.later(6, () => { if (this.state === 'play' && G.Store.limited) G.Store.menu(() => { this.menu = null; this.state = 'play'; I.clear(); }, true); });
       if (b.kind === 'campana') this.later(1.5, () => this.startEnding());
     };
     this.later(0.9, () => { if (outro) this.playScene(outro, reward); else reward(); });
@@ -3260,7 +3308,7 @@ const g = G.game = {
     this.player.hp = this.save.maxHp; this.save.bell = r.id; this.save.bells[r.id] = 1; this.writeSave();
     G.Audio.sfx('save'); G.FX.ring(this.player.x + 8, this.player.y + 20, 10, 120, 'rgba(255,211,107,1)', 0.8, 4);
     const items = [{ label: 'Descansar y guardar', action: () => { this.menu = null; this.state = 'play'; this.showToast('Partida guardada', 'Kayra late bajo tus pies.'); } }];
-    const bells = Object.keys(this.save.bells).filter(id => id !== r.id);
+    const bells = Object.keys(this.save.bells).filter(id => id !== r.id && !G.Store.locked(id));
     items.push({ label: 'Viajar a otra campana', disabled: !bells.length, action: () => this.travelMenu(bells) });
     items.push({ label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.restMenu()) });
     this.menu = new G.Menu('Campana de descanso — ' + r.name, items, { back: () => { this.menu = null; this.state = 'play'; } });
@@ -3297,6 +3345,7 @@ const g = G.game = {
       { label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.pauseMenu()) },
       { label: 'Opciones', action: () => this.optionsMenu(() => this.pauseMenu()) },
       { label: 'Controles y para qué sirven', action: () => this.controlsHelp(() => this.pauseMenu()) },
+      ...(G.Store.limited ? [{ label: 'Juego completo', action: () => G.Store.menu(() => this.pauseMenu()) }] : []),
       { label: 'Volver a la última campana', action: () => { this.menu = null; this.respawnAtBell(); } },
       { label: 'Salir al título', action: () => { this.writeSave(); this.menu = null; this.toTitle(); } }
     ];
@@ -3349,6 +3398,7 @@ const g = G.game = {
       if (has) this.menu = new G.Menu('¿Borrar la partida guardada?', [{ label: 'Sí, empezar de nuevo', action: () => { this.menu = null; this.newGame(); } }, { label: 'No', action: () => this.toTitle() }], { noBg: true, back: () => this.toTitle() });
       else { this.menu = null; this.newGame(); }
     } });
+    if (G.Store.limited) items.push({ label: 'Juego completo', action: () => G.Store.menu(() => this.toTitle()) });
     if (G.Auto) items.push({ label: 'Modo prueba (juega solo)', action: () => { this.menu = null; G.Auto.start(); } });
     items.push({ label: 'Opciones', action: () => this.optionsMenu(() => this.toTitle()) });
     items.push({ label: 'Créditos', action: () => { this.menu = null; this.state = 'credits'; this.creditsT = 0; } });
@@ -3630,7 +3680,7 @@ G.boot = function () {
   G.canvas = document.getElementById('game'); const ctx = G.canvas.getContext('2d', { alpha: false });
   try { const o = JSON.parse(localStorage.getItem('ecodesal_opts')); if (o) Object.assign(g.opts, o); } catch (e) { }
   G.lowFx = g.opts.lowFx; G.Audio.vol.music = g.opts.music; G.Audio.vol.sfx = g.opts.sfx;
-  G.buildWorld(); I.init(); G.Touch.init(G.canvas);
+  G.buildWorld(); G.Store.init(); I.init(); G.Touch.init(G.canvas);
   window.addEventListener('resize', G.resize); G.resize();
   let paused = false;
   document.addEventListener('visibilitychange', () => {

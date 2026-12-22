@@ -73,7 +73,8 @@ const g = G.game = {
     if (owed.length) { owed.forEach(rw => this.grant(rw)); this.writeSave(); }
   },
   respawnAtBell() {
-    const id = this.save.bell || 'V1', r = G.world.rooms[id];
+    let id = this.save.bell || 'V1'; if (G.Store.locked(id)) id = 'V1';
+    const r = G.world.rooms[id];
     this.loadRoom(id);
     const b = this.bellPos(r); this.player.place(b.x - 8, b.y - 40); this.player.vx = this.player.vy = 0;
     this.player.hp = this.save.maxHp; this.player.dead = false; this.player.lastSafe = { x: this.player.x, y: this.player.y };
@@ -137,6 +138,11 @@ const g = G.game = {
     if (dir === 'L') ccx = r.x - 1; else if (dir === 'R') ccx = r.x + r.w; else if (dir === 'U') ccy = r.y - 1; else ccy = r.y + r.h;
     const nr = G.roomAtCell(ccx, ccy);
     if (!nr) { p.x = G.clamp(p.x, 0, W - p.w); p.y = G.clamp(p.y, -40, H - p.h); return; }
+    if (G.Store.locked(nr.id)) { // parte de pago: la jugadora vuelve a la sala y se ofrece el juego completo
+      p.x = G.clamp(p.x, 2, W - p.w - 2); if (dir === 'U') { p.y = 2; p.vy = 0; } if (dir === 'D') { p.y = H - p.h - 2; p.vy = -600; } p.hook = p.hang = null; p.vx = 0;
+      if (!(this.t < this.offerAt)) { this.offerAt = this.t + 4; G.Store.menu(() => { this.menu = null; this.state = 'play'; I.clear(); }, true); }
+      return;
+    }
     this.loadRoom(nr.id, gx, gy);
     if (dir === 'U') { p.vy = Math.min(p.vy, -700); p.y = nr.gen.H * TILE - p.h + 4; }
     if (dir === 'D') { p.y = Math.max(p.y, -p.h + 2); }
@@ -190,6 +196,7 @@ const g = G.game = {
       const rw = r.o.reward;
       this.save.pend = null; if (rw) this.grant(rw);
       this.writeSave();
+      if (b.kind === 'pastor' && G.Store.limited) this.later(6, () => { if (this.state === 'play' && G.Store.limited) G.Store.menu(() => { this.menu = null; this.state = 'play'; I.clear(); }, true); });
       if (b.kind === 'campana') this.later(1.5, () => this.startEnding());
     };
     this.later(0.9, () => { if (outro) this.playScene(outro, reward); else reward(); });
@@ -248,7 +255,7 @@ const g = G.game = {
     this.player.hp = this.save.maxHp; this.save.bell = r.id; this.save.bells[r.id] = 1; this.writeSave();
     G.Audio.sfx('save'); G.FX.ring(this.player.x + 8, this.player.y + 20, 10, 120, 'rgba(255,211,107,1)', 0.8, 4);
     const items = [{ label: 'Descansar y guardar', action: () => { this.menu = null; this.state = 'play'; this.showToast('Partida guardada', 'Kayra late bajo tus pies.'); } }];
-    const bells = Object.keys(this.save.bells).filter(id => id !== r.id);
+    const bells = Object.keys(this.save.bells).filter(id => id !== r.id && !G.Store.locked(id));
     items.push({ label: 'Viajar a otra campana', disabled: !bells.length, action: () => this.travelMenu(bells) });
     items.push({ label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.restMenu()) });
     this.menu = new G.Menu('Campana de descanso — ' + r.name, items, { back: () => { this.menu = null; this.state = 'play'; } });
@@ -285,6 +292,7 @@ const g = G.game = {
       { label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.pauseMenu()) },
       { label: 'Opciones', action: () => this.optionsMenu(() => this.pauseMenu()) },
       { label: 'Controles y para qué sirven', action: () => this.controlsHelp(() => this.pauseMenu()) },
+      ...(G.Store.limited ? [{ label: 'Juego completo', action: () => G.Store.menu(() => this.pauseMenu()) }] : []),
       { label: 'Volver a la última campana', action: () => { this.menu = null; this.respawnAtBell(); } },
       { label: 'Salir al título', action: () => { this.writeSave(); this.menu = null; this.toTitle(); } }
     ];
@@ -337,6 +345,7 @@ const g = G.game = {
       if (has) this.menu = new G.Menu('¿Borrar la partida guardada?', [{ label: 'Sí, empezar de nuevo', action: () => { this.menu = null; this.newGame(); } }, { label: 'No', action: () => this.toTitle() }], { noBg: true, back: () => this.toTitle() });
       else { this.menu = null; this.newGame(); }
     } });
+    if (G.Store.limited) items.push({ label: 'Juego completo', action: () => G.Store.menu(() => this.toTitle()) });
     if (G.Auto) items.push({ label: 'Modo prueba (juega solo)', action: () => { this.menu = null; G.Auto.start(); } });
     items.push({ label: 'Opciones', action: () => this.optionsMenu(() => this.toTitle()) });
     items.push({ label: 'Créditos', action: () => { this.menu = null; this.state = 'credits'; this.creditsT = 0; } });
@@ -618,7 +627,7 @@ G.boot = function () {
   G.canvas = document.getElementById('game'); const ctx = G.canvas.getContext('2d', { alpha: false });
   try { const o = JSON.parse(localStorage.getItem('ecodesal_opts')); if (o) Object.assign(g.opts, o); } catch (e) { }
   G.lowFx = g.opts.lowFx; G.Audio.vol.music = g.opts.music; G.Audio.vol.sfx = g.opts.sfx;
-  G.buildWorld(); I.init(); G.Touch.init(G.canvas);
+  G.buildWorld(); G.Store.init(); I.init(); G.Touch.init(G.canvas);
   window.addEventListener('resize', G.resize); G.resize();
   let paused = false;
   document.addEventListener('visibilitychange', () => {

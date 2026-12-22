@@ -40,10 +40,11 @@ const PRIVACIDAD = `<!doctype html><html lang="es"><head><meta charset="utf-8"><
 <style>body{margin:0;background:#120a14;color:#f6efe0;font:17px/1.6 system-ui,sans-serif}main{max-width:640px;margin:0 auto;padding:32px 20px}h1{color:#ffd36b;font-size:26px;line-height:1.25}h2{color:#ffd36b;font-size:19px;margin-top:28px}</style></head><body><main>
 <h1>Política de privacidad — Eco de Sal</h1><p>Última actualización: 22 de diciembre de 2026</p>
 <p>Esta política se aplica al juego para Android «Eco de Sal» (<code>com.ecodesal.juego</code>).</p>
-<p><b>Eco de Sal no recopila, no envía a ningún servidor y no comparte ningún dato personal.</b></p>
-<h2>Qué hace la app</h2><ul><li>No necesita cuenta ni conexión a internet y no solicita permisos.</li>
+<p><b>El desarrollador de Eco de Sal no recopila, no guarda en servidores y no comparte ningún dato personal.</b></p>
+<h2>Qué hace la app</h2><ul><li>No necesita registrarse y se puede jugar sin conexión. Solo usa internet para la compra opcional a través de Google Play.</li>
 <li>La partida guardada y los ajustes se almacenan solo en tu dispositivo. Pueden incluirse en la copia de seguridad de Android de tu cuenta de Google, si la tienes activada.</li>
-<li>No contiene anuncios, analíticas ni herramientas de terceros que recojan datos.</li></ul>
+<li>No contiene anuncios, analíticas ni herramientas de seguimiento. Para la compra incluye la biblioteca de facturación de Google Play.</li></ul>
+<h2>Compra del juego completo</h2><p>La compra es opcional y la gestiona Google Play con tu cuenta de Google. El desarrollador no recibe los datos de tu tarjeta. La app solo consulta a Google Play si la compra está hecha y guarda esa respuesta en tu dispositivo. El tratamiento que hace Google se rige por la <a style="color:#ffd36b" href="https://policies.google.com/privacy">política de privacidad de Google</a>.</p>
 <h2>Eliminar tus datos</h2><p>Si desinstalas la app o borras sus datos desde los ajustes de Android, se elimina la partida guardada en el dispositivo.</p>
 <h2>Menores</h2><p>La app no recoge datos de nadie, tampoco de menores.</p>
 <h2>Contacto</h2><p>Para cualquier duda sobre privacidad, escribe al correo de contacto del desarrollador que aparece en la ficha de Eco de Sal en Google Play.</p>
