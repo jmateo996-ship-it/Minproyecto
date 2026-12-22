@@ -23,6 +23,7 @@ async function go(method, path, ua, cookie, form) {
 const res = [];
 const chk = (name, cond, info) => { res.push([cond ? 'OK ' : 'FALLO', name, JSON.stringify(info)]); };
 let r;
+{ const q = await W.fetch(new Request(O + '/privacidad'), env), t = await q.text(); chk('privacidad pública e indexable', q.status === 200 && t.includes('com.ecodesal.juego') && !t.includes('noindex') && !q.headers.get('x-robots-tag') && !/[\w.]+@[\w.]+/.test(t), q.status); }
 r = await go('GET', '/', AND); chk('raíz sin enlace', r.s === 404, r);
 r = await go('GET', '/j/' + 'Z'.repeat(24) + '/', AND); chk('enlace falso', r.s === 410, r);
 r = await go('GET', '/j/' + tokOld + '/', AND); chk('caducado', r.s === 410 && /caducado/.test(r.h1), r);

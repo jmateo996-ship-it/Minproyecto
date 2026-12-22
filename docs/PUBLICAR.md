@@ -33,7 +33,8 @@ Para cada actualización, sube `versionCode` (y `versionName`) en `android/app/b
 - **Clasificación de contenido** (cuestionario IARC): violencia fantástica sin sangre → previsiblemente PEGI 7 / Everyone 10+.
 - **Seguridad de los datos**: la app **no recopila ni comparte datos**. No pide permisos, no usa internet y guarda la partida solo en el dispositivo.
 - **Anuncios**: no contiene anuncios.
-- **Política de privacidad**: publica `docs/privacidad.md` (por ejemplo, en GitHub Pages) y pega la URL.
+- **Política de privacidad**: https://ecodesal-pruebas.exodo2942.workers.dev/privacidad
+- **Público objetivo**: 13-15, 16-17 y 18+ (no marcar edades infantiles: hay combate).
 - **Pruebas**: las cuentas personales nuevas deben hacer una prueba cerrada con 12 testers durante 14 días antes de pasar a producción.
 
 ### Descripción completa

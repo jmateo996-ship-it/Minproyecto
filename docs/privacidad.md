@@ -9,3 +9,5 @@ Eco de Sal no recopila, almacena en servidores ni comparte ningún dato personal
 - No contiene anuncios, analíticas ni SDK de terceros.
 
 Si desinstalas la app, se eliminan todos sus datos del dispositivo.
+
+Publicada en https://ecodesal-pruebas.exodo2942.workers.dev/privacidad (página en `deploy/pruebas/worker.js`). No borrar ese Worker mientras el juego esté en Google Play.

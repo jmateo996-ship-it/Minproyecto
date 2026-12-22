@@ -35,11 +35,26 @@ const ROTATE = `<style>#rot{display:none;position:fixed;inset:0;z-index:99;backg
 align-items:center;justify-content:center;text-align:center;padding:30px}@media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}</style>
 <div id="rot"><div><div style="font-size:54px">📱↻</div>Gira el móvil para jugar<br><span style="font-size:15px;opacity:.7">Eco de Sal se juega en horizontal</span></div></div>`;
 
+// Política de privacidad pública (enlace que pide Google Play). Texto fuente: docs/privacidad.md
+const PRIVACIDAD = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Política de privacidad — Eco de Sal</title>
+<style>body{margin:0;background:#120a14;color:#f6efe0;font:17px/1.6 system-ui,sans-serif}main{max-width:640px;margin:0 auto;padding:32px 20px}h1{color:#ffd36b;font-size:26px;line-height:1.25}h2{color:#ffd36b;font-size:19px;margin-top:28px}</style></head><body><main>
+<h1>Política de privacidad — Eco de Sal</h1><p>Última actualización: 22 de diciembre de 2026</p>
+<p>Esta política se aplica al juego para Android «Eco de Sal» (<code>com.ecodesal.juego</code>).</p>
+<p><b>Eco de Sal no recopila, no envía a ningún servidor y no comparte ningún dato personal.</b></p>
+<h2>Qué hace la app</h2><ul><li>No necesita cuenta ni conexión a internet y no solicita permisos.</li>
+<li>La partida guardada y los ajustes se almacenan solo en tu dispositivo. Pueden incluirse en la copia de seguridad de Android de tu cuenta de Google, si la tienes activada.</li>
+<li>No contiene anuncios, analíticas ni herramientas de terceros que recojan datos.</li></ul>
+<h2>Eliminar tus datos</h2><p>Si desinstalas la app o borras sus datos desde los ajustes de Android, se elimina la partida guardada en el dispositivo.</p>
+<h2>Menores</h2><p>La app no recoge datos de nadie, tampoco de menores.</p>
+<h2>Contacto</h2><p>Para cualquier duda sobre privacidad, escribe al correo de contacto del desarrollador que aparece en la ficha de Eco de Sal en Google Play.</p>
+</main></body></html>`;
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const pm = url.pathname.match(/^\/panel\/([A-Za-z0-9_-]{32,64})(\/|\/entrega|\/estado)$/);
     if (pm) return await panel(req, env, url, pm[1], pm[2], H) || msg('Prueba privada', 'Eco de Sal solo se abre con un enlace de invitación personal.', 404);
+    if (url.pathname === '/privacidad') return new Response(PRIVACIDAD, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' } });
     const m = url.pathname.match(/^\/j\/([A-Za-z0-9_-]{20,64})(\/(activar)?)?$/);
     if (!m) return msg('Prueba privada', 'Eco de Sal solo se abre con un enlace de invitación personal.', 404);
     const token = m[1], base = `/j/${token}/`, key = 't:' + await sha(token);
