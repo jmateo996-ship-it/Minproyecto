@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Corazón atravesado por un puñal, en tinta roja (zona segura 66dp) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#D7263D" android:strokeColor="#0B0B12" android:strokeWidth="3"
+        android:pathData="M54,80 C36,66 28,56 28,46 C28,38 34,32 41,32 C47,32 51,35 54,40 C57,35 61,32 67,32 C74,32 80,38 80,46 C80,56 72,66 54,80 Z" />
+    <path android:fillColor="#FF6B7A" android:pathData="M37,44 C37,40 40,37 44,37 L42,41 C40,41 39,43 39,45 Z" />
+    <path android:fillColor="#E8E8F0" android:strokeColor="#0B0B12" android:strokeWidth="2"
+        android:pathData="M74,24 L78,28 L48,66 L42,68 L44,62 Z" />
+    <path android:fillColor="#C9A227" android:strokeColor="#0B0B12" android:strokeWidth="2"
+        android:pathData="M70,30 L76,36 L73,39 L67,33 Z M77,25 L82,20 L86,24 L81,29 Z" />
+    <path android:fillColor="#0B0B12" android:pathData="M53,86 C51,86 50,84 52,82 L54,79 L56,82 C58,84 57,86 55,86 Z" />
+</vector>

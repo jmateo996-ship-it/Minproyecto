@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#120a14">
+<title>Mala Tinta</title>
+<meta name="claude:search" content="Metroidvania noir de acción en 2D para adultos: recorres una ciudad portuaria lluviosa con neón, peleas con una cadena y vences a doce jefes. Juego de plataformas con controles táctiles, mapa, guardado y modo prueba automático. Estilo oscuro, rojo y violeta.">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{display:flex;align-items:center;justify-content:center}
+canvas{display:block;image-rendering:auto;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<!--SCRIPTS-->
+<script src="src/00_core.js"></script>
+<script src="src/01_world_data.js"></script>
+<script src="src/02_story.js"></script>
+<script src="src/03_world.js"></script>
+<script src="src/10_render.js"></script>
+<script src="src/12_player.js"></script>
+<script src="src/13_enemies.js"></script>
+<script src="src/14_bosses.js"></script>
+<script src="src/15_ui.js"></script>
+<script src="src/20_game.js"></script>
+<script src="src/16_arte.js"></script>
+<script src="src/21_auto.js"></script>
+<!--/SCRIPTS-->
+<script>G.boot();</script>
+</body>
+</html>

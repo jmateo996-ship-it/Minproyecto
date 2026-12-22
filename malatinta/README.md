@@ -1,0 +1,46 @@
+# MALA TINTA (+18)
+
+Metroidvania noir para adultos. Proyecto independiente: reutiliza el motor de *Eco de Sal* (física, mapa, guardado, táctil, modo prueba), pero la historia, los personajes, el mundo, el arte y la música son nuevos.
+
+**Gancho:** «Cada tatuaje me da un poder. Y me quita un recuerdo de él.»
+
+## Historia
+Puerto Carmín lleva 40 años bajo la lluvia. La Madre (Ovidia Lázaro) vende *Tinta Viva*, la sangre de una criatura que vive bajo el muelle. Quien se tatúa con ella gana poderes y pierde recuerdos.
+Lía «Aguja» Saavedra, tatuadora y expresidiaria, encuentra a su hermano Teo ahogado con un tatuaje de corazón y puñal firmado por ella. Para averiguar qué pasó, se tatúa con la tinta, y cada poder le borra un recuerdo de Teo.
+
+**Giro:** Teo era adicto a la tinta. Lía le hizo el último tatuaje, el que lo mató, y después le pidió a la Bestia que le borrara ese recuerdo.
+
+**Finales:**
+- Normal: Lía se pone el último tatuaje y olvida a Teo.
+- Verdadero (16 de 20 recuerdos): rompe la última botella, la tinta se seca y toda la ciudad recuerda.
+
+**Contenido:** violencia, sangre, lenguaje adulto, alcohol, drogas, duelo y adicción. No hay contenido sexual. El aviso +18 aparece al empezar.
+
+## Correspondencia con el motor (ids internos → Mala Tinta)
+| Motor | Mala Tinta |
+|---|---|
+| eco / canto / resonancia | MIRADA (ojo en la palma) / MANCHA / tinta |
+| ecos perdidos | Recuerdos de Teo (20) |
+| campana de descanso | farola de neón |
+| sal (moneda) | fichas de casino |
+| dash · djump · slam · hook · deep · key | GOLONDRINA · ESTRELLA NÁUTICA · ANCLA · CABO DE AMARRE · OJO ABIERTO · CORAZÓN Y PUÑAL |
+| heart · bowl · reach | CICATRIZ · TINTERO · TRAMO DE CADENA |
+| CRYSTAL · CRACK · SALVIVA · SEAL | cristal de neón · suelo podrido · tinta seca · compuerta de El Fondo |
+| iru · tula · kesh · mabu · doa · oyama · kayra | Lía · Rufo · La Perla · Sor Nieves · El Chispa · La Madre · La Bestia |
+| biomas V C J S E T K | Muelle Siete · Las Cloacas · Cementerio de Barcos · Las Azoteas · El Matadero · Casino Ovidia · El Fondo |
+| jefes badajo … campana | Bruno el Barril · Rey de las Ratas · Padre Anselmo · Gemelas Garfio · El Mascarón · Tenazas · Vaquero de Neón · El Despiezador · Los Colgados · El Crupier · La Madre · La Bestia del Fondo |
+| enemigos | rata · sapo · gaviota · ahogado · dron · cámara · matón · perro de pelea · portero |
+
+## Dónde está cada cosa
+- `game/src/01_world_data.js`: distritos, salas, tatuajes. `02_story.js`: historia, diálogos, recuerdos, finales y tienda.
+- `game/src/16_arte.js`: dibujos de jefes, NPCs, objetos y título (sobrescribe los del motor). Lía está en `12_player.js`, los enemigos en `13_enemies.js`, y fondos y atrezo en `10_render.js`.
+- Música noir (Rhodes, contrabajo, escobillas): `00_core.js`.
+
+## Compilar y probar
+```bash
+node malatinta/scripts/build.mjs
+```
+```bash
+for t in smoke alcance touch bot vertical prueba_controles autoplay; do node malatinta/tests/$t.mjs; done
+```
+Para Android (`com.malatinta.juego`), dentro de `malatinta/android`, ejecuta `./gradlew bundleRelease`. Se firma con la clave de subida de `keystore.properties`, que no está en git.
