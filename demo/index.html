@@ -50,7 +50,7 @@ const KEYMAP = {
   Escape: 'pause', KeyP: 'pause', KeyM: 'map', Tab: 'map', Enter: 'ok', Backspace: 'back'
 };
 G.Input = {
-  keys: {}, touch: {}, pad: {}, cur: {}, prev: {}, lastDevice: 'keys', stickX: 0, stickY: 0,
+  keys: {}, touch: {}, tapped: {}, pad: {}, cur: {}, prev: {}, lastDevice: 'keys', stickX: 0, stickY: 0,
   init() {
     if (typeof window === 'undefined') return;
     window.addEventListener('keydown', e => {
@@ -84,11 +84,14 @@ G.Input = {
   update() {
     if (typeof navigator !== 'undefined') this.pollPad();
     for (const a of ACTIONS) { this.prev[a] = this.cur[a]; this.cur[a] = !!(this.keys[a] || this.touch[a] || this.pad[a]); }
+    // pulsaciones táctiles que empiezan (y quizá acaban) entre dos fotogramas: no se pierden
+    for (const a in this.tapped) { this.prev[a] = false; this.cur[a] = true; }
+    this.tapped = {};
   },
   down(a) { return this.cur[a]; },
   pressed(a) { return this.cur[a] && !this.prev[a]; },
   released(a) { return !this.cur[a] && this.prev[a]; },
-  clear() { for (const a of ACTIONS) { this.prev[a] = this.cur[a] = true; } this.keys = {}; this.touch = {}; }
+  clear() { for (const a of ACTIONS) { this.prev[a] = this.cur[a] = true; } this.keys = {}; this.touch = {}; this.tapped = {}; }
 };
 
 // ---------------- AUDIO (síntesis procedural) ----------------
@@ -276,7 +279,7 @@ G.ROOM_DEFS = [
   ['V4', 'V', 13, 5, 2, 1, 'Mercado Silencioso', { item: 'reach' }],
   ['V5', 'V', 10, 3, 2, 1, 'Azoteas', {}],
   ['V6', 'V', 8, 6, 2, 1, 'Taller del Fundidor', { mini: 'badajo', reward: 'dash' }],
-  ['V7', 'V', 6, 6, 2, 2, 'Pozo de Ecos', { echo: 1 }],
+  ['V7', 'V', 6, 6, 2, 2, 'Pozo de Ecos', { silent: 1, echo: 1 }],
   ['V8', 'V', 11, 6, 2, 1, 'Cisterna Olvidada', { item: 'heart' }],
   ['V9', 'V', 12, 3, 1, 1, 'Mirador', { echo: 2, safe: 1 }],
 
@@ -341,7 +344,7 @@ G.LINK_DEFS = [
 
 G.ABILITY_INFO = {
   dash: { name: 'PASO DE VIENTO', desc: 'Pulsa DASH para deslizarte. Rompe los cristales de sal ámbar.' },
-  djump: { name: 'SALTO RESONANTE', desc: 'Vuelve a saltar en el aire para impulsarte sobre tu propio eco.' },
+  djump: { name: 'SALTO RESONANTE', desc: 'Vuelve a saltar en el aire para impulsarte sobre tu propio eco.', touch: 'En el aire, baja un poco el joystick y vuelve a subirlo.' },
   slam: { name: 'GOLPE DE CAMPANA', desc: 'En el aire: ABAJO + DASH. Rompe suelos agrietados.' },
   hook: { name: 'HILO DE ECO', desc: 'Pulsa GANCHO cerca de una anilla para lanzarte hacia ella.' },
   deep: { name: 'ECO PROFUNDO', desc: 'Tu ECO ahora disuelve los muros de Sal Viva violeta.' },
@@ -519,11 +522,11 @@ G.ENDINGS = {
 };
 
 G.SHOP = [
-  { id: 'dmg', name: 'Afinar el bastón', desc: '+30% de daño', cost: [60, 160, 320], max: 3 },
-  { id: 'hp', name: 'Vasija de ámbar', desc: '+1 vida máxima', cost: [120, 260], max: 2 },
-  { id: 'echo', name: 'Cera de eco', desc: 'El eco revela el doble de tiempo', cost: [90], max: 1 },
-  { id: 'parry', name: 'Amuleto del tañido', desc: 'Ventana de parada más amplia', cost: [140], max: 1 },
-  { id: 'heal', name: 'Bálsamo de liquen', desc: 'Curar es más rápido', cost: [110], max: 1 }
+  { id: 'dmg', name: 'Afinar el bastón', desc: '+30% de daño', why: 'Tus golpes hacen un 30% más de daño a enemigos y jefes.', cost: [60, 160, 320], max: 3 },
+  { id: 'hp', name: 'Vasija de ámbar', desc: '+1 vida máxima', why: 'Añade un punto de vida para siempre y te cura del todo.', cost: [120, 260], max: 2 },
+  { id: 'echo', name: 'Cera de eco', desc: 'El eco dura casi el doble', why: 'El eco dura 8 segundos en vez de 4,5: ves lo invisible más tiempo.', cost: [90], max: 1 },
+  { id: 'parry', name: 'Amuleto del tañido', desc: 'Parar es más fácil', why: 'PARAR te protege más tiempo: es más fácil acertar la parada.', cost: [140], max: 1 },
+  { id: 'heal', name: 'Bálsamo de liquen', desc: 'Curar es más rápido', why: 'Curar tarda 0,45 segundos en vez de 0,75: menos riesgo en combate.', cost: [110], max: 1 }
 ];
 })();
 
@@ -625,8 +628,8 @@ G.genRoom = function (room) {
     let removed = [];
     if (opts.djump) { // quitar escalones bajo el superior hasta crear un hueco > 4.5
       let i = 1; while (i < rows.length && rows[i] - rows[0] <= 4.5) { removed.push(i); i++; }
-      if (i < rows.length && rows[i] - rows[0] > 7) { // hueco demasiado grande: reponer uno
-        const mid = rows[0] + 6; rows.splice(i, 0, mid); removed = removed.filter(r => r < i);
+      if (i < rows.length && rows[i] - rows[0] > 5) { // 5 casillas: imposible con un salto (3,5) y con margen para el doble (6,4)
+        const mid = rows[0] + 5; rows.splice(i, 0, mid); removed = removed.filter(r => r < i);
       }
     }
     const ringSet = [];
@@ -1201,7 +1204,7 @@ G.PCONST = C;
 class Player {
   constructor(save) {
     this.w = 16; this.h = 40; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1;
-    this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.canDJ = true; this.airDash = true;
+    this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.cutT = 0; this.canDJ = true; this.airDash = true;
     this.dashT = 0; this.dashCD = 0; this.atkT = 0; this.atkCombo = 0; this.atkChain = 0; this.atkDir = 'f'; this.hitSet = new Set();
     this.parryT = 0; this.parryCD = 0; this.iT = 0; this.hurtT = 0; this.healT = 0; this.echoHold = 0; this.echoCD = 0;
     this.slam = false; this.hook = null; this.hang = null; this.anim = 0; this.land = 0; this.dead = false; this.drop = 0;
@@ -1263,7 +1266,7 @@ class Player {
       this.x = this.hang.x - this.w / 2; this.y = this.hang.y + 4; this.vx = this.vy = 0;
       if (this.jumpBuf > 0 && !locked) { this.hang = null; this.jumpBuf = 0; this.vy = -C.jumpV * 0.95; this.vx = mx * C.run; G.Audio.sfx('jump'); }
       else if (down || (I.pressed('dash'))) { this.hang = null; this.vy = 50; }
-      if (I.pressed('hook') && this.tryHook(room, this.hang)) this.hang = null;
+      if (I.pressed('hook') && this.tryHook(room, this.hang.r)) this.hang = null; // .r = la anilla: excluirla para pasar a la siguiente
       if (this.hang) { this.ropes(dt); return; }
     }
     if (!locked && I.pressed('hook') && this.has('hook') && !this.hook) this.tryHook(room, null);
@@ -1348,7 +1351,10 @@ class Player {
           G.FX.ring(this.x + 8, this.y + this.h, 4, 26, 'rgba(120,255,230,1)', 0.35, 2);
         }
       }
-      if (I.released('jump') && this.vy < -200) this.vy *= 0.45;
+      // soltar pronto = salto bajo. En el joystick se espera un instante: bajar el pulgar puede ser el inicio del doble salto
+      if (I.pressed('jump')) this.cutT = 0;
+      else if (I.released('jump')) this.cutT = G.Touch.stick && this.canDJ && this.has('djump') ? 0.12 : dt;
+      if (this.cutT > 0 && (this.cutT -= dt) <= 0 && this.vy < -200) this.vy *= 0.45;
       const grav = (this.vy > 0 ? 1.15 : 1) * C.grav * (this.atkT > 0 && this.atkDir !== 'd' && this.vy > 0 ? 0.6 : 1);
       this.vy = Math.min(C.maxFall, this.vy + grav * dt);
       if (g.wind && !this.onGround) this.vx += g.wind * dt;
@@ -2479,10 +2485,11 @@ const Touch = G.Touch = {
       e.preventDefault(); G.Audio.init(); this.enabled = true; I.lastDevice = 'touch';
       for (const t of e.changedTouches) {
         const p = pos(t); this.taps.push(p);
+        if (G.game.state === 'map') G.MapView.down(t.identifier, p);
         if (G.game.state !== 'play') { this.ids[t.identifier] = { kind: 'menu' }; continue; }
         const btn = this.nearest(p, 8);
         if (btn) { this.ids[t.identifier] = { kind: 'btn', a: btn.a }; }
-        else if (p.x < G.VW * 0.45) { this.ids[t.identifier] = { kind: 'stick' }; this.stick = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: t.identifier }; }
+        else if (p.x < G.VW * 0.45) { this.ids[t.identifier] = { kind: 'stick' }; this.stick = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: t.identifier }; this.lowY = p.y; }
         else this.ids[t.identifier] = { kind: 'none' };
       }
       this.sync();
@@ -2491,6 +2498,7 @@ const Touch = G.Touch = {
       e.preventDefault();
       for (const t of e.changedTouches) {
         const d = this.ids[t.identifier]; if (!d) continue; const p = pos(t);
+        if (d.kind === 'menu' && G.game.state === 'map') G.MapView.move(t.identifier, p);
         if (d.kind === 'stick' && this.stick) { this.stick.x = p.x; this.stick.y = p.y; const dx = p.x - this.stick.ox, dy = p.y - this.stick.oy, L = Math.hypot(dx, dy), R = this.stickR; if (L > R) { this.stick.ox = p.x - dx / L * R; this.stick.oy = p.y - dy / L * R; } }
         else if (d.kind === 'btn') { // deslizar entre botones
           const btn = this.nearest(p, 4);
@@ -2501,14 +2509,17 @@ const Touch = G.Touch = {
     };
     const end = e => {
       e.preventDefault();
-      for (const t of e.changedTouches) { const d = this.ids[t.identifier]; if (d && d.kind === 'stick') { this.stick = null; this.stickJump = false; } delete this.ids[t.identifier]; }
+      for (const t of e.changedTouches) { const d = this.ids[t.identifier]; if (d && d.kind === 'stick') { this.stick = null; this.stickJump = false; } if (d && d.kind === 'menu') G.MapView.up(t.identifier, pos(t), e.type === 'touchcancel'); delete this.ids[t.identifier]; }
       this.sync();
     };
     canvas.addEventListener('touchstart', start, { passive: false });
     canvas.addEventListener('touchmove', move, { passive: false });
     canvas.addEventListener('touchend', end, { passive: false });
     canvas.addEventListener('touchcancel', end, { passive: false });
-    canvas.addEventListener('mousedown', e => { G.Audio.init(); this.taps.push(pos(e)); });
+    canvas.addEventListener('mousedown', e => { G.Audio.init(); this.taps.push(pos(e)); if (G.game.state === 'map') G.MapView.down('raton', pos(e)); });
+    window.addEventListener('mousemove', e => { if (G.game.state === 'map') G.MapView.move('raton', pos(e)); });
+    window.addEventListener('mouseup', e => G.MapView.up('raton', pos(e)));
+    canvas.addEventListener('wheel', e => { if (G.game.state === 'map') { e.preventDefault(); G.MapView.zoomAt(G.MapView.z * Math.exp(-e.deltaY * 0.002), pos(e)); } }, { passive: false });
   },
   sync() {
     const T = {};
@@ -2517,12 +2528,23 @@ const Touch = G.Touch = {
       const k = this.stickR / 50, dx = (this.stick.x - this.stick.ox) / k, dy = (this.stick.y - this.stick.oy) / k;
       if (dx < -14) T.left = true; if (dx > 14) T.right = true;
       if (dy < -26 && Math.abs(dy) > Math.abs(dx) * 0.8) T.up = true; if (dy > 22 && Math.abs(dy) > Math.abs(dx) * 0.7) T.down = true;
-      // salto en el joystick: empujar hacia arriba (también en diagonal). Para el doble salto, bajar un poco y volver a subir.
-      if (!this.stickJump && dy < -24 && -dy > Math.abs(dx) * 0.55) this.stickJump = true;
-      else if (this.stickJump && dy > -12) this.stickJump = false;
+      this.stickToJump(dx, dy);
       if (this.stickJump) T.jump = true;
     } else this.stickJump = false;
     I.touch = T;
+  },
+  // Salto en el joystick: empujar hacia arriba (también en diagonal). Para el doble salto basta con
+  // bajar un poco y volver a subir: se mide el recorrido del dedo (y real), no su distancia al centro.
+  stickToJump(dx, dy) {
+    const y = this.stick.y, DOWN = 9, UP = 8; // px lógicos; por debajo es temblor del pulgar
+    if (this.stickJump) {
+      this.peakY = Math.min(this.peakY, y);
+      if (dy > -12 || y - this.peakY >= DOWN) { this.stickJump = false; this.lowY = y; }
+      return;
+    }
+    this.lowY = Math.max(this.lowY, y);
+    const again = dy < -12 && this.lowY - y >= UP;
+    if ((dy < -24 || again) && -dy > Math.abs(dx) * 0.55 && this.lowY - y >= UP) { this.stickJump = true; this.peakY = y; I.tapped.jump = true; }
   },
   takeTap() { return this.taps.shift(); },
   draw(ctx) {
@@ -2586,8 +2608,10 @@ G.Menu = class {
       ctx.fillStyle = it.disabled ? '#6a6070' : (i === this.sel ? '#fff7d8' : '#d8cfe0');
       ctx.textAlign = it.right !== undefined ? 'left' : 'center';
       const label = (typeof it.label === 'function' ? it.label() : it.label);
-      ctx.fillText(label, it.right !== undefined ? x + 22 : W / 2, iy + ih / 2 + 1);
-      if (it.right !== undefined) { ctx.textAlign = 'right'; ctx.fillText(typeof it.right === 'function' ? it.right() : it.right, x + w - 22, iy + ih / 2 + 1); }
+      const ty = it.sub ? iy + ih / 2 - 5 : iy + ih / 2 + 1; // con explicación debajo, el nombre sube
+      ctx.fillText(label, it.right !== undefined ? x + 22 : W / 2, ty);
+      if (it.right !== undefined) { ctx.textAlign = 'right'; ctx.fillText(typeof it.right === 'function' ? it.right() : it.right, x + w - 22, ty); }
+      if (it.sub) { ctx.textAlign = 'left'; ctx.fillStyle = '#b9a8cf'; ctx.font = '11px ' + FONT; ctx.fillText(it.sub, x + 22, iy + ih / 2 + 11); this.subW = Math.max(this.subW || 0, ctx.measureText(it.sub).width); ctx.font = '13px ' + FONT; }
     }
     if (this.opts.footer) { ctx.textAlign = 'center'; ctx.fillStyle = '#a99cb8'; ctx.font = '10px ' + FONT; ctx.fillText(typeof this.opts.footer === 'function' ? this.opts.footer() : this.opts.footer, W / 2, y + h - 12); }
     if (this.opts.back) { ctx.fillStyle = '#a99cb8'; ctx.font = '11px ' + FONT; ctx.textAlign = 'right'; ctx.fillText('✕ Volver', x + w - 10, y + 18); this.rects.push({ x: x + w - 70, y: y + 4, w: 66, h: 22, back: 1 }); }
@@ -2693,42 +2717,279 @@ G.drawHUD = function (ctx, g, time) {
     ctx.fillStyle = '#000'; ctx.fillText(g.bark.text, G.VW / 2 + 1, 101); ctx.fillStyle = c.color; ctx.fillText(g.bark.text, G.VW / 2, 100); ctx.globalAlpha = 1;
   }
 };
+})();
 
-// ---------- mapa ----------
+/* src/16_guide.js */
+// ECO DE SAL — guía ilustrada: qué hace cada control, con escenas animadas dibujadas por el propio motor
+(function () {
+'use strict';
+const G = globalThis.G, I = G.Input, TT = G.TT, TILE = G.TILE, Touch = G.Touch;
+const FONT = G.FONT, FONT_T = G.FONT_T;
+const SW = 9 * TILE, SH = 6 * TILE; // tamaño lógico de cada escena
+
+// ---------- herramientas de escena ----------
+const CH = { '#': TT.SOLID, '-': TT.PLAT, '~': TT.SILENT, C: TT.CRYSTAL, K: TT.CRACK, V: TT.SALVIVA, '^': TT.SPIKE };
+const rooms = new Map();
+const room = (biome, rows) => { // mini-sala con el mismo formato que las del juego
+  const k = biome + rows; if (!rooms.has(k)) rooms.set(k, { biome, gen: { W: 9, H: 6, t: rows.split('|').join('').split('').map(c => CH[c] || TT.EMPTY) } });
+  return rooms.get(k);
+};
+const BASE = '.........|.........|.........|.........|.........|#########';
+const seg = (u, a, b) => G.clamp((u - a) / (b - a), 0, 1);
+const mix = (a, b, k) => a + (b - a) * k;
+const hop = (a, b, h, k) => mix(a, b, k) - Math.sin(k * Math.PI) * h; // salto de altura a → b con arco h
+let actor = null, foes = {}, lastT = 0;
+const iru = (ctx, o, t) => {
+  if (!actor) actor = new G.Player({ maxHp: 5 });
+  const p = actor, x = o.x - 8, y = o.y - 40, far = Math.abs(p.x - x) > 60 || Math.abs(p.y - y) > 60;
+  Object.assign(p, { vx: 0, vy: 0, face: 1, onGround: true, atkT: 0, atkDir: 'f', atkCombo: 0, slam: false, hang: null, hook: null, land: 0, anim: t }, o);
+  if (far) p.place(x, y); p.x = x; p.y = y;
+  p.ropes(G.clamp(t - lastT, 0, 0.05)); lastT = t; G.drawIru(ctx, p);
+};
+const foe = (ctx, type, x, y, t, o = {}) => {
+  const e = foes[type] || (foes[type] = new G.Enemy(type, 0, 0, 'E'));
+  Object.assign(e, { x: x - e.w / 2, y: y - e.h, face: -1, state: 'idle', flash: 0, anim: t }, o); e.draw(ctx, t);
+};
+const ring = (ctx, x, y, k, R, col) => { if (k <= 0 || k >= 1) return; ctx.globalAlpha = 1 - k; ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 6 + R * k, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; };
+const say = (ctx, s, x, y, col, size) => { ctx.font = 'bold ' + (size || 13) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#120a14'; ctx.strokeText(s, x, y); ctx.fillStyle = col || '#fff'; ctx.fillText(s, x, y); };
+const swing = (u, at, dur) => { const k = u - at; return k > 0 && k < dur ? dur - k : 0; };
+const ECO = 'rgba(120,255,240,1)', F = 160; // F = altura del suelo
+
+// ---------- escenas: draw(ctx, u = segundo dentro del bucle, t = tiempo real) ----------
+const SCENES = {
+  mover: { d: 4, b: 'V', m: BASE, draw(c, u, t) { const r = u < 2; iru(c, { x: r ? mix(40, 248, u / 2) : mix(248, 40, u / 2 - 1), y: F, vx: r ? 205 : -205, face: r ? 1 : -1 }, t); } },
+  saltar: { d: 2.4, b: 'V', m: '.........|.........|.........|.....----|.........|#########', draw(c, u, t) {
+    const k = seg(u, 0.5, 1.2); iru(c, { x: mix(80, 215, k), y: hop(F, 96, 46, k), onGround: k <= 0 || k >= 1, vy: k < 0.5 ? -200 : 200 }, t); } },
+  doble: { d: 3, b: 'C', m: '.........|.........|......---|.........|.........|#########', draw(c, u, t) {
+    const a = seg(u, 0.4, 0.9), b = seg(u, 0.9, 1.6), x = b > 0 ? mix(130, 235, b) : mix(80, 130, a), y = b > 0 ? hop(108, 64, 34, b) : F - Math.sin(a * Math.PI / 2) * 52;
+    ring(c, 130, 108, seg(u, 0.9, 1.4), 30, ECO); iru(c, { x, y, onGround: a <= 0 || b >= 1, vy: b > 0.6 ? 200 : -200 }, t);
+    if (u > 0.4 && u < 0.85) say(c, '1', x - 24, y - 26, '#ffd36b'); if (u > 0.9 && u < 1.5) say(c, '2', x - 24, y - 26, '#8ffff0'); } },
+  golpe: { d: 2.4, b: 'V', m: BASE, draw(c, u, t) {
+    const n = Math.min(2, Math.floor(u / 0.45)), v = u - n * 0.45, D = n === 2 ? 0.34 : 0.26, hit = v > 0.08 && v < 0.2 && u < 1.4;
+    foe(c, 'crawler', 172 + n * 8, F, t, { flash: hit ? 1 : 0 }); iru(c, { x: 118 + n * 8, y: F, atkT: u < 1.4 ? swing(v, 0, D) : 0, atkCombo: n }, t);
+    if (u < 1.4 && v > 0.08) say(c, 'x' + (n + 1), 178 + n * 8, 128 - v * 20, '#ffd36b'); } },
+  pogo: { d: 1.5, b: 'C', m: '.........|.........|.........|.........|...^^^...|#########', draw(c, u, t) {
+    const v = (u % 0.75) / 0.75, y = 124 - Math.sin(v * Math.PI) * 52; iru(c, { x: 144, y, onGround: false, vy: v < 0.5 ? -200 : 200, atkDir: 'd', atkT: v > 0.78 ? 0.26 * (1 - v) / 0.22 : 0 }, t);
+    ring(c, 144, 134, v, 22, 'rgba(255,240,190,1)'); } },
+  parar: { d: 2.4, b: 'S', m: BASE, draw(c, u, t) {
+    const a = seg(u, 0.2, 1), b = seg(u, 1, 1.6), x = b > 0 ? mix(114, 236, b) : mix(236, 114, a);
+    foe(c, 'spitter', 246, F, t, { flash: b >= 1 && u < 1.75 ? 1 : 0 }); if (u > 0.88 && u < 1.25) G.glow(c, 106, F - 20, 34, 'rgba(255,240,170,1)', 0.8);
+    iru(c, { x: 92, y: F }, t); ring(c, 108, F - 20, seg(u, 1, 1.4), 34, 'rgba(255,240,170,1)');
+    if (b < 1) { const col = b > 0 ? '#ffe9a0' : '#ff6a5a'; G.glow(c, x, F - 20, 18, b > 0 ? 'rgba(255,230,140,1)' : 'rgba(255,90,70,1)', 0.7); c.fillStyle = col; c.beginPath(); c.arc(x, F - 20, 6, 0, 7); c.fill(); }
+    if (u > 1 && u < 1.9) say(c, '¡Parada!', 100, 96, '#ffe9a0'); } },
+  dash: { d: 2.6, b: 'V', m: u => u < 0.95 ? '....C....|....C....|....C....|....C....|....C....|#########' : BASE, draw(c, u, t) {
+    const k = seg(u, 0.8, 1.15), x = mix(56, 236, k); if (k > 0 && k < 1) for (let i = 1; i < 5; i++) { c.globalAlpha = 0.35 - i * 0.07; c.fillStyle = '#a0fff0'; c.fillRect(x - i * 16 - 8, F - 36, 14, 34); } c.globalAlpha = 1;
+    iru(c, { x, y: F, vx: k > 0 && k < 1 ? 500 : 0 }, t); const q = seg(u, 0.95, 1.6); if (q > 0 && q < 1) { c.fillStyle = 'rgba(255,179,71,' + (1 - q) + ')'; for (let i = 0; i < 14; i++) c.fillRect(144 + Math.cos(i * 2.4) * q * 70, 90 + (i % 5) * 16 + q * q * 40, 5, 5); } } },
+  slam: { d: 2.8, b: 'J', m: u => u < 1.15 ? '.........|.........|.........|###KKK###|###...###|#########' : '.........|.........|.........|###...###|###...###|#########', draw(c, u, t) {
+    const a = seg(u, 0.4, 0.8), b = seg(u, 1, 1.15), e = seg(u, 1.15, 1.4), y = e > 0 ? mix(96, F, e) : b > 0 ? mix(44, 96, b) : 96 - Math.sin(a * Math.PI / 2) * 52;
+    iru(c, { x: 144, y, onGround: a <= 0 || e >= 1, slam: u > 0.95 && e < 1, vy: 100 }, t); ring(c, 144, 96, seg(u, 1.15, 1.6), 70, 'rgba(255,220,150,1)'); } },
+  gancho: { d: 3, b: 'S', m: '.........|.........|.........|.........|.........|##^^^^^##', draw(c, u, t) {
+    const rx = 144, ry = 44, a = seg(u, 0.5, 0.8), b = seg(u, 1.3, 1.9);
+    c.strokeStyle = '#3a2a1a'; c.lineWidth = 3; c.beginPath(); c.moveTo(rx, 0); c.lineTo(rx, ry - 8); c.stroke(); c.strokeStyle = '#8ffff0'; c.beginPath(); c.arc(rx, ry, 8, 0, 7); c.stroke();
+    const x = b > 0 ? mix(rx, 256, b) : mix(36, rx, a), y = b > 0 ? hop(ry + 44, F, 30, b) : mix(F, ry + 44, a);
+    if (u > 0.4 && a < 1) { c.strokeStyle = 'rgba(140,255,240,0.9)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 26); c.lineTo(rx, ry); c.stroke(); }
+    iru(c, { x, y, onGround: a <= 0 || b >= 1, hang: a >= 1 && b <= 0 ? {} : null, vy: b < 0.5 ? -200 : 200 }, t); } },
+  eco: { d: 4.4, b: 'C', echo: u => u > 0.7 && u < 3.9 ? 1 : 0, m: '.........|.........|.........|..~~.~~..|.........|##^^^^^##', draw(c, u, t) {
+    const a = seg(u, 1.2, 1.7), b = seg(u, 1.9, 2.4), e = seg(u, 2.6, 3.1), x = e > 0 ? mix(192, 262, e) : b > 0 ? mix(96, 192, b) : mix(34, 96, a), y = e > 0 ? hop(96, F, 24, e) : b > 0 ? hop(96, 96, 34, b) : hop(F, 96, 40, a), k = e > 0 ? e : b > 0 ? b : a;
+    ring(c, 38, F - 20, seg(u, 0.6, 1.4), 250, ECO); ring(c, 38, F - 20, seg(u, 0.6, 1.1), 130, 'rgba(255,255,255,1)');
+    iru(c, { x, y, onGround: k <= 0 || k >= 1, vy: k < 0.5 ? -200 : 200 }, t); if (u < 0.6) say(c, '¿Por dónde paso?', 144, 60, '#d8cfe0', 12); else if (u < 1.7) say(c, '¡Ahora se ven!', 150, 60, '#8ffff0', 12); } },
+  fantasma: { d: 3.4, b: 'E', echo: u => u > 0.9 ? 1 : 0, m: BASE, draw(c, u, t) {
+    const hit = u > 1.88 && u < 2.05; ring(c, 100, F - 20, seg(u, 0.8, 1.6), 220, ECO);
+    if (u < 2.6) foe(c, 'ghost', 164, F - 8 + Math.sin(t * 3) * 3, t, { flash: hit ? 1 : 0 }); iru(c, { x: 112, y: F, atkT: swing(u, 1.8, 0.26) }, t);
+    if (u > 1.88 && u < 2.8) say(c, 'Daño x2', 168, 108 - (u - 1.88) * 20, '#ffd36b'); } },
+  salviva: { d: 3, b: 'E', echo: u => u > 0.8 && u < 2.6 ? 1 : 0, m: u => u < 1.1 ? '.....VV..|.....VV..|.....VV..|.....VV..|.....VV..|#########' : BASE, draw(c, u, t) {
+    const k = seg(u, 1.5, 2.6); ring(c, 90, F - 20, seg(u, 0.7, 1.5), 220, ECO); iru(c, { x: mix(80, 262, k), y: F, vx: k > 0 && k < 1 ? 205 : 0 }, t);
+    const q = seg(u, 1.1, 1.8); if (q > 0 && q < 1) { c.fillStyle = 'rgba(200,144,255,' + (1 - q) + ')'; for (let i = 0; i < 16; i++) c.fillRect(192 + Math.cos(i * 2.4) * q * 60, 20 + (i % 6) * 24 + q * q * 30, 5, 5); } } },
+  canto: { d: 3, b: 'J', m: BASE, draw(c, u, t) {
+    const h = seg(u, 0.3, 1), hit = u > 1.05 && u < 1.3; if (u < 1.05) G.glow(c, 144, F - 20, 20 + h * 40, ECO, 0.2 + h * 0.6);
+    if (u < 1.6) { foe(c, 'crawler', 70, F, t, { flash: hit ? 1 : 0, face: 1 }); foe(c, 'flyer', 226, F - 50, t, { flash: hit ? 1 : 0 }); }
+    iru(c, { x: 144, y: F }, t); ring(c, 144, F - 20, seg(u, 1.05, 1.7), 150, 'rgba(160,255,240,1)'); ring(c, 144, F - 20, seg(u, 1.05, 1.5), 110, 'rgba(255,240,180,1)');
+    if (u < 1.05 && u > 0.3) { c.fillStyle = '#120a14'; c.fillRect(114, 92, 60, 8); c.fillStyle = '#8ffff0'; c.fillRect(116, 94, 56 * h, 4); } } },
+  curar: { d: 2.6, b: 'J', m: BASE, draw(c, u, t) {
+    const h = seg(u, 0.3, 1.3); iru(c, { x: 144, y: F }, t); if (u < 1.3) for (let i = 0; i < 7; i++) { const k = (t * 1.4 + i / 7) % 1; c.fillStyle = 'rgba(159,255,224,' + (1 - k) * h + ')'; c.fillRect(128 + (i * 11) % 32, F - k * 60, 3, 3); }
+    ring(c, 144, F - 20, seg(u, 1.3, 1.9), 44, 'rgba(140,255,220,1)');
+    for (let i = 0; i < 5; i++) { const on = i < (u > 1.3 ? 4 : 3), x = 104 + i * 20; c.fillStyle = on ? '#ffcf5a' : '#3a3040'; c.strokeStyle = '#120a14'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 7, 78); c.quadraticCurveTo(x - 7, 60, x, 60); c.quadraticCurveTo(x + 7, 60, x + 7, 78); c.closePath(); c.fill(); c.stroke(); }
+    if (u > 1.3 && u < 2.2) say(c, '+1', 144, 108 - (u - 1.3) * 12, '#9fffe0'); } },
+  usar: { d: 3, b: 'V', m: BASE, draw(c, u, t) {
+    G.game.drawItem(c, { kind: 'bell', x: 180, y: F }); const k = seg(u, 0.2, 1.1); iru(c, { x: mix(40, 150, k), y: F, vx: k > 0 && k < 1 ? 205 : 0 }, t);
+    if (u > 1.1) { c.fillStyle = 'rgba(12,8,20,0.9)'; c.strokeStyle = '#ffd36b'; c.lineWidth = 1.5; c.beginPath(); c.rect(132, 58, 96, 22); c.fill(); c.stroke(); say(c, 'DESCANSAR', 180, 73, '#ffd36b', 11); } ring(c, 180, F - 40, seg(u, 1.9, 2.7), 90, 'rgba(255,211,107,1)'); } },
+};
+
+// ---------- fichas: [escena, título, táctil, teclado, para qué sirve, habilidad y sala que la da] ----------
+const CARDS = [
+  ['mover', 'Mover', 'Joystick izquierdo', 'Flechas / WASD', 'Recorre las salas. Al salir por un borde pasas a la sala siguiente; el mapa se va dibujando solo.'],
+  ['saltar', 'Saltar', 'Joystick arriba', 'Espacio / Z', 'Sube a plataformas y esquiva ataques. Un empujón corto da un salto bajo; mantenerlo, uno alto.'],
+  ['doble', 'Doble salto', 'En el aire: baja un poco y sube', 'Espacio / Z en el aire', 'Un segundo impulso en el aire. Llega a salientes muy altos, como la subida de la Plaza a las Azoteas.', 'djump', 'C7'],
+  ['golpe', 'Golpe', 'GOLPE', 'X / J', 'Daña a los enemigos. Tres seguidos hacen un combo y cada acierto llena la barra de resonancia, que gastas en Canto y Curar.'],
+  ['pogo', 'Golpe arriba / abajo', 'Joystick + GOLPE', 'Arriba o abajo + X', 'Hacia arriba alcanzas a los que vuelan. Hacia abajo, en el aire, rebotas sobre enemigos y pinchos sin hacerte daño.'],
+  ['parar', 'Parada perfecta', 'PARAR justo antes del golpe', 'Q / I justo antes del golpe', 'Anula el golpe enemigo, devuelve los proyectiles y te da mucha resonancia. Es la mejor defensa contra los jefes.'],
+  ['dash', 'Dash', 'DASH', 'Shift / C', 'Impulso rápido para esquivar y cruzar huecos. También rompe los muros de cristal ámbar que cierran caminos.', 'dash', 'V6'],
+  ['slam', 'Golpe de campana', 'En el aire: abajo + DASH', 'En el aire: abajo + Dash', 'Caes en picado: rompes suelos agrietados para bajar a zonas nuevas y dañas a todo lo que hay alrededor.', 'slam', 'J7'],
+  ['gancho', 'Gancho', 'GANCHO cerca de una anilla', 'R cerca de una anilla', 'Te lanza hacia la anilla y te deja colgando. Salta desde ella para cruzar abismos y pinchos.', 'hook', 'S7'],
+  ['eco', 'Eco: ver lo invisible', 'ECO', 'E', 'Iru es ciega: ve con el eco. En las salas silenciosas hay plataformas que solo se ven y se pueden pisar unos segundos después del eco.'],
+  ['fantasma', 'Eco: fantasmas', 'ECO', 'E', 'Los fantasmas casi no se ven. El eco los descubre y, mientras dura, tus golpes les hacen el doble de daño.'],
+  ['salviva', 'Eco Profundo', 'ECO cerca del muro', 'E cerca del muro', 'Deshace los muros violetas de Sal Viva que cierran el paso. Antes de tener esta habilidad, solo tiemblan.', 'deep', 'E7'],
+  ['canto', 'Canto', 'Mantén ECO', 'Mantén E', 'Una onda que golpea muy fuerte a todo lo que te rodea, aturde y borra proyectiles. Gasta dos tercios de la resonancia.'],
+  ['curar', 'Curar', 'Mantén CURAR en el suelo', 'Mantén F en el suelo', 'Recupera un punto de vida a cambio de un tercio de la resonancia. Busca un momento tranquilo: te pueden interrumpir.'],
+  ['usar', 'Interactuar', 'Botón que aparece (HABLAR…)', 'Arriba / W', 'Habla, compra o descansa. En las campanas recuperas toda la vida, guardas la partida y viajas a otras campanas.']
+];
+G.GUIDE = { scenes: SCENES, cards: CARDS };
+
+const roomName = id => (G.ROOM_DEFS.find(r => r[0] === id) || [])[6] || '';
+
+// Misma interfaz que G.Menu (update / draw / opts.back), para usarla como G.game.menu
+G.Guide = class {
+  constructor(key, opts) { this.opts = opts || {}; this.rects = []; this.go(Math.max(0, CARDS.findIndex(c => c[0] === key))); }
+  get card() { return CARDS[this.i]; }
+  go(i) { this.i = (i + CARDS.length) % CARDS.length; this.t0 = G.game.t; actor = null; }
+  turn(d) { G.Audio.sfx('ui'); this.go(this.i + d); }
+  update() {
+    if (I.pressed('left')) return this.turn(-1);
+    if (I.pressed('right') || I.pressed('ok') || I.pressed('jump') || I.pressed('attack')) return this.turn(1);
+    if ((I.pressed('back') || I.pressed('pause')) && this.opts.back) return this.opts.back();
+    let tap; while ((tap = Touch.takeTap())) {
+      const r = this.rects.find(r => tap.x >= r.x && tap.x <= r.x + r.w && tap.y >= r.y && tap.y <= r.y + r.h);
+      if (r) return r.back ? this.opts.back && this.opts.back() : this.turn(r.d);
+    }
+  }
+  scene(ctx, x, y, w, h) {
+    const S = SCENES[this.card[0]], t = G.game.t, u = (t - this.t0) % S.d, k = w / SW, g = G.game, was = g.echoT, on = S.echo ? S.echo(u) : 0;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.translate(x, y); ctx.scale(k, k);
+    const B = G.BIOMES[S.b], sky = ctx.createLinearGradient(0, 0, 0, SH); B.sky.forEach((c, i) => sky.addColorStop(i / (B.sky.length - 1), c)); ctx.fillStyle = sky; ctx.fillRect(0, 0, SW, SH);
+    if (on) { ctx.fillStyle = 'rgba(20,80,90,0.25)'; ctx.fillRect(0, 0, SW, SH); }
+    g.echoT = on; // fantasmas y plataformas silenciosas leen el eco del juego: se restaura al terminar
+    try { G.drawTiles(ctx, room(S.b, typeof S.m === 'function' ? S.m(u) : S.m), { x: 0, y: 0 }, on, t); S.draw(ctx, u, t); } finally { g.echoT = was; ctx.restore(); }
+    ctx.strokeStyle = 'rgba(255,211,107,0.55)'; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h);
+  }
+  draw(ctx) {
+    const W = G.VW, H = G.VH, w = Math.min(600, W - 24), h = 292, x = (W - w) / 2, y = (H - h) / 2, [, title, touch, keys, why, ab, from] = this.card;
+    ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H); G.panel(ctx, x, y, w, h, 0.95);
+    const pw = Math.min(288, w * 0.47), ph = pw * SH / SW, px = x + 14, py = y + 44, tx = px + pw + 16, tw = x + w - 14 - tx;
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 18px ' + FONT_T; ctx.fillText(title, px, y + 29);
+    this.scene(ctx, px, py, pw, ph);
+    const para = (s, font, col, yy, lh) => { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = 'left'; const L = G.wrap(ctx, s, tw); L.forEach((l, i) => ctx.fillText(l, tx, yy + i * lh)); return yy + L.length * lh; };
+    let ty = para('Cómo se hace', 'bold 11px ' + FONT, '#a99cb8', py + 9, 17);
+    ty = para(I.lastDevice === 'touch' ? touch : keys, 'bold 14px ' + FONT, '#8ffff0', ty + 1, 17);
+    ty = para('Para qué sirve', 'bold 11px ' + FONT, '#a99cb8', ty + 9, 17);
+    ty = para(why, '13px ' + FONT, '#f0e8f6', ty + 1, 17);
+    if (ab) { const has = G.game.save && G.game.save.ab[ab]; ty = para(has ? '✓ Ya tienes esta habilidad' : 'Se aprende en: ' + roomName(from), 'bold 12px ' + FONT, has ? '#9be86a' : '#ffb35c', ty + 8, 15); }
+    this.textBottom = ty; // lo comprueba tests/guia.mjs
+    const by = y + h - 38, bw = 112, btn = (bx, s, d) => { ctx.fillStyle = 'rgba(255,211,107,0.16)'; ctx.strokeStyle = 'rgba(255,211,107,0.6)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.rect(bx, by, bw, 28); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ffe9b0'; ctx.font = 'bold 13px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(s, bx + bw / 2, by + 18); return { x: bx - 6, y: by - 8, w: bw + 12, h: 44, d }; };
+    this.rects = [btn(x + 14, '◀ Anterior', -1), btn(x + w - 14 - bw, 'Siguiente ▶', 1), { x: x + w - 84, y: y, w: 84, h: 38, back: 1 }];
+    this.limit = by; ctx.fillStyle = '#a99cb8'; ctx.font = '12px ' + FONT; ctx.fillText((this.i + 1) + ' / ' + CARDS.length, W / 2, by + 18);
+    ctx.textAlign = 'right'; ctx.fillText('✕ Volver', x + w - 14, y + 24); ctx.restore();
+  }
+};
+})();
+
+/* src/17_map.js */
+// ECO DE SAL — mapa: ampliar (pellizco, doble toque, − / +), arrastrar y cerrar con ✕
+(function () {
+'use strict';
+const G = globalThis.G, I = G.Input, FONT = G.FONT, FONT_T = G.FONT_T;
+const COLS = 23, ROWS = 17, ZMAX = 4, HEAD = 42, R = 15, HIT = 23;
+
+// cx, cy: punto del mapa (0..1) que queda en el centro de la vista; z: ampliación
+const M = G.MapView = {
+  z: 1, cx: 0.5, cy: 0.5, ptr: {}, moved: false, held: null, lastTap: null,
+  open() { this.z = 1; this.cx = this.cy = 0.5; this.ptr = {}; this.moved = false; this.held = null; this.lastTap = null; I.clear(); G.game.state = 'map'; },
+  close() { this.ptr = {}; this.held = null; G.Audio.sfx('ui'); G.game.state = 'play'; },
+  frame() { const w = G.VW * 0.92, h = G.VH * 0.94; return { x: (G.VW - w) / 2, y: (G.VH - h) / 2, w, h }; },
+  view() { const f = this.frame(); return { x: f.x + 8, y: f.y + HEAD, w: f.w - 16, h: f.h - HEAD - 22 }; },
+  buttons() { const f = this.frame(), y = f.y + 21; return [{ id: 'out', x: f.x + 24, y }, { id: 'in', x: f.x + 72, y }, { id: 'close', x: f.x + f.w - 24, y }]; },
+  buttonAt(p) { return this.buttons().find(b => G.dist(p.x, p.y, b.x, b.y) <= HIT) || null; },
+  player() { const g = G.game, p = g.player; return { x: (g.room.x + p.x / (G.CW * G.TILE)) / COLS, y: (g.room.y + p.y / (G.CH * G.TILE)) / ROWS }; },
+  clamp() { const h = 0.5 / this.z; this.cx = G.clamp(this.cx, h, 1 - h); this.cy = G.clamp(this.cy, h, 1 - h); },
+  at(p) { const v = this.view(); return { x: this.cx + (p.x - v.x - v.w / 2) / (v.w * this.z), y: this.cy + (p.y - v.y - v.h / 2) / (v.h * this.z) }; },
+  // deja el punto n del mapa justo debajo del punto p de la pantalla
+  pin(n, p) { const v = this.view(); this.cx = n.x - (p.x - v.x - v.w / 2) / (v.w * this.z); this.cy = n.y - (p.y - v.y - v.h / 2) / (v.h * this.z); this.clamp(); },
+  zoomAt(z, p) { const n = this.at(p); this.z = G.clamp(z, 1, ZMAX); this.pin(n, p); },
+  // botones y teclado: la primera ampliación se centra en donde estás
+  step(k) { if (this.z === 1 && k > 1) { const q = this.player(); this.cx = q.x; this.cy = q.y; } this.z = G.clamp(this.z * k, 1, ZMAX); if (this.z < 1.05) this.z = 1; this.clamp(); G.Audio.sfx('ui'); },
+
+  down(id, p) {
+    this.ptr[id] = p; const n = Object.keys(this.ptr).length;
+    if (n === 1) { this.moved = false; this.start = p; this.held = this.buttonAt(p); } else { this.moved = true; this.held = null; }
+  },
+  move(id, p) {
+    const old = this.ptr[id]; if (!old) return;
+    const ids = Object.keys(this.ptr);
+    if (ids.length === 1) {
+      if (!this.moved && G.dist(p.x, p.y, this.start.x, this.start.y) < 7) return; // temblor del dedo
+      this.moved = true; const n = this.at(old); this.ptr[id] = p; if (!this.held) this.pin(n, p); return;
+    }
+    const other = this.ptr[ids.find(k => k !== String(id))], mid = q => ({ x: (q.x + other.x) / 2, y: (q.y + other.y) / 2 }), len = q => Math.max(20, G.dist(q.x, q.y, other.x, other.y));
+    const n = this.at(mid(old)); this.z = G.clamp(this.z * len(p) / len(old), 1, ZMAX); this.ptr[id] = p; this.pin(n, mid(p));
+  },
+  up(id, p, cancel) {
+    if (!this.ptr[id]) return; delete this.ptr[id];
+    if (Object.keys(this.ptr).length || cancel) return;
+    const b = this.held; this.held = null;
+    if (b) { const e = this.buttonAt(p); if (e && e.id === b.id) { if (b.id === 'close') this.close(); else this.step(b.id === 'in' ? 1.6 : 1 / 1.6); } this.lastTap = null; return; }
+    if (this.moved) { this.lastTap = null; return; }
+    const t = performance.now(), l = this.lastTap;
+    if (l && t - l.t < 350 && G.dist(p.x, p.y, l.p.x, l.p.y) < 40) { this.lastTap = null; this.zoomAt(this.z > 1.05 ? 1 : 2.5, p); G.Audio.sfx('ui'); }
+    else this.lastTap = { t, p };
+  },
+  update(dt) {
+    while (G.Touch.takeTap()); // los toques los gestionan down/move/up: tocar el mapa no lo cierra
+    if (I.pressed('map') || I.pressed('pause') || I.pressed('back') || I.pressed('ok')) { this.close(); return; }
+    if (I.pressed('jump')) this.step(this.z >= ZMAX ? 1 / ZMAX : 1.6);
+    const s = 0.7 * dt / this.z; this.cx += ((I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0)) * s; this.cy += ((I.down('down') ? 1 : 0) - (I.down('up') ? 1 : 0)) * s; this.clamp();
+  }
+};
+
 G.drawMap = function (ctx, g, time) {
-  const W = G.VW, H = G.VH, s = g.save;
+  const W = G.VW, H = G.VH, s = g.save, f = M.frame(), v = M.view(), z = M.z;
   ctx.fillStyle = 'rgba(6,4,12,0.6)'; ctx.fillRect(0, 0, W, H);
-  // panel del 80% de la pantalla; el mapa llena el panel (salvo título y leyenda)
-  const PW = W * 0.8, PH = H * 0.8, PX = (W - PW) / 2, PY = (H - PH) / 2;
-  panel(ctx, PX, PY, PW, PH, 0.95);
-  const cols = 23, rows = 17, csx = (PW - 16) / cols, csy = (PH - 44) / rows, cs = Math.min(csx, csy), ox = PX + 8, oy = PY + 24;
-  ctx.textAlign = 'center'; ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 14px ' + FONT_T; ctx.fillText('MAPA DE KAYRA', W / 2, PY + 17);
-  ctx.font = '10px ' + FONT; ctx.fillStyle = '#a99cb8'; ctx.textAlign = 'right'; ctx.fillText('✕ cerrar', PX + PW - 10, PY + 16);
+  G.panel(ctx, f.x, f.y, f.w, f.h, 0.95);
+  const csx = v.w * z / COLS, csy = v.h * z / ROWS, cs = Math.min(csx, csy), ox = v.x + v.w / 2 - M.cx * v.w * z, oy = v.y + v.h / 2 - M.cy * v.h * z;
+  ctx.save(); ctx.beginPath(); ctx.rect(v.x, v.y, v.w, v.h); ctx.clip(); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+  const e = Math.min(2.2, 1 + (z - 1) * 0.4); // las puertas engordan al ampliar
   for (const r of G.world.list) {
     if (!s.visited[r.id]) continue;
     const B = G.BIOMES[r.biome], x = ox + r.x * csx, y = oy + r.y * csy, w = r.w * csx, h = r.h * csy;
+    if (x > v.x + v.w || y > v.y + v.h || x + w < v.x || y + h < v.y) continue;
     ctx.fillStyle = G.rgba(B.tile, r.id === g.room.id ? 0.95 : 0.65); ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
     ctx.strokeStyle = B.top; ctx.lineWidth = 1; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
     for (const d of r.doors) {
       ctx.fillStyle = d.link.gate && !s.gates[d.link.key] ? '#ff5a4a' : '#120a14';
-      if (d.side === 'L') ctx.fillRect(x - 1, y + d.idx * csy + csy * 0.55, 3, csy * 0.3);
-      if (d.side === 'R') ctx.fillRect(x + w - 2, y + d.idx * csy + csy * 0.55, 3, csy * 0.3);
-      if (d.side === 'U') ctx.fillRect(x + d.idx * csx + csx * 0.35, y - 1, csx * 0.3, 3);
-      if (d.side === 'D') ctx.fillRect(x + d.idx * csx + csx * 0.35, y + h - 2, csx * 0.3, 3);
+      if (d.side === 'L') ctx.fillRect(x - 1, y + d.idx * csy + csy * 0.55, 3 * e, csy * 0.3);
+      if (d.side === 'R') ctx.fillRect(x + w + 1 - 3 * e, y + d.idx * csy + csy * 0.55, 3 * e, csy * 0.3);
+      if (d.side === 'U') ctx.fillRect(x + d.idx * csx + csx * 0.35, y - 1, csx * 0.3, 3 * e);
+      if (d.side === 'D') ctx.fillRect(x + d.idx * csx + csx * 0.35, y + h + 1 - 3 * e, csx * 0.3, 3 * e);
     }
-    const ic = (txt, col) => { ctx.fillStyle = col; ctx.font = 'bold ' + Math.max(8, cs * 0.6) + 'px ' + FONT; ctx.fillText(txt, x + w / 2, y + h / 2 + cs * 0.22); };
-    if (r.o.bell) ic('◆', '#ffd36b');
-    else if ((r.o.boss || r.o.mini) && !s.flags['b:' + r.id]) ic('☠', '#ff6a5a');
-    else if (r.o.item && !s.items[r.id]) r.o.item === 'reach' ? ic('✦', '#ffcf5a') : ic('♥', '#ff9ad0');
-    else if (r.o.echo !== undefined && !s.echoes[r.o.echo]) ic('◎', '#8ffff0');
+    let icon = null;
+    if (r.o.bell) icon = ['◆', '#ffd36b'];
+    else if ((r.o.boss || r.o.mini) && !s.flags['b:' + r.id]) icon = ['☠', '#ff6a5a'];
+    else if (r.o.item && !s.items[r.id]) icon = r.o.item === 'reach' ? ['✦', '#ffcf5a'] : ['♥', '#ff9ad0'];
+    else if (r.o.echo !== undefined && !s.echoes[r.o.echo]) icon = ['◎', '#8ffff0'];
+    // con el mapa ampliado cabe el nombre de la sala
+    let lines = []; if (z >= 1.8) { ctx.font = '10px ' + FONT; lines = G.wrap(ctx, r.name, w - 14); if (lines.length * 12 + (icon ? 18 : 0) > h - 8 || lines.some(l => ctx.measureText(l).width > w - 10)) lines = []; }
+    const is = Math.min(18, Math.max(8, cs * 0.6)), top = y + h / 2 - (lines.length * 12) / 2;
+    if (icon) { ctx.fillStyle = icon[1]; ctx.font = 'bold ' + is + 'px ' + FONT; ctx.fillText(icon[0], x + w / 2, lines.length ? top + 4 : y + h / 2 + is * 0.36); }
+    ctx.font = '10px ' + FONT; ctx.fillStyle = '#fff7e8'; ctx.strokeStyle = 'rgba(18,10,20,0.75)'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    lines.forEach((l, i) => { const ty = top + 9 + i * 12 + (icon ? 8 : 0); ctx.strokeText(l, x + w / 2, ty); ctx.fillText(l, x + w / 2, ty); });
   }
   // posición
-  const p = g.player, rx = ox + (g.room.x + (p.x / (G.CW * G.TILE))) * csx, ry = oy + (g.room.y + (p.y / (G.CH * G.TILE))) * csy;
-  if (Math.sin(time * 8) > -0.3) { ctx.fillStyle = '#5fe0d0'; ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
-  ctx.font = '10px ' + FONT; ctx.fillStyle = '#a99cb8'; ctx.textAlign = 'center';
-  const ec = Object.keys(s.echoes).length;
-  let leg = G.BIOMES[g.room.biome].name + ' — ' + g.room.name + '  ·  Ecos: ' + ec + '/20  ·  ◆ campana  ☠ guardián  ♥ tesoro  ✦ alcance  ◎ eco'; let fs = 10; while (fs > 7 && ctx.measureText(leg).width > PW - 16) { fs -= 0.5; ctx.font = fs + 'px ' + FONT; }
-  ctx.fillText(leg, W / 2, PY + PH - 8);
+  const q = M.player(), rx = ox + q.x * v.w * z, ry = oy + q.y * v.h * z;
+  if (Math.sin(time * 8) > -0.3) { ctx.fillStyle = '#5fe0d0'; ctx.beginPath(); ctx.arc(rx, ry, 4.5 + (z - 1), 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  ctx.restore();
+  // cabecera
+  ctx.textAlign = 'center'; ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 14px ' + FONT_T; ctx.fillText('MAPA DE KAYRA', W / 2, f.y + 18);
+  ctx.font = '10px ' + FONT; ctx.fillStyle = '#b9a8cf';
+  ctx.fillText(I.lastDevice === 'touch' ? (z > 1 ? 'Arrastra para moverte · dos toques: ver entero' : 'Pellizca o toca dos veces para ampliar') : (z > 1 ? 'Arrastra o usa las flechas para moverte' : 'Rueda del ratón o Espacio para ampliar'), W / 2, f.y + 33);
+  for (const b of M.buttons()) {
+    const off = (b.id === 'out' && z <= 1) || (b.id === 'in' && z >= ZMAX), on = M.held && M.held.id === b.id;
+    ctx.globalAlpha = off ? 0.35 : 1; ctx.fillStyle = on ? 'rgba(255,211,107,0.45)' : 'rgba(255,211,107,0.14)'; ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#fff7d8'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+    if (b.id === 'close') { ctx.moveTo(b.x - 5, b.y - 5); ctx.lineTo(b.x + 5, b.y + 5); ctx.moveTo(b.x + 5, b.y - 5); ctx.lineTo(b.x - 5, b.y + 5); }
+    else { ctx.moveTo(b.x - 6, b.y); ctx.lineTo(b.x + 6, b.y); if (b.id === 'in') { ctx.moveTo(b.x, b.y - 6); ctx.lineTo(b.x, b.y + 6); } }
+    ctx.stroke(); ctx.lineCap = 'butt'; ctx.globalAlpha = 1;
+  }
+  const ec = Object.keys(s.echoes).length, leg = G.BIOMES[g.room.biome].name + ' — ' + g.room.name + '  ·  Ecos: ' + ec + '/20  ·  ◆ campana  ☠ guardián  ♥ tesoro  ✦ alcance  ◎ eco';
+  let fs = 10; ctx.textAlign = 'center'; ctx.fillStyle = '#a99cb8'; ctx.font = fs + 'px ' + FONT; while (fs > 7 && ctx.measureText(leg).width > f.w - 16) { fs -= 0.5; ctx.font = fs + 'px ' + FONT; }
+  ctx.fillText(leg, W / 2, f.y + f.h - 8);
 };
 })();
 
@@ -2798,7 +3059,14 @@ const g = G.game = {
     this.player = new G.Player(this.save); this.player.hp = this.save.maxHp;
     G.Touch.layout();
     if (isNew) { this.state = 'intro'; this.introI = 0; this.introT = 0; G.Audio.music('title'); return; }
-    this.respawnAtBell();
+    this.respawnAtBell(); this.settleRewards();
+  },
+  // si se cerró el juego entre vencer a un jefe y recibir su premio, se entrega al continuar
+  settleRewards() {
+    const s = this.save, owed = s.pend ? [s.pend] : []; s.pend = null;
+    for (const r of G.world.list) { const rw = r.o.reward; if (rw && s.flags['b:' + r.id] && !['heart', 'bowl', 'reach'].includes(rw) && !s.ab[rw] && !owed.includes(rw)) owed.push(rw); }
+    if (s.flags['b:K2'] && !s.cleared) { delete s.flags['b:K2']; this.writeSave(); } // sin final visto: el último jefe se repite
+    if (owed.length) { owed.forEach(rw => this.grant(rw)); this.writeSave(); }
   },
   respawnAtBell() {
     const id = this.save.bell || 'V1', r = G.world.rooms[id];
@@ -2811,6 +3079,7 @@ const g = G.game = {
 
   // ---------- salas ----------
   loadRoom(id, gpx, gpy) {
+    this.openBars();
     const r = G.world.rooms[id]; G.genRoom(r);
     const prev = this.room; this.room = r; this.applyGates(r);
     this.enemies = []; this.shots = []; this.zones = []; this.pickups = []; this.boss = null; this.bossShown = false; this.echoT = 0; this.wind = 0; this.interact = null;
@@ -2818,7 +3087,7 @@ const g = G.game = {
     if (!this.save.visited[id]) { this.save.visited[id] = 1; }
     if (!prev || prev.biome !== r.biome) { const B = G.BIOMES[r.biome]; this.banner = { title: B.name, sub: B.sub, t: 0, dur: 3 }; }
     G.Audio.music(r.biome);
-    this.spawnRoomEntities(r);
+    this.spawnRoomEntities(r); this.echoTip(r);
     if (gpx !== undefined) { this.player.x = gpx - r.x * CW * TILE; this.player.y = gpy - r.y * CH * TILE; }
     this.roomT = 0;
   },
@@ -2885,14 +3154,16 @@ const g = G.game = {
   },
 
   // ---------- jefes ----------
+  // Las salas se guardan en memoria: si las rejas no se quitan aquí, la puerta queda cerrada para siempre.
+  openBars() { const L = this.locked; this.locked = null; if (L) for (const [i, v] of L.cells) if (L.gen.t[i] === TT.BARS) L.gen.t[i] = v; },
   startBoss() {
     const kind = this.pendingBoss; this.pendingBoss = null;
     const r = this.room, gen = r.gen;
     const bx = kind === 'pata' ? (gen.W - 12) * TILE : G.clamp(this.player.x + (this.player.x < gen.W * TILE / 2 ? 320 : -320), 4 * TILE, (gen.W - 4) * TILE);
     this.boss = new G.Boss(kind, r, bx);
-    // cerrar puertas
-    this.locked = [];
-    for (const c of gen.doorCells) { const ys = c.y === gen.H - 1 ? [c.y, c.y - 1] : [c.y]; for (const y of ys) { const i = y * gen.W + c.x; this.locked.push([i, gen.t[i]]); gen.t[i] = TT.BARS; } }
+    // cerrar puertas (openBars las devuelve a su estado: al ganar, morir o salir de la sala)
+    this.openBars(); this.locked = { gen, cells: [] };
+    for (const c of gen.doorCells) { const ys = c.y === gen.H - 1 ? [c.y, c.y - 1] : [c.y]; for (const y of ys) { const i = y * gen.W + c.x; this.locked.cells.push([i, gen.t[i]]); gen.t[i] = TT.BARS; } }
     G.Audio.sfx('door'); G.Audio.boss = true;
     const T = G.BOSS_TITLES[kind];
     const intro = G.SCENES[kind + '_in'];
@@ -2906,14 +3177,14 @@ const g = G.game = {
     for (let i = 0; i < 4; i++) G.FX.burst(b.cx(), b.cy(), 30, i % 2 ? '#ffd36b' : '#fff', 380, { glow: 'rgba(255,230,160,1)' });
     for (const e of this.enemies) if (e.add && e.alive) e.die();
     this.shots = []; this.zones = []; this.wind = 0;
-    if (this.locked) { for (const [i, v] of this.locked) gen.t[i] = v; this.locked = null; }
-    this.save.flags['b:' + r.id] = 1;
+    this.openBars();
+    this.save.flags['b:' + r.id] = 1; this.save.pend = r.o.reward || null; // pendiente hasta entregarla
     this.dropSalt(b.cx(), b.cy(), r.o.boss ? 60 : 30);
     this.player.hp = Math.min(this.save.maxHp, this.player.hp + 2);
     const outro = G.SCENES[b.kind + '_out'];
     const reward = () => {
       const rw = r.o.reward;
-      if (rw) this.grant(rw);
+      this.save.pend = null; if (rw) this.grant(rw);
       this.writeSave();
       if (b.kind === 'campana') this.later(1.5, () => this.startEnding());
     };
@@ -2926,7 +3197,7 @@ const g = G.game = {
     else if (rw === 'reach') { this.save.reach = Math.min(G.REACH_MAX, (this.save.reach || 0) + 1); }
     else this.save.ab[rw] = 1;
     G.Audio.sfx('ability'); G.FX.flash = 0.5; G.FX.flashCol = '#ffe9a0';
-    this.showToast(info.name + (rw === 'reach' ? ' ' + this.save.reach + '/' + G.REACH_MAX : ''), info.desc, 5);
+    this.showToast(info.name + (rw === 'reach' ? ' ' + this.save.reach + '/' + G.REACH_MAX : ''), (I.lastDevice === 'touch' && info.touch) || info.desc, 5);
     if (rw === 'key') this.applyGates(this.room);
     G.Touch.layout();
   },
@@ -2987,7 +3258,7 @@ const g = G.game = {
     const s = this.save;
     const items = G.SHOP.map(it => {
       const lvl = () => s.up[it.id] || 0;
-      return { label: () => it.name + (it.max > 1 ? ' ' + 'I'.repeat(lvl() + (lvl() < it.max ? 1 : 0)) : ''), right: () => lvl() >= it.max ? 'AGOTADO' : '◆ ' + it.cost[lvl()],
+      return { sub: it.why, label: () => it.name + (it.max > 1 ? ' ' + 'I'.repeat(lvl() + (lvl() < it.max ? 1 : 0)) : ''), right: () => lvl() >= it.max ? 'AGOTADO' : '◆ ' + it.cost[lvl()],
         action: () => {
           if (lvl() >= it.max) return;
           const cost = it.cost[lvl()]; if (s.salt < cost) { G.Audio.sfx('block'); this.showToast('No tienes sal suficiente', 'Necesitas ' + cost + ' ◆'); return; }
@@ -2995,7 +3266,7 @@ const g = G.game = {
           G.Audio.sfx('pickup'); this.showToast(it.name, it.desc); this.writeSave();
         } };
     });
-    this.menu = new G.Menu(this.room.o.npc === 'doa' ? 'Caravana de Doa' : 'Trueque de Kesh', items, { back: () => { this.menu = null; this.state = 'play'; }, w: 380, footer: () => 'Tienes ◆ ' + s.salt + ' de sal' });
+    this.menu = new G.Menu({ doa: 'Caravana de Doa', mabu: 'Trueque de Mabu' }[this.room.o.npc] || 'Trueque de Kesh', items, { back: () => { this.menu = null; this.state = 'play'; }, w: 456, ih: 44, footer: () => 'Tienes ◆ ' + s.salt + ' de sal · Se consigue venciendo enemigos · Las mejoras son para siempre' });
     this.state = 'menu';
   },
   echoesMenu(back) {
@@ -3006,10 +3277,10 @@ const g = G.game = {
   pauseMenu() {
     const items = [
       { label: 'Continuar', action: () => { this.menu = null; this.state = 'play'; } },
-      { label: 'Mapa', action: () => { this.menu = null; this.state = 'map'; } },
+      { label: 'Mapa', action: () => { this.menu = null; G.MapView.open(); } },
       { label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.pauseMenu()) },
       { label: 'Opciones', action: () => this.optionsMenu(() => this.pauseMenu()) },
-      { label: 'Controles', action: () => this.controlsHelp(() => this.pauseMenu()) },
+      { label: 'Controles y para qué sirven', action: () => this.controlsHelp(() => this.pauseMenu()) },
       { label: 'Volver a la última campana', action: () => { this.menu = null; this.respawnAtBell(); } },
       { label: 'Salir al título', action: () => { this.writeSave(); this.menu = null; this.toTitle(); } }
     ];
@@ -3029,17 +3300,27 @@ const g = G.game = {
     this.state = 'menu';
   },
   saveOpts() { try { localStorage.setItem('ecodesal_opts', JSON.stringify(this.opts)); } catch (e) { } if (this.save) this.writeSave(); },
-  controlsHelp(back) {
-    const tl = I.lastDevice === 'touch';
-    const items = (tl ? [
-      ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'Joystick arriba (baja y sube otra vez)'], ['Atacar (combo x3)', 'GOLPE'], ['Ataque arriba / abajo', 'Joystick + GOLPE'],
-      ['Parada perfecta', 'PARAR justo antes del golpe'], ['Dash', 'DASH'], ['Golpe de campana', 'Abajo + DASH (en el aire)'], ['Eco / Canto', 'ECO (mantén para Canto)'], ['Curar', 'Mantén CURAR'], ['Interactuar', 'Botón que aparece (HABLAR…)']
+  controlsHelp(back, sel) {
+    const tl = I.lastDevice === 'touch', dj = this.save && this.save.ab.djump;
+    const djHelp = how => dj ? how : 'Se aprende en el Redil del Pastor';
+    // [ficha de la guía, texto de la fila, cómo se hace]
+    const rows = tl ? [
+      ['mover', 'Mover', 'Joystick izquierdo'], ['saltar', 'Saltar', 'Joystick arriba'], ['doble', 'Doble salto', djHelp('En el aire: baja un poco y sube')], ['golpe', 'Atacar (combo x3)', 'GOLPE'], ['pogo', 'Ataque arriba / abajo', 'Joystick + GOLPE'],
+      ['parar', 'Parada perfecta', 'PARAR justo antes del golpe'], ['dash', 'Dash', 'DASH'], ['slam', 'Golpe de campana', 'Abajo + DASH (en el aire)'], ['gancho', 'Gancho', 'GANCHO cerca de una anilla'], ['eco', 'Eco / Canto', 'ECO (mantén para Canto)'], ['curar', 'Curar', 'Mantén CURAR'], ['usar', 'Interactuar', 'Botón que aparece (HABLAR…)']
     ] : [
-      ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], ['Atacar', 'X / J'], ['Parada', 'Q / I'], ['Dash', 'Shift / C'], ['Golpe de campana', 'Abajo + Dash (aire)'],
-      ['Eco / Canto', 'E (mantén para Canto)'], ['Curar', 'Mantén F'], ['Gancho', 'R'], ['Mapa / Pausa', 'M / Esc']
-    ]).map(([a, b]) => ({ label: a, right: b, action: () => { } }));
-    this.menu = new G.Menu('Controles', items, { back, w: 380, ih: 22 });
+      ['mover', 'Mover', 'Flechas / WASD'], ['saltar', 'Saltar', 'Espacio / Z'], ['doble', 'Doble salto', djHelp('Espacio / Z en el aire')], ['golpe', 'Atacar', 'X / J'], ['pogo', 'Ataque arriba / abajo', 'Arriba o abajo + X'], ['parar', 'Parada', 'Q / I'], ['dash', 'Dash', 'Shift / C'], ['slam', 'Golpe de campana', 'Abajo + Dash (aire)'],
+      ['gancho', 'Gancho', 'R cerca de una anilla'], ['eco', 'Eco / Canto', 'E (mantén para Canto)'], ['curar', 'Curar', 'Mantén F'], ['usar', 'Interactuar', 'Arriba / W']
+    ];
+    const items = rows.map(([key, a, b], i) => ({ label: a, right: b + '  ›', action: () => { this.menu = new G.Guide(key, { back: () => this.controlsHelp(back, i) }); } }));
+    this.menu = new G.Menu('Controles', items, { back, w: 400, ih: 20, footer: tl ? 'Toca una función para ver para qué sirve, con imágenes' : 'Elige una función para ver para qué sirve, con imágenes' });
+    this.menu.sel = sel || 0;
     this.state = 'menu';
+  },
+  // la primera vez que el eco hace falta, el juego explica para qué sirve
+  echoTip(r) {
+    const f = this.save.flags, key = I.lastDevice === 'touch' ? 'ECO' : 'E';
+    if (r.o.silent && !f['t:' + r.id]) { f['t:' + r.id] = 1; this.showToast('Aquí hay plataformas que no ves', 'Pulsa ' + key + ': el eco las muestra unos segundos y podrás pisarlas.', 6); }
+    else if (!f['t:ghost'] && this.enemies.some(e => e.type === 'ghost')) { f['t:ghost'] = 1; this.showToast('Algo invisible se mueve cerca', 'Pulsa ' + key + ': el eco descubre a los fantasmas y les haces el doble de daño.', 6); }
   },
   toTitle() {
     this.timers = [];
@@ -3091,7 +3372,7 @@ const g = G.game = {
       }
       case 'dialog': if (this.dialog) this.dialog.update(dt); this.tickWorld(dt * 0, true); break;
       case 'menu': if (this.menu) this.menu.update(); break;
-      case 'map': if (I.pressed('map') || I.pressed('pause') || I.pressed('back') || I.pressed('ok') || G.Touch.takeTap()) { this.state = 'play'; } break;
+      case 'map': G.MapView.update(dt); break;
       case 'dead':
         this.deadT += dt; G.FX.update(dt);
         if (this.deadT > 2.2) { this.respawnAtBell(); if (this.lostSalt) this.showToast('La tormenta te devuelve a la campana', 'Perdiste ' + this.lostSalt + ' ◆ de sal'); }
@@ -3099,7 +3380,7 @@ const g = G.game = {
       case 'play': {
         while (G.Touch.takeTap());
         if (I.pressed('pause')) { this.pauseMenu(); break; }
-        if (I.pressed('map')) { this.state = 'map'; break; }
+        if (I.pressed('map')) { G.MapView.open(); break; }
         this.save.time += dt;
         if (G.FX.hitstop > 0) { G.FX.hitstop -= dt; G.FX.update(dt * 0.2); break; }
         this.tickWorld(dt, false);
@@ -3127,6 +3408,7 @@ const g = G.game = {
     G.FX.update(dt);
     for (const n of this.npcs) n.t += dt;
     this.updateInteract();
+    if (this.locked && !(this.boss && this.boss.alive)) this.openBars(); // seguro: sin jefe no hay rejas
     if (!this.cutscene) this.checkStory();
     this.checkExit();
     this.updateCam(dt);
@@ -3318,7 +3600,7 @@ G.resize = function () {
 G.backPressed = function () {
   const st = g.state;
   if (st === 'play') { g.pauseMenu(); return true; }
-  if (st === 'map') { g.state = 'play'; return true; }
+  if (st === 'map') { G.MapView.close(); return true; }
   if (st === 'menu' && g.menu) { if (g.menu.opts.back) g.menu.opts.back(); else { g.menu = null; g.state = 'play'; } return true; }
   if (st === 'dialog') return true;
   if (st === 'credits' || st === 'intro' || st === 'ending') { g.toTitle(); return true; }

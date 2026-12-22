@@ -46,10 +46,11 @@ const Touch = G.Touch = {
       e.preventDefault(); G.Audio.init(); this.enabled = true; I.lastDevice = 'touch';
       for (const t of e.changedTouches) {
         const p = pos(t); this.taps.push(p);
+        if (G.game.state === 'map') G.MapView.down(t.identifier, p);
         if (G.game.state !== 'play') { this.ids[t.identifier] = { kind: 'menu' }; continue; }
         const btn = this.nearest(p, 8);
         if (btn) { this.ids[t.identifier] = { kind: 'btn', a: btn.a }; }
-        else if (p.x < G.VW * 0.45) { this.ids[t.identifier] = { kind: 'stick' }; this.stick = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: t.identifier }; }
+        else if (p.x < G.VW * 0.45) { this.ids[t.identifier] = { kind: 'stick' }; this.stick = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: t.identifier }; this.lowY = p.y; }
         else this.ids[t.identifier] = { kind: 'none' };
       }
       this.sync();
@@ -58,6 +59,7 @@ const Touch = G.Touch = {
       e.preventDefault();
       for (const t of e.changedTouches) {
         const d = this.ids[t.identifier]; if (!d) continue; const p = pos(t);
+        if (d.kind === 'menu' && G.game.state === 'map') G.MapView.move(t.identifier, p);
         if (d.kind === 'stick' && this.stick) { this.stick.x = p.x; this.stick.y = p.y; const dx = p.x - this.stick.ox, dy = p.y - this.stick.oy, L = Math.hypot(dx, dy), R = this.stickR; if (L > R) { this.stick.ox = p.x - dx / L * R; this.stick.oy = p.y - dy / L * R; } }
         else if (d.kind === 'btn') { // deslizar entre botones
           const btn = this.nearest(p, 4);
@@ -68,14 +70,17 @@ const Touch = G.Touch = {
     };
     const end = e => {
       e.preventDefault();
-      for (const t of e.changedTouches) { const d = this.ids[t.identifier]; if (d && d.kind === 'stick') { this.stick = null; this.stickJump = false; } delete this.ids[t.identifier]; }
+      for (const t of e.changedTouches) { const d = this.ids[t.identifier]; if (d && d.kind === 'stick') { this.stick = null; this.stickJump = false; } if (d && d.kind === 'menu') G.MapView.up(t.identifier, pos(t), e.type === 'touchcancel'); delete this.ids[t.identifier]; }
       this.sync();
     };
     canvas.addEventListener('touchstart', start, { passive: false });
     canvas.addEventListener('touchmove', move, { passive: false });
     canvas.addEventListener('touchend', end, { passive: false });
     canvas.addEventListener('touchcancel', end, { passive: false });
-    canvas.addEventListener('mousedown', e => { G.Audio.init(); this.taps.push(pos(e)); });
+    canvas.addEventListener('mousedown', e => { G.Audio.init(); this.taps.push(pos(e)); if (G.game.state === 'map') G.MapView.down('raton', pos(e)); });
+    window.addEventListener('mousemove', e => { if (G.game.state === 'map') G.MapView.move('raton', pos(e)); });
+    window.addEventListener('mouseup', e => G.MapView.up('raton', pos(e)));
+    canvas.addEventListener('wheel', e => { if (G.game.state === 'map') { e.preventDefault(); G.MapView.zoomAt(G.MapView.z * Math.exp(-e.deltaY * 0.002), pos(e)); } }, { passive: false });
   },
   sync() {
     const T = {};
@@ -84,12 +89,23 @@ const Touch = G.Touch = {
       const k = this.stickR / 50, dx = (this.stick.x - this.stick.ox) / k, dy = (this.stick.y - this.stick.oy) / k;
       if (dx < -14) T.left = true; if (dx > 14) T.right = true;
       if (dy < -26 && Math.abs(dy) > Math.abs(dx) * 0.8) T.up = true; if (dy > 22 && Math.abs(dy) > Math.abs(dx) * 0.7) T.down = true;
-      // salto en el joystick: empujar hacia arriba (también en diagonal). Para el doble salto, bajar un poco y volver a subir.
-      if (!this.stickJump && dy < -24 && -dy > Math.abs(dx) * 0.55) this.stickJump = true;
-      else if (this.stickJump && dy > -12) this.stickJump = false;
+      this.stickToJump(dx, dy);
       if (this.stickJump) T.jump = true;
     } else this.stickJump = false;
     I.touch = T;
+  },
+  // Salto en el joystick: empujar hacia arriba (también en diagonal). Para el doble salto basta con
+  // bajar un poco y volver a subir: se mide el recorrido del dedo (y real), no su distancia al centro.
+  stickToJump(dx, dy) {
+    const y = this.stick.y, DOWN = 9, UP = 8; // px lógicos; por debajo es temblor del pulgar
+    if (this.stickJump) {
+      this.peakY = Math.min(this.peakY, y);
+      if (dy > -12 || y - this.peakY >= DOWN) { this.stickJump = false; this.lowY = y; }
+      return;
+    }
+    this.lowY = Math.max(this.lowY, y);
+    const again = dy < -12 && this.lowY - y >= UP;
+    if ((dy < -24 || again) && -dy > Math.abs(dx) * 0.55 && this.lowY - y >= UP) { this.stickJump = true; this.peakY = y; I.tapped.jump = true; }
   },
   takeTap() { return this.taps.shift(); },
   draw(ctx) {
@@ -153,8 +169,10 @@ G.Menu = class {
       ctx.fillStyle = it.disabled ? '#6a6070' : (i === this.sel ? '#fff7d8' : '#d8cfe0');
       ctx.textAlign = it.right !== undefined ? 'left' : 'center';
       const label = (typeof it.label === 'function' ? it.label() : it.label);
-      ctx.fillText(label, it.right !== undefined ? x + 22 : W / 2, iy + ih / 2 + 1);
-      if (it.right !== undefined) { ctx.textAlign = 'right'; ctx.fillText(typeof it.right === 'function' ? it.right() : it.right, x + w - 22, iy + ih / 2 + 1); }
+      const ty = it.sub ? iy + ih / 2 - 5 : iy + ih / 2 + 1; // con explicación debajo, el nombre sube
+      ctx.fillText(label, it.right !== undefined ? x + 22 : W / 2, ty);
+      if (it.right !== undefined) { ctx.textAlign = 'right'; ctx.fillText(typeof it.right === 'function' ? it.right() : it.right, x + w - 22, ty); }
+      if (it.sub) { ctx.textAlign = 'left'; ctx.fillStyle = '#b9a8cf'; ctx.font = '11px ' + FONT; ctx.fillText(it.sub, x + 22, iy + ih / 2 + 11); this.subW = Math.max(this.subW || 0, ctx.measureText(it.sub).width); ctx.font = '13px ' + FONT; }
     }
     if (this.opts.footer) { ctx.textAlign = 'center'; ctx.fillStyle = '#a99cb8'; ctx.font = '10px ' + FONT; ctx.fillText(typeof this.opts.footer === 'function' ? this.opts.footer() : this.opts.footer, W / 2, y + h - 12); }
     if (this.opts.back) { ctx.fillStyle = '#a99cb8'; ctx.font = '11px ' + FONT; ctx.textAlign = 'right'; ctx.fillText('✕ Volver', x + w - 10, y + 18); this.rects.push({ x: x + w - 70, y: y + 4, w: 66, h: 22, back: 1 }); }
@@ -259,42 +277,5 @@ G.drawHUD = function (ctx, g, time) {
     const c = G.CHARS[g.bark.who] || G.CHARS.sys; ctx.font = 'italic 13px ' + FONT; ctx.textAlign = 'center';
     ctx.fillStyle = '#000'; ctx.fillText(g.bark.text, G.VW / 2 + 1, 101); ctx.fillStyle = c.color; ctx.fillText(g.bark.text, G.VW / 2, 100); ctx.globalAlpha = 1;
   }
-};
-
-// ---------- mapa ----------
-G.drawMap = function (ctx, g, time) {
-  const W = G.VW, H = G.VH, s = g.save;
-  ctx.fillStyle = 'rgba(6,4,12,0.6)'; ctx.fillRect(0, 0, W, H);
-  // panel del 80% de la pantalla; el mapa llena el panel (salvo título y leyenda)
-  const PW = W * 0.8, PH = H * 0.8, PX = (W - PW) / 2, PY = (H - PH) / 2;
-  panel(ctx, PX, PY, PW, PH, 0.95);
-  const cols = 23, rows = 17, csx = (PW - 16) / cols, csy = (PH - 44) / rows, cs = Math.min(csx, csy), ox = PX + 8, oy = PY + 24;
-  ctx.textAlign = 'center'; ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 14px ' + FONT_T; ctx.fillText('MAPA DE KAYRA', W / 2, PY + 17);
-  ctx.font = '10px ' + FONT; ctx.fillStyle = '#a99cb8'; ctx.textAlign = 'right'; ctx.fillText('✕ cerrar', PX + PW - 10, PY + 16);
-  for (const r of G.world.list) {
-    if (!s.visited[r.id]) continue;
-    const B = G.BIOMES[r.biome], x = ox + r.x * csx, y = oy + r.y * csy, w = r.w * csx, h = r.h * csy;
-    ctx.fillStyle = G.rgba(B.tile, r.id === g.room.id ? 0.95 : 0.65); ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-    ctx.strokeStyle = B.top; ctx.lineWidth = 1; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-    for (const d of r.doors) {
-      ctx.fillStyle = d.link.gate && !s.gates[d.link.key] ? '#ff5a4a' : '#120a14';
-      if (d.side === 'L') ctx.fillRect(x - 1, y + d.idx * csy + csy * 0.55, 3, csy * 0.3);
-      if (d.side === 'R') ctx.fillRect(x + w - 2, y + d.idx * csy + csy * 0.55, 3, csy * 0.3);
-      if (d.side === 'U') ctx.fillRect(x + d.idx * csx + csx * 0.35, y - 1, csx * 0.3, 3);
-      if (d.side === 'D') ctx.fillRect(x + d.idx * csx + csx * 0.35, y + h - 2, csx * 0.3, 3);
-    }
-    const ic = (txt, col) => { ctx.fillStyle = col; ctx.font = 'bold ' + Math.max(8, cs * 0.6) + 'px ' + FONT; ctx.fillText(txt, x + w / 2, y + h / 2 + cs * 0.22); };
-    if (r.o.bell) ic('◆', '#ffd36b');
-    else if ((r.o.boss || r.o.mini) && !s.flags['b:' + r.id]) ic('☠', '#ff6a5a');
-    else if (r.o.item && !s.items[r.id]) r.o.item === 'reach' ? ic('✦', '#ffcf5a') : ic('♥', '#ff9ad0');
-    else if (r.o.echo !== undefined && !s.echoes[r.o.echo]) ic('◎', '#8ffff0');
-  }
-  // posición
-  const p = g.player, rx = ox + (g.room.x + (p.x / (G.CW * G.TILE))) * csx, ry = oy + (g.room.y + (p.y / (G.CH * G.TILE))) * csy;
-  if (Math.sin(time * 8) > -0.3) { ctx.fillStyle = '#5fe0d0'; ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
-  ctx.font = '10px ' + FONT; ctx.fillStyle = '#a99cb8'; ctx.textAlign = 'center';
-  const ec = Object.keys(s.echoes).length;
-  let leg = G.BIOMES[g.room.biome].name + ' — ' + g.room.name + '  ·  Ecos: ' + ec + '/20  ·  ◆ campana  ☠ guardián  ♥ tesoro  ✦ alcance  ◎ eco'; let fs = 10; while (fs > 7 && ctx.measureText(leg).width > PW - 16) { fs -= 0.5; ctx.font = fs + 'px ' + FONT; }
-  ctx.fillText(leg, W / 2, PY + PH - 8);
 };
 })();

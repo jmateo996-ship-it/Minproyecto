@@ -16,4 +16,13 @@ ENLACES_OUT=~/enlaces.txt python3 deploy/pruebas/deploy.py enlaces android 5 10 
 ENLACES_OUT=~/enlaces.txt python3 deploy/pruebas/deploy.py enlaces iphone 5 10    # 5 enlaces iPhone, 10 días
 ```
 
+## Panel de entregas
+
+```bash
+ENLACES_OUT=~/panel.txt python3 deploy/pruebas/deploy.py panel 20 20 10   # 20 Android + 20 iPhone, 10 días
+```
+
+Crea una página privada (`/panel/<código>/`) con una tarjeta por invitación: Copiar, WhatsApp, a quién se entregó, cuándo, y si ya se activó.
+Las entregas se guardan en KV (`d:<huella>`), así que se ven en cualquier dispositivo. Quien tenga la dirección del panel ve todos los enlaces: no se comparte.
+
 Los enlaces generados no se guardan en el repositorio.

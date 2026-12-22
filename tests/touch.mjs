@@ -52,6 +52,13 @@ await page.screenshot({ path: path.join(root, 'tests/shots/touch_layout.png') })
 const mp = await btn('map'); await T('touchstart', 7, ...mp); await page.waitForTimeout(60); await T('touchend', 7, ...mp); await page.waitForTimeout(150);
 res.push(['MAPA abre el mapa', await page.evaluate(() => G.game.state === 'map')]);
 await page.screenshot({ path: path.join(root, 'tests/shots/map.png') });
+// 5) la ayuda táctil incluye el gancho y cabe entera sin desplazarse
+await page.evaluate(() => { G.game.controlsHelp(() => { }); }); await page.waitForTimeout(150);
+const help = await page.evaluate(() => ({ items: G.game.menu.items.map(i => [i.label, i.right]), rows: G.game.menu.rects.filter(r => !r.back).length }));
+res.push(['la ayuda táctil explica el GANCHO', help.items.some(([a, d]) => a === 'Gancho' && /^GANCHO/.test(d))]);
+res.push(['la ayuda dice dónde se aprende el doble salto', help.items.some(([a, d]) => a === 'Doble salto' && /Pastor/.test(d))]);
+res.push(['la ayuda táctil cabe entera (' + help.rows + '/' + help.items.length + ' filas)', help.rows === help.items.length]);
+await page.screenshot({ path: path.join(root, 'tests/shots/touch_help.png') });
 let bad = 0; for (const [n, ok] of res) { console.log(ok ? 'OK ' : 'FALLO', n); if (!ok) bad++; }
 console.log(errs.length ? 'ERRORES: ' + errs.join('\n') : 'sin errores JS');
 await b.close(); process.exit(bad || errs.length ? 1 : 0);

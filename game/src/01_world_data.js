@@ -43,7 +43,7 @@ G.ROOM_DEFS = [
   ['V4', 'V', 13, 5, 2, 1, 'Mercado Silencioso', { item: 'reach' }],
   ['V5', 'V', 10, 3, 2, 1, 'Azoteas', {}],
   ['V6', 'V', 8, 6, 2, 1, 'Taller del Fundidor', { mini: 'badajo', reward: 'dash' }],
-  ['V7', 'V', 6, 6, 2, 2, 'Pozo de Ecos', { echo: 1 }],
+  ['V7', 'V', 6, 6, 2, 2, 'Pozo de Ecos', { silent: 1, echo: 1 }],
   ['V8', 'V', 11, 6, 2, 1, 'Cisterna Olvidada', { item: 'heart' }],
   ['V9', 'V', 12, 3, 1, 1, 'Mirador', { echo: 2, safe: 1 }],
 
@@ -108,7 +108,7 @@ G.LINK_DEFS = [
 
 G.ABILITY_INFO = {
   dash: { name: 'PASO DE VIENTO', desc: 'Pulsa DASH para deslizarte. Rompe los cristales de sal ámbar.' },
-  djump: { name: 'SALTO RESONANTE', desc: 'Vuelve a saltar en el aire para impulsarte sobre tu propio eco.' },
+  djump: { name: 'SALTO RESONANTE', desc: 'Vuelve a saltar en el aire para impulsarte sobre tu propio eco.', touch: 'En el aire, baja un poco el joystick y vuelve a subirlo.' },
   slam: { name: 'GOLPE DE CAMPANA', desc: 'En el aire: ABAJO + DASH. Rompe suelos agrietados.' },
   hook: { name: 'HILO DE ECO', desc: 'Pulsa GANCHO cerca de una anilla para lanzarte hacia ella.' },
   deep: { name: 'ECO PROFUNDO', desc: 'Tu ECO ahora disuelve los muros de Sal Viva violeta.' },

@@ -12,6 +12,9 @@ const run = async secs => { for (let k = 0; k < secs / 10; k++) { await page.eva
 const tapBtn = async id => { await page.waitForTimeout(60); const p = await page.evaluate(id => { const c = G.canvas.getBoundingClientRect(), q = G.Auto.rects.find(r => r.id === id); return { x: c.left + (q.x + q.w / 2) / G.VW * c.width, y: c.top + (q.y + q.h / 2) / G.VH * c.height }; }, id); await page.mouse.click(p.x, p.y); await page.evaluate(() => G.game.update(1 / 60)); };
 await page.evaluate(() => G.Auto.start());
 await run(240);
+// ◀◀ reinicia la sala solo si se llevan más de 4 s en ella (si no, va a la anterior): esperar a ese caso
+const settled = await page.evaluate(() => { const A = G.Auto; for (let i = 0; i < 60 * 240; i++) { const c = A.snaps[A.snapIdx], d = A.t - c.at; if (d > 4.5 && d < 60 && c.room === G.game.room.id && G.game.state === 'play') return true; G.game.update(1 / 60); } return false; });
+res.push(['hay un escenario con más de 4 s jugados', settled]);
 const s1 = await page.evaluate(() => ({ n: G.Auto.snaps.length, idx: G.Auto.snapIdx, room: G.game.room.id, rooms: G.Auto.snaps.map(s => s.room) }));
 res.push(['guarda puntos de retroceso por sala (' + s1.n + ')', s1.n >= 3]);
 // ◀◀ dos veces seguidas: reinicia la sala y luego va a la anterior
@@ -32,6 +35,9 @@ await tapBtn('mode'); r = await page.evaluate(() => G.Auto.manual); res.push(['J
 await run(1);
 const key = async k => { await page.keyboard.down(k); await page.waitForTimeout(90); await page.keyboard.up(k); await page.waitForTimeout(90); };
 for (let i = 0; i < 40 && await page.evaluate(() => G.game.state !== 'play' || G.game.fade > 0.05); i++) await key('Enter'); // pasar diálogos como un jugador
+// medir siempre desde un sitio despejado (plaza segura, sin enemigos): donde pare el piloto puede haber un muro o un enemigo
+await page.evaluate(() => { const g = G.game; for (const k in G.SCENES) g.save.flags['s:' + k] = 1; g.loadRoom('V3'); const b = g.bellPos(g.room), p = g.player; p.place(b.x - 8, b.y - 40); p.vx = p.vy = 0; p.hook = p.hang = null; p.hp = g.save.maxHp; });
+await page.waitForTimeout(400);
 const x0 = await page.evaluate(() => G.game.player.x);
 await page.keyboard.down('ArrowRight'); await page.waitForTimeout(700); await page.keyboard.up('ArrowRight');
 const x1 = await page.evaluate(() => G.game.player.x);
