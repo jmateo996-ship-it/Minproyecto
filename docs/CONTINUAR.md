@@ -7,7 +7,7 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 
 - 50 salas, 7 biomas, 6 minijefes + 6 jefes, 20 Ecos Perdidos, 5 corazones, 2 cuencos, **3 Eslabones de Alcance** (V4, C2, J1).
 - Progresión: dash@V6 (Badajo) → cuenco@C4 (Grillo) → doble salto@C7 (Pastor) → corazón@J4 (Hermanas) → golpe de campana@J7 (Reina) → gancho@S7 (Pata Ciega) → eco profundo@E7 (El Coro) → llave@T7 (Oyamá) → final K2.
-- Versión actual: **1.0.11** (versionCode 12), applicationId `com.ecodesal.juego`.
+- Versión actual: **1.0.12** (versionCode 13), applicationId `com.ecodesal.juego`.
 
 ## Arquitectura
 - Juego en **JavaScript sin dependencias** (canvas 2D, arte vectorial procedural), módulos en `game/src/` con espacio global `G`:
@@ -27,12 +27,13 @@ node tests/bot.mjs              # recorridos con física
 node tests/vertical.mjs         # 56 salidas verticales
 node tests/smoke.mjs            # todas las salas y jefes sin errores
 node tests/touch.mjs            # controles táctiles y mapa
-node tests/autoplay.mjs         # el modo prueba termina el juego solo (~31 min simulados, final verdadero, 12/12 jefes)
+node tests/autoplay.mjs         # el piloto automático (solo en tests/build/prueba.html, no en el juego publicado) termina el juego solo (~31 min simulados, final verdadero, 12/12 jefes)
 node tests/prueba_controles.mjs # retroceder / lista / JUGAR-AUTO
 node tests/doble_salto.mjs      # doble salto con gestos del pulgar y salida V3→V5
 node tests/alcance.mjs          # eslabones de alcance
 node tests/rejas.mjs            # las rejas de los 12 jefes siempre se abren
 node tests/salidas.mjs          # ninguna sala sin salida, con cada habilidad
+node tests/menus.mjs            # todas las ventanas: ✕, deslizar listas, sin ecos y con ecos
 node tests/inicio.mjs           # todo el menú de inicio, con y sin partida, directo y en marco aislado
 node tests/mapa.mjs             # mapa: se cierra solo con ✕, ampliar y arrastrar
 node tests/tienda.mjs           # explicación de cada mejora

@@ -275,7 +275,7 @@ const g = G.game = {
   },
   echoesMenu(back) {
     const items = G.ECHOES.map((e, i) => ({ label: this.save.echoes[i] ? e[0] : '— ??? —', disabled: !this.save.echoes[i], action: () => { const prev = this.menu; this.menu = null; this.state = 'play'; this.playScene([['sys', e[0] + ': «' + e[1] + '»']], () => { this.menu = prev; this.state = 'menu'; }); } }));
-    this.menu = new G.Menu('Ecos Perdidos (' + Object.keys(this.save.echoes).length + '/20)', items, { back, w: 360, ih: 22 });
+    this.menu = new G.Menu('Ecos Perdidos (' + Object.keys(this.save.echoes).length + '/20)', items, { back, w: 380, ih: 28, footer: () => (Object.keys(this.save.echoes).length ? 'Toca uno para volver a oírlo' : 'Búscalos en el mapa: están donde veas ◎') + ' · Desliza para ver todos' });
     this.state = 'menu';
   },
   pauseMenu() {
@@ -337,7 +337,7 @@ const g = G.game = {
       if (has) this.menu = new G.Menu('¿Borrar la partida guardada?', [{ label: 'Sí, empezar de nuevo', action: () => { this.menu = null; this.newGame(); } }, { label: 'No', action: () => this.toTitle() }], { noBg: true, back: () => this.toTitle() });
       else { this.menu = null; this.newGame(); }
     } });
-    items.push({ label: 'Modo prueba (juega solo)', action: () => { this.menu = null; G.Auto.start(); } });
+    if (G.Auto) items.push({ label: 'Modo prueba (juega solo)', action: () => { this.menu = null; G.Auto.start(); } });
     items.push({ label: 'Opciones', action: () => this.optionsMenu(() => this.toTitle()) });
     items.push({ label: 'Créditos', action: () => { this.menu = null; this.state = 'credits'; this.creditsT = 0; } });
     this.menu = new G.Menu('', items, { noBg: true, w: 220 });
@@ -628,7 +628,7 @@ G.boot = function () {
     if (paused && g.state === 'play' && !g.auto) g.pauseMenu();
   });
   g.toTitle();
-  if (/^#(prueba|auto|demo)$/i.test(location.hash)) G.Auto.start();
+  if (G.Auto && /^#(prueba|auto|demo)$/i.test(location.hash)) G.Auto.start();
   let last = performance.now(), acc = 0; const STEP = 1 / 60;
   const frame = now => {
     requestAnimationFrame(frame);

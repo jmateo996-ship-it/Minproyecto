@@ -16,7 +16,7 @@ for (const [name, width, height] of [['movil', 844, 390], ['tablet', 1024, 768]]
       m.items.forEach((_, i) => { g.controlsHelp(() => { }); g.menu.sel = i; g.menu.items[i].action(); if (!(g.menu instanceof G.Guide)) out.over.push('fila ' + i); });
       for (let i = 0; i < G.GUIDE.cards.length; i++) { g.menu.go(i); for (let k = 0; k < 30; k++) { g.t += 0.15; g.render(ctx); } if (g.menu.textBottom > g.menu.limit) out.over.push(dev + ' ' + g.menu.card[1] + ' ' + (g.menu.textBottom - g.menu.limit)); }
     }
-    g.echoT = 0; g.controlsHelp(() => { g.menu = null; g.state = 'play'; }); g.render(ctx); tap(g.menu.rects[9]); out.states.push(g.menu.card && g.menu.card[0]);
+    g.echoT = 0; g.controlsHelp(() => { g.menu = null; g.state = 'play'; }); g.render(ctx); tap(g.menu.rects.find(q => q.i === 9)); out.states.push(g.menu.card && g.menu.card[0]);
     tap(g.menu.rects[1]); out.states.push(g.menu.card[0]); tap(g.menu.rects[0]); out.states.push(g.menu.card[0]); tap(g.menu.rects[2]); out.states.push(g.menu.title); tap(g.menu.rects.find(q => q.back)); out.states.push(g.state); out.echo = g.echoT;
     return out;
   });

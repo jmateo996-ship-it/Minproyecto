@@ -3,7 +3,7 @@ import { createRequire } from 'module'; import path from 'path';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const b = await chromium.launch(); const page = await b.newPage();
-await page.goto('file://' + path.join(root, 'game/dist/index.html')); await page.waitForFunction(() => window.G && G.__ready);
+await page.goto('file://' + path.join(root, 'tests/build/prueba.html')); await page.waitForFunction(() => window.G && G.__ready);
 // 1) grafo de saltos del piloto automático (no cuenta anillas)
 const list = await page.evaluate(()=>{const g=G.game,A=G.Auto,TT=G.TT,out=[];g.newGame();g.respawnAtBell();
 const order=['','dash','djump','slam','hook','deep','key'],rooms=G.world.rooms,seen=new Set();

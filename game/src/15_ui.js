@@ -15,6 +15,12 @@ function panel(ctx, x, y, w, h, a) {
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 8) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
 }
 G.panel = panel;
+// botón ✕ igual en todas las ventanas; devuelve su zona táctil (mayor que el dibujo)
+G.closeButton = function (ctx, cx, cy) {
+  ctx.save(); ctx.fillStyle = 'rgba(255,211,107,0.16)'; ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#fff7d8'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 5, cy - 5); ctx.lineTo(cx + 5, cy + 5); ctx.moveTo(cx + 5, cy - 5); ctx.lineTo(cx - 5, cy + 5); ctx.stroke(); ctx.restore();
+  return { x: cx - 26, y: cy - 22, w: 52, h: 42, back: 1 };
+};
 
 // ---------- táctil ----------
 const Touch = G.Touch = {
@@ -45,7 +51,10 @@ const Touch = G.Touch = {
     const start = e => {
       e.preventDefault(); G.Audio.init(); this.enabled = true; I.lastDevice = 'touch';
       for (const t of e.changedTouches) {
-        const p = pos(t); this.taps.push(p);
+        const p = pos(t), m = G.game.state === 'menu' && G.game.menu;
+        // en listas largas el toque cuenta al levantar el dedo, para poder deslizar sin elegir nada
+        if (m && m.maxScroll > 0) { this.ids[t.identifier] = { kind: 'list', m, p, s: m.scroll, moved: false }; continue; }
+        this.taps.push(p);
         if (G.game.state === 'map') G.MapView.down(t.identifier, p);
         if (G.game.state !== 'play') { this.ids[t.identifier] = { kind: 'menu' }; continue; }
         const btn = this.nearest(p, 8);
@@ -59,6 +68,7 @@ const Touch = G.Touch = {
       e.preventDefault();
       for (const t of e.changedTouches) {
         const d = this.ids[t.identifier]; if (!d) continue; const p = pos(t);
+        if (d.kind === 'list') { if (Math.abs(p.y - d.p.y) > 8) d.moved = true; if (d.moved) d.m.scrollTo(d.s + (d.p.y - p.y) / d.m.rowH); continue; }
         if (d.kind === 'menu' && G.game.state === 'map') G.MapView.move(t.identifier, p);
         if (d.kind === 'stick' && this.stick) { this.stick.x = p.x; this.stick.y = p.y; const dx = p.x - this.stick.ox, dy = p.y - this.stick.oy, L = Math.hypot(dx, dy), R = this.stickR; if (L > R) { this.stick.ox = p.x - dx / L * R; this.stick.oy = p.y - dy / L * R; } }
         else if (d.kind === 'btn') { // deslizar entre botones
@@ -70,7 +80,7 @@ const Touch = G.Touch = {
     };
     const end = e => {
       e.preventDefault();
-      for (const t of e.changedTouches) { const d = this.ids[t.identifier]; if (d && d.kind === 'stick') { this.stick = null; this.stickJump = false; } if (d && d.kind === 'menu') G.MapView.up(t.identifier, pos(t), e.type === 'touchcancel'); delete this.ids[t.identifier]; }
+      for (const t of e.changedTouches) { const d = this.ids[t.identifier]; if (d && d.kind === 'list' && !d.moved && e.type !== 'touchcancel' && G.game.menu === d.m) this.taps.push(d.p); if (d && d.kind === 'stick') { this.stick = null; this.stickJump = false; } if (d && d.kind === 'menu') G.MapView.up(t.identifier, pos(t), e.type === 'touchcancel'); delete this.ids[t.identifier]; }
       this.sync();
     };
     canvas.addEventListener('touchstart', start, { passive: false });
@@ -80,7 +90,7 @@ const Touch = G.Touch = {
     canvas.addEventListener('mousedown', e => { G.Audio.init(); this.taps.push(pos(e)); if (G.game.state === 'map') G.MapView.down('raton', pos(e)); });
     window.addEventListener('mousemove', e => { if (G.game.state === 'map') G.MapView.move('raton', pos(e)); });
     window.addEventListener('mouseup', e => G.MapView.up('raton', pos(e)));
-    canvas.addEventListener('wheel', e => { if (G.game.state === 'map') { e.preventDefault(); G.MapView.zoomAt(G.MapView.z * Math.exp(-e.deltaY * 0.002), pos(e)); } }, { passive: false });
+    canvas.addEventListener('wheel', e => { const m = G.game.state === 'menu' && G.game.menu; if (m && m.maxScroll > 0) { e.preventDefault(); m.scrollTo(m.scroll + Math.sign(e.deltaY)); } if (G.game.state === 'map') { e.preventDefault(); G.MapView.zoomAt(G.MapView.z * Math.exp(-e.deltaY * 0.002), pos(e)); } }, { passive: false });
   },
   sync() {
     const T = {};
@@ -131,10 +141,11 @@ const Touch = G.Touch = {
 
 // ---------- menú genérico ----------
 G.Menu = class {
-  constructor(title, items, opts) { this.title = title; this.items = items; this.sel = 0; this.opts = opts || {}; this.rects = []; this.scroll = 0; while (this.items[this.sel] && this.items[this.sel].disabled) this.sel++; }
+  constructor(title, items, opts) { this.title = title; this.items = items; this.sel = 0; this.opts = opts || {}; this.rects = []; this.scroll = 0; this.maxScroll = 0; this.rowH = 26; this.follow = true; this.sel = items.findIndex(i => !i.disabled); } // sel = -1: nada que elegir (p. ej. sin ecos todavía)
+  scrollTo(s) { this.scroll = G.clamp(Math.round(s), 0, this.maxScroll); this.follow = false; }
   update() {
     const n = this.items.length; if (!n) return;
-    const mv = d => { let k = this.sel; for (let i = 0; i < n; i++) { k = (k + d + n) % n; if (!this.items[k].disabled) break; } this.sel = k; G.Audio.sfx('ui'); };
+    const mv = d => { if (this.sel < 0) { this.scrollTo(this.scroll + d); return; } this.follow = true; let k = this.sel; for (let i = 0; i < n; i++) { k = (k + d + n) % n; if (!this.items[k].disabled) break; } this.sel = k; G.Audio.sfx('ui'); };
     if (I.pressed('down')) mv(1); if (I.pressed('up')) mv(-1);
     const it = this.items[this.sel];
     if (it && it.adjust) { if (I.pressed('left')) it.adjust(-1); if (I.pressed('right')) it.adjust(1); }
@@ -154,11 +165,14 @@ G.Menu = class {
   draw(ctx) {
     const W = G.VW, H = G.VH, w = this.opts.w || 300, ih = this.opts.ih || 26;
     const vis = Math.min(this.items.length, Math.floor((H - 110) / ih));
-    if (this.sel < this.scroll) this.scroll = this.sel; if (this.sel >= this.scroll + vis) this.scroll = this.sel - vis + 1;
+    this.maxScroll = Math.max(0, this.items.length - vis); this.rowH = ih;
+    if (this.follow && this.sel >= 0) this.scroll = G.clamp(this.scroll, this.sel - vis + 1, this.sel);
+    this.scroll = G.clamp(this.scroll, 0, this.maxScroll);
     const h = (this.title ? 60 : 34) + vis * ih + (this.opts.footer ? 16 : 0), x = (W - w) / 2, y = Math.max(10, (H - h) / 2);
     if (!this.opts.noBg) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H); }
     panel(ctx, x, y, w, h, 0.9);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 16px ' + FONT_T; ctx.fillText(this.title, W / 2, y + 26);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffd36b'; let ts = 16; ctx.font = 'bold 16px ' + FONT_T; while (this.opts.back && ts > 10 && ctx.measureText(this.title).width > w - 96) { ts -= 0.5; ctx.font = 'bold ' + ts + 'px ' + FONT_T; }
+    ctx.fillText(this.title, W / 2, y + 26);
     const top = this.title ? 44 : 18;
     this.rects = [];
     ctx.font = '13px ' + FONT;
@@ -174,8 +188,10 @@ G.Menu = class {
       if (it.right !== undefined) { ctx.textAlign = 'right'; ctx.fillText(typeof it.right === 'function' ? it.right() : it.right, x + w - 22, ty); }
       if (it.sub) { ctx.textAlign = 'left'; ctx.fillStyle = '#b9a8cf'; ctx.font = '11px ' + FONT; ctx.fillText(it.sub, x + 22, iy + ih / 2 + 11); this.subW = Math.max(this.subW || 0, ctx.measureText(it.sub).width); ctx.font = '13px ' + FONT; }
     }
-    if (this.opts.footer) { ctx.textAlign = 'center'; ctx.fillStyle = '#a99cb8'; ctx.font = '10px ' + FONT; ctx.fillText(typeof this.opts.footer === 'function' ? this.opts.footer() : this.opts.footer, W / 2, y + h - 12); }
-    if (this.opts.back) { ctx.fillStyle = '#a99cb8'; ctx.font = '11px ' + FONT; ctx.textAlign = 'right'; ctx.fillText('✕ Volver', x + w - 10, y + 18); this.rects.push({ x: x + w - 70, y: y + 4, w: 66, h: 22, back: 1 }); }
+    if (this.opts.footer) { ctx.textAlign = 'center'; ctx.fillStyle = '#a99cb8'; const ft = typeof this.opts.footer === 'function' ? this.opts.footer() : this.opts.footer; let fs = 10; ctx.font = '10px ' + FONT; while (fs > 7 && ctx.measureText(ft).width > w - 20) { fs -= 0.5; ctx.font = fs + 'px ' + FONT; }
+      this.footW = ctx.measureText(ft).width; this.footSize = fs; ctx.fillText(ft, W / 2, y + h - 12); }
+    if (this.opts.back) { this.rects.unshift(G.closeButton(ctx, x + w - 24, y + 22)); }
+    if (this.maxScroll) { const bh = vis * ih, th = Math.max(24, bh * vis / this.items.length); ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x + w - 7, y + top, 3, bh); ctx.fillStyle = '#ffd36b'; ctx.fillRect(x + w - 7, y + top + (bh - th) * this.scroll / this.maxScroll, 3, th); }
     ctx.textBaseline = 'alphabetic';
   }
 };

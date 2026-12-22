@@ -153,9 +153,9 @@ G.Guide = class {
     if (ab) { const has = G.game.save && G.game.save.ab[ab]; ty = para(has ? '✓ Ya tienes esta habilidad' : 'Se aprende en: ' + roomName(from), 'bold 12px ' + FONT, has ? '#9be86a' : '#ffb35c', ty + 8, 15); }
     this.textBottom = ty; // lo comprueba tests/guia.mjs
     const by = y + h - 38, bw = 112, btn = (bx, s, d) => { ctx.fillStyle = 'rgba(255,211,107,0.16)'; ctx.strokeStyle = 'rgba(255,211,107,0.6)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.rect(bx, by, bw, 28); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ffe9b0'; ctx.font = 'bold 13px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(s, bx + bw / 2, by + 18); return { x: bx - 6, y: by - 8, w: bw + 12, h: 44, d }; };
-    this.rects = [btn(x + 14, '◀ Anterior', -1), btn(x + w - 14 - bw, 'Siguiente ▶', 1), { x: x + w - 84, y: y, w: 84, h: 38, back: 1 }];
+    this.rects = [btn(x + 14, '◀ Anterior', -1), btn(x + w - 14 - bw, 'Siguiente ▶', 1), G.closeButton(ctx, x + w - 24, y + 22)];
     this.limit = by; ctx.fillStyle = '#a99cb8'; ctx.font = '12px ' + FONT; ctx.fillText((this.i + 1) + ' / ' + CARDS.length, W / 2, by + 18);
-    ctx.textAlign = 'right'; ctx.fillText('✕ Volver', x + w - 14, y + 24); ctx.restore();
+    ctx.restore();
   }
 };
 })();

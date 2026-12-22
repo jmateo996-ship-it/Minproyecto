@@ -17,3 +17,4 @@ malatinta/android/app/build/
 malatinta/android/local.properties
 malatinta/android/app/src/main/assets/index.html
 malatinta/tests/shots/
+tests/build/

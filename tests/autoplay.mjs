@@ -5,7 +5,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const maxMin = +(process.argv[2] || 120);
 const b = await chromium.launch(); const page = await b.newPage();
 const errs = []; page.on('pageerror', e => errs.push(e.message + '\n' + e.stack));
-await page.goto('file://' + path.join(root, 'game/dist/index.html')); await page.waitForFunction(() => window.G && G.__ready);
+await page.goto('file://' + path.join(root, 'tests/build/prueba.html')); await page.waitForFunction(() => window.G && G.__ready);
 const before = await page.evaluate(() => localStorage.getItem('ecodesal_v1'));
 await page.evaluate(() => G.Auto.start());
 let simT = 0, lastLog = -1, res;

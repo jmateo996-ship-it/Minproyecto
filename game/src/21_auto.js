@@ -246,7 +246,11 @@ const A = G.Auto = {
     if (r.o.silent && g.echoT < 1) this.press('echo');
     // jefe
     if (g.boss && g.boss.alive) { if (g.bossShown) this.fightBoss(dt); return; }
-    if (g.pendingBoss) { this.walkTo(r.gen.W * TILE / 2); return; }
+    if (g.pendingBoss) { // hacia el centro, pero sin quedarse sobre el hueco de una puerta del suelo
+      let x = r.gen.W * TILE / 2; const pit = r.gen.doorCells.filter(c => c.y >= r.gen.floorRow).map(c => c.x * TILE + 16);
+      if (pit.some(q => Math.abs(q - x) < 4 * TILE)) x = (p.x < x ? Math.min(...pit) - 5 * TILE : Math.max(...pit) + 5 * TILE);
+      this.walkTo(x); return;
+    }
     if (this.goal && this.goal.id === r.id && this.goalDone(r)) { this.goal = this.pickGoal(); this.plan = null; }
     // curarse si hace falta y no hay peligro
     const foe = this.nearFoe();
