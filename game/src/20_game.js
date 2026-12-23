@@ -310,6 +310,7 @@ const g = G.game = {
       { label: 'Ahorro de batería', right: () => o.lowFx ? 'SÍ' : 'NO', action: () => { o.lowFx = !o.lowFx; G.lowFx = o.lowFx; G.resize(); this.saveOpts(); } },
       { label: 'Tamaño de controles', right: () => '◀ ' + ({ 0.7: 'Pequeño', 0.85: 'Mediano', 1: 'Grande' }[o.ctrl || 0.7]) + ' ▶', adjust: d => { const L = [0.7, 0.85, 1], i = L.indexOf(o.ctrl || 0.7); o.ctrl = L[G.clamp(i + d, 0, 2)]; G.Touch.layout(); this.saveOpts(); }, action: () => { const L = [0.7, 0.85, 1]; o.ctrl = L[(L.indexOf(o.ctrl || 0.7) + 1) % 3]; G.Touch.layout(); this.saveOpts(); } }
     ];
+    if (G.Store.limited) items.push({ label: 'Tengo un código', action: () => G.Store.askCode(() => { back(); this.showToast('¡Juego completo desbloqueado!', 'Todo Kayra te espera.', 5); }) });
     this.menu = new G.Menu('Opciones', items, { back, w: 320 });
     this.state = 'menu';
   },
@@ -616,6 +617,7 @@ G.resize = function () {
 };
 // Android: botón atrás y pausa de la app
 G.backPressed = function () {
+  if (G.Store.closeCode()) return true;
   const st = g.state;
   if (st === 'play') { g.pauseMenu(); return true; }
   if (st === 'map') { G.MapView.close(); return true; }
