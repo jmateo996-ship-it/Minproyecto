@@ -3,10 +3,13 @@
 (function () {
 'use strict';
 const G = globalThis.G;
+// Código de revisor (para que Google Play pueda probar todo el juego sin comprar). El repositorio es público:
+// aquí solo va su huella SHA-256. Para anularlo, cambia la huella: los códigos ya usados dejan de valer.
+const CODE = '8781f060550e035db2918342406d6299eeacfe7de3c6ad28fc0376ed688af520', KEY = 'ecodesal_codigo';
 const S = G.Store = {
-  owned: false, price: '', ready: false, pending: false, note: '',
+  owned: false, price: '', ready: false, pending: false, note: '', code: false,
   get active() { const b = globalThis.AndroidBridge; return !!(b && b.storeBuy); },
-  get limited() { return this.active && !this.owned; },
+  get limited() { return this.active && !this.owned && !this.code; },
   // parte gratuita = todo lo alcanzable solo con el Paso de Viento (lo que hay antes de usar el doble salto)
   free() {
     if (this._free) return this._free;
@@ -15,7 +18,7 @@ const S = G.Store = {
     return this._free = F;
   },
   locked(id) { return this.limited && !this.free().has(id); },
-  init() { if (this.active) try { this.apply(JSON.parse(AndroidBridge.storeState())); } catch (e) { } },
+  init() { try { this.code = localStorage.getItem(KEY) === CODE; } catch (e) { } if (this.active) try { this.apply(JSON.parse(AndroidBridge.storeState())); } catch (e) { } },
   apply(s) { this.owned = !!s.owned; this.price = String(s.price || ''); this.ready = !!s.ready; this.pending = !!s.pending; },
   // llamado desde Android cuando cambia algo. event: bought | restored | none | cancel | error | pending
   onState(s) {
@@ -25,6 +28,35 @@ const S = G.Store = {
     else if (g.state === 'title' && was !== this.owned) g.toTitle();
   },
   buy() { this.note = 'Abriendo Google Play…'; try { AndroidBridge.storeBuy(); } catch (e) { this.note = 'No se ha podido abrir Google Play.'; } },
+  async redeem(text) {
+    const clean = String(text).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 64);
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clean));
+    if ([...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('') !== CODE) return false;
+    this.code = true; try { localStorage.setItem(KEY, CODE); } catch (e) { } return true;
+  },
+  // ventana HTML (el lienzo no puede abrir el teclado del móvil); arriba, para que el teclado no la tape
+  askCode(done) {
+    if (this.box) return;
+    const el = (tag, css, text) => { const e = document.createElement(tag); e.style.cssText = css; if (text) e.textContent = G.T(text); return e; };
+    const btn = 'min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #ffd36b;font:600 15px sans-serif;';
+    const box = this.box = el('form', 'position:fixed;inset:0;z-index:9;display:flex;justify-content:center;align-items:flex-start;padding:16px;background:rgba(0,0,0,.72)');
+    const card = el('div', 'width:min(420px,100%);box-sizing:border-box;padding:16px;border-radius:12px;border:1px solid #ffd36b;background:#17101c;color:#fff;font:15px sans-serif');
+    const input = el('input', 'width:100%;box-sizing:border-box;margin:10px 0 6px;padding:11px;border-radius:8px;border:1px solid #8a7d95;background:#000;color:#fff;font:18px monospace;text-transform:uppercase;user-select:text;-webkit-user-select:text;touch-action:auto');
+    const msg = el('div', 'min-height:20px;color:#ff9a8a'), row = el('div', 'display:flex;gap:10px;justify-content:flex-end;margin-top:8px');
+    const no = el('button', btn + 'background:transparent;color:#fff', 'Cancelar'), ok = el('button', btn + 'background:#ffd36b;color:#17101c', 'Aceptar');
+    Object.assign(input, { type: 'text', maxLength: 40, autocomplete: 'off', spellcheck: false }); input.setAttribute('autocapitalize', 'characters'); no.type = 'button'; ok.type = 'submit';
+    const label = el('label', 'display:block', 'Escribe tu código'); label.append(input); row.append(no, ok); card.append(label, msg, row); box.append(card);
+    for (const ev of ['keydown', 'keyup']) box.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Escape') this.closeCode(); });
+    no.addEventListener('click', () => this.closeCode());
+    box.addEventListener('submit', async e => {
+      e.preventDefault(); let valid = false; try { valid = await this.redeem(input.value); } catch (err) { }
+      if (this.box !== box) return;
+      if (!valid) { msg.textContent = G.T('Ese código no es válido.'); return; }
+      this.closeCode(); G.Audio.sfx('ability'); done();
+    });
+    document.body.append(box); input.focus();
+  },
+  closeCode() { if (!this.box) return false; this.box.remove(); this.box = null; G.Input.keys = {}; return true; },
   restore() { this.note = 'Buscando tu compra…'; try { AndroidBridge.storeRestore(); } catch (e) { this.note = 'No se ha podido abrir Google Play.'; } },
   menu(back, end) {
     const g = G.game, items = [
