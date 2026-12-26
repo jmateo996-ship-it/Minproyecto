@@ -3924,7 +3924,6 @@ const g = G.game = {
       { label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.pauseMenu()) },
       { label: 'Opciones', action: () => this.optionsMenu(() => this.pauseMenu()) },
       { label: 'Controles y para qué sirven', action: () => this.controlsHelp(() => this.pauseMenu()) },
-      ...(G.Store.limited ? [{ label: 'Juego completo', action: () => G.Store.menu(() => this.pauseMenu()) }] : []),
       { label: 'Volver a la última campana', action: () => { this.menu = null; this.respawnAtBell(); } },
       { label: 'Salir al título', action: () => { this.writeSave(); this.menu = null; this.toTitle(); } }
     ];
@@ -3980,7 +3979,6 @@ const g = G.game = {
       if (has) this.menu = new G.Menu('¿Borrar la partida guardada?', [{ label: 'Sí, empezar de nuevo', action: () => { this.menu = null; this.newGame(); } }, { label: 'No', action: () => this.toTitle() }], { noBg: true, back: () => this.toTitle() });
       else { this.menu = null; this.newGame(); }
     } });
-    if (G.Store.limited) items.push({ label: 'Juego completo', action: () => G.Store.menu(() => this.toTitle()) });
     if (G.Auto) items.push({ label: 'Modo prueba (juega solo)', action: () => { this.menu = null; G.Auto.start(); } });
     items.push({ label: 'Opciones', action: () => this.optionsMenu(() => this.toTitle()) });
     items.push({ label: 'Créditos', action: () => { this.menu = null; this.state = 'credits'; this.creditsT = 0; } });

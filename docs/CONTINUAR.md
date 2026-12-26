@@ -7,7 +7,7 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 
 - 50 salas, 7 biomas, 6 minijefes + 6 jefes, 20 Ecos Perdidos, 5 corazones, 2 cuencos, **3 Eslabones de Alcance** (V4, C2, J1).
 - Progresión: dash@V6 (Badajo) → cuenco@C4 (Grillo) → doble salto@C7 (Pastor) → corazón@J4 (Hermanas) → golpe de campana@J7 (Reina) → gancho@S7 (Pata Ciega) → eco profundo@E7 (El Coro) → llave@T7 (Oyamá) → final K2.
-- Versión en esta rama: **1.2.1** (versionCode 16), con idiomas y código de revisor; falta compilarla y firmarla. En Play Console hay un borrador de prueba cerrada con la 1.2.0 (código 15). applicationId `com.ecodesal.juego`.
+- Versión en esta rama: **1.2.2** (versionCode 17), con idiomas y código de revisor. En Play Console hay un borrador de prueba cerrada con la 1.2.0 (código 15). applicationId `com.ecodesal.juego`.
 
 ## Arquitectura
 - Juego en **JavaScript sin dependencias** (canvas 2D, arte vectorial procedural), módulos en `game/src/` con espacio global `G`:
@@ -21,6 +21,7 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 Español (original), inglés, chino tradicional y japonés; se elige solo según el móvil (otros idiomas → inglés) y se cambia en Opciones › Idioma. El código sigue en español: `G.T` traduce al pintar. Un texto nuevo necesita su línea en `05_lang.js`; `tests/idiomas.mjs` avisa si falta o no cabe. Ficha de Play traducida: `docs/FICHA_IDIOMAS.md`. No hay voces grabadas. Las traducciones no las ha revisado un hablante nativo.
 
 ## Compra del juego completo
+Sin botón en los menús (petición del usuario): la oferta sale solo tras vencer al Pastor y en las puertas de pago.
 Gratis hasta el Pastor de Polvo (C7); un pago (`juego_completo`, 2,99 €) desbloquea el resto. Juego: `game/src/18_store.js` (solo limita si existe el puente de Android; la web va entera). Android: `Store.kt`, Play Billing 9.2.1. La compra real solo se prueba instalando desde Google Play (prueba interna + probadores de licencias).
 
 ### Código de revisor
