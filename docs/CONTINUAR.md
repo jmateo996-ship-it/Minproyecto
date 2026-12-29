@@ -7,7 +7,7 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 
 - 50 salas, 7 biomas, 6 minijefes + 6 jefes, 20 Ecos Perdidos, 5 corazones, 2 cuencos, **3 Eslabones de Alcance** (V4, C2, J1).
 - Progresión: dash@V6 (Badajo) → cuenco@C4 (Grillo) → doble salto@C7 (Pastor) → corazón@J4 (Hermanas) → golpe de campana@J7 (Reina) → gancho@S7 (Pata Ciega) → eco profundo@E7 (El Coro) → llave@T7 (Oyamá) → final K2.
-- Versión en esta rama: **1.2.2** (versionCode 17), con idiomas y código de revisor. En Play Console hay un borrador de prueba cerrada con la 1.2.0 (código 15). applicationId `com.ecodesal.juego`.
+- Versión en esta rama: **1.2.3** (versionCode 18), con idiomas y código de revisor. En Play Console hay un borrador de prueba cerrada con la 1.2.0 (código 15). applicationId `com.ecodesal.juego`.
 
 ## Arquitectura
 - Juego en **JavaScript sin dependencias** (canvas 2D, arte vectorial procedural), módulos en `game/src/` con espacio global `G`:
@@ -48,6 +48,7 @@ node tests/salidas.mjs          # ninguna sala sin salida, con cada habilidad
 node tests/compra.mjs           # juego completo: compra, cancelación, pendiente, restaurar, reembolso (tienda simulada)
 node tests/codigo.mjs           # código de revisor: ventana, errores, se recuerda y se puede anular
 node tests/idiomas.mjs          # traducciones completas, que caben, y selector
+node tests/enemigos.mjs         # todos los enemigos de todas las salas: ninguno parado, atrapado ni dentro de la roca
 node tests/menus.mjs            # todas las ventanas: ✕, deslizar listas, sin ecos y con ecos
 node tests/inicio.mjs           # todo el menú de inicio, con y sin partida, directo y en marco aislado
 node tests/mapa.mjs             # mapa: se cierra solo con ✕, ampliar y arrastrar

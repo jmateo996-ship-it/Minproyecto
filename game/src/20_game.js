@@ -116,9 +116,11 @@ const g = G.game = {
       const n = Math.min(12, Math.round(r.w * r.h * 2.2 + B.tier * 0.4));
       const spots = gen.stand.filter(s => !this.nearDoor(r, s.x, s.y, 7));
       for (let i = 0; i < n && spots.length; i++) {
-        const type = rnd.pick(B.pool), s = spots.splice(Math.floor(rnd() * spots.length), 1)[0];
-        const cfg = G.ENEMY_CFG[type];
-        let y = s.y * TILE; if (cfg.fly) y -= TILE * (type === 'turret' ? 4 : 3);
+        const type = rnd.pick(B.pool), cfg = G.ENEMY_CFG[type], P = G.Phys;
+        const fits = cfg.fly ? spots : spots.filter(s => P.span(r, s.x, s.y - 1, G.ENEMY_ROOM) >= G.ENEMY_ROOM);
+        if (!fits.length) continue;
+        const s = fits[Math.floor(rnd() * fits.length)]; spots.splice(spots.indexOf(s), 1);
+        let y = s.y * TILE; if (cfg.fly) for (let k = type === 'turret' ? 4 : 3; k > 0 && !P.solid(r, s.x, s.y - 2) && !P.solid(r, s.x, Math.floor((y - 1) / TILE) - 1); k--) y -= TILE; // sin quedar dentro de la roca
         if (type === 'spitter' && !s.floor && rnd() < 0.5) continue;
         this.enemies.push(new G.Enemy(type, s.x * TILE + 16, y, r.biome));
       }

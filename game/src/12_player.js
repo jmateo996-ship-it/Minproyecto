@@ -46,6 +46,13 @@ const Phys = G.Phys = {
     const v = this.tile(room, tx, ty);
     return (G.isSolidType(v) || v === TT.PLAT) && !this.solid(room, tx, Math.floor((e.y + e.h - 8) / TILE));
   },
+  // casillas seguidas por las que un enemigo puede andar desde (tx, ty = fila de los pies); pocas = hueco o repisa sin salida
+  span(room, tx, ty, max) {
+    const ok = x => { const v = this.tile(room, x, ty + 1), a = this.tile(room, x, ty); return (G.isSolidType(v) || v === TT.PLAT) && a !== -1 && a !== TT.SPIKE && !G.isSolidType(a) && !this.solid(room, x, ty - 1); };
+    if (!ok(tx)) return 0;
+    let n = 1; for (let x = tx - 1; n < max && ok(x); x--) n++; for (let x = tx + 1; n < max && ok(x); x++) n++;
+    return n;
+  },
   touchesType(e, room, type) {
     const x0 = Math.floor((e.x + 2) / TILE), x1 = Math.floor((e.x + e.w - 2) / TILE), y0 = Math.floor((e.y + 2) / TILE), y1 = Math.floor((e.y + e.h - 1) / TILE);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (this.tile(room, x, y) === type) return { x, y };

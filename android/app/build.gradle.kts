@@ -19,8 +19,8 @@ android {
         applicationId = "com.ecodesal.juego"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.2.2"
+        versionCode = 18
+        versionName = "1.2.3"
     }
 
     signingConfigs {
