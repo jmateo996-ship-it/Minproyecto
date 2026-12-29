@@ -7,7 +7,7 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 
 - 50 salas, 7 biomas, 6 minijefes + 6 jefes, 20 Ecos Perdidos, 5 corazones, 2 cuencos, **3 Eslabones de Alcance** (V4, C2, J1).
 - Progresión: dash@V6 (Badajo) → cuenco@C4 (Grillo) → doble salto@C7 (Pastor) → corazón@J4 (Hermanas) → golpe de campana@J7 (Reina) → gancho@S7 (Pata Ciega) → eco profundo@E7 (El Coro) → llave@T7 (Oyamá) → final K2.
-- Versión en esta rama: **1.2.3** (versionCode 18), con idiomas y código de revisor. En Play Console hay un borrador de prueba cerrada con la 1.2.0 (código 15). applicationId `com.ecodesal.juego`.
+- Versión en esta rama: **1.3.0** (versionCode 19): escudo mantenido, contragolpe, badajos, élites y desafíos. En Play Console hay un borrador de prueba cerrada con la 1.2.0 (código 15). applicationId `com.ecodesal.juego`.
 
 ## Arquitectura
 - Juego en **JavaScript sin dependencias** (canvas 2D, arte vectorial procedural), módulos en `game/src/` con espacio global `G`:
@@ -16,6 +16,11 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 - **Android**: shell Kotlin con WebView + WebViewAssetLoader (`android/`). AGP 8.13, Gradle 8.14, Kotlin 2.2, SDK 36, mín. 26. Firma «upload» leída de `android/keystore.properties`.
   `cd android && ./gradlew bundleRelease assembleRelease` → AAB y APK en `app/build/outputs/`. Al publicar una versión nueva, sube versionCode/versionName en `android/app/build.gradle.kts`.
 - `demo/index.html`: copia de dist para la demo web (sin `viewport-fit=cover`, título «— demo»).
+
+## Combate y desafíos (1.3.0)
+- **Escudo**: mantener PARAR cubre de frente y gasta aguante (`stam`); lo imparable y las zonas rojas lo atraviesan. Parada perfecta = onda que aturde + siguiente golpe ×3.
+- **Badajos** (`G.CLAPPERS` en `02_story`): ligero (V6), pesado (C4), cantor (J4); se cambian en las campanas. `save.clap`.
+- **Élites y desafíos**: `22_retos.js`. Un élite como mucho por sala (30 %, tras el primer guardián). Oleadas por zona y jefes a contrarreloj desde la campana; récords en `save.best`; todas las oleadas = +1 vida (`flags.retos`). La sala de oleadas no está en el mapa y `game.trial` indica desafío en marcha.
 
 ## Idiomas
 Español (original), inglés, chino tradicional y japonés; se elige solo según el móvil (otros idiomas → inglés) y se cambia en Opciones › Idioma. El código sigue en español: `G.T` traduce al pintar. Un texto nuevo necesita su línea en `05_lang.js`; `tests/idiomas.mjs` avisa si falta o no cabe. Ficha de Play traducida: `docs/FICHA_IDIOMAS.md`. No hay voces grabadas. Las traducciones no las ha revisado un hablante nativo.
@@ -54,6 +59,9 @@ node tests/inicio.mjs           # todo el menú de inicio, con y sin partida, di
 node tests/mapa.mjs             # mapa: se cierra solo con ✕, ampliar y arrastrar
 node tests/tienda.mjs           # explicación de cada mejora
 node tests/pozo.mjs             # el Pozo de Ecos enseña a usar el eco
+node tests/combate.mjs          # escudo, contragolpe, badajos, élites y los 19 desafíos
+node tests/azar.mjs 40 [semilla] # jugador aleatorio por las 50 salas: errores, atascos, capa estirada
+node tests/toques.mjs           # toques al azar por todos los menús, web y con compra
 node tests/guia.mjs             # guía ilustrada y aviso del eco
 node tests/panel.mjs            # panel de entregas de invitaciones
 node deploy/pruebas/worker.test.mjs  # servidor de enlaces privados

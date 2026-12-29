@@ -2,6 +2,7 @@
   python3 deploy/pruebas/deploy.py                       → despliega worker + juego (game/dist/index.html)
   python3 deploy/pruebas/deploy.py enlaces android 5 10  → crea 5 enlaces Android que caducan en 10 días
   python3 deploy/pruebas/deploy.py panel 20 20 10        → 20 Android + 20 iPhone con panel privado de entregas
+  python3 deploy/pruebas/deploy.py alargar 31            → suma 31 días a los enlaces del panel vigente (conserva entregas y activaciones)
 Los enlaces se escriben en el fichero indicado por ENLACES_OUT (por defecto ./enlaces.txt), nunca en el repositorio."""
 import base64, hmac, json, os, secrets, subprocess, sys, time, hashlib, tempfile
 
@@ -66,7 +67,23 @@ def panel(android, iphone, days):
     with open(out, 'a') as f: f.write(f'panel\t{time.strftime("%Y-%m-%d %H:%M", time.localtime(exp / 1000))}\thttps://{NAME}.{sub}.workers.dev/panel/{pt}/\n')
     print(f'Panel con {android} Android + {iphone} iPhone → {out}')
 
+def alargar(days):
+    ns = kv_id(); base = f'/storage/kv/namespaces/{ns}'; now = time.time() * 1000
+    keys = lambda p: [k['name'] for k in cf('GET', f'{base}/keys?limit=1000&prefix={p}')]
+    def read(k): return json.loads(subprocess.run(['curl', '-sf', f'{API}{base}/values/{k}'], capture_output=True, check=True).stdout)
+    paneles = {k: read(k) for k in keys('p:')}; vivos = {k: v for k, v in paneles.items() if v['exp'] > now}
+    if len(vivos) != 1: sys.exit(f'Se esperaba un panel vigente y hay {len(vivos)}')
+    (pk, pv), = vivos.items(); old, exp = pv['exp'], int(pv['exp'] + days * 86400000)
+    body = [{'key': pk, 'value': json.dumps({**pv, 'exp': exp}), 'expiration': exp // 1000 + 60 * 86400}]
+    for k in keys('t:'):
+        v = read(k)
+        if v['exp'] == old: body.append({'key': k, 'value': json.dumps({**v, 'exp': exp, 'old': old}), 'expiration': exp // 1000 + 86400})
+    if len(body) - 1 != sum(n for _, n in pv['lotes']): sys.exit(f'No cuadran los enlaces: {len(body) - 1}')
+    cf('PUT', f'{base}/bulk', data=body)
+    print(f'{len(body) - 1} enlaces alargados hasta', time.strftime('%Y-%m-%d %H:%M', time.localtime(exp / 1000)), '· activados:', sum('"device"' in b['value'] for b in body))
+
 if __name__ == '__main__':
-    if len(sys.argv) > 1 and sys.argv[1] == 'enlaces': enlaces(sys.argv[2], int(sys.argv[3]), float(sys.argv[4]))
+    if len(sys.argv) > 1 and sys.argv[1] == 'alargar': alargar(float(sys.argv[2]))
+    elif len(sys.argv) > 1 and sys.argv[1] == 'enlaces': enlaces(sys.argv[2], int(sys.argv[3]), float(sys.argv[4]))
     elif len(sys.argv) > 1 and sys.argv[1] == 'panel': panel(int(sys.argv[2]), int(sys.argv[3]), float(sys.argv[4]))
     else: deploy()

@@ -33,7 +33,8 @@ class Enemy {
   takeHit(d, dir, src) {
     if (!this.alive) return false;
     const pc = src.center ? src.center() : src;
-    if (this.type === 'shield' && this.stun <= 0 && dir !== 0 && Math.sign(pc.x - (this.x + this.w / 2)) === this.face) {
+    const heavy = src instanceof G.Player && src.clap().breaks;
+    if (this.type === 'shield' && !heavy && this.stun <= 0 && dir !== 0 && Math.sign(pc.x - (this.x + this.w / 2)) === this.face) {
       G.Audio.sfx('block'); G.FX.burst(this.x + this.w / 2 + this.face * 10, this.y + 14, 6, '#ffffff', 160, { g: 0 });
       if (src.vx !== undefined) src.vx = -dir * 260;
       return false;
@@ -43,11 +44,14 @@ class Enemy {
     this.leap = 0;
     if (!this.c.fly || this.type !== 'turret') { this.vx = dir * 160; if (!this.c.fly) this.vy = -120; else this.vy = -40; }
     if (this.state === 'charge') { this.state = 'stun'; this.st = 0.5; }
+    if (heavy) this.stun = Math.max(this.stun, 0.4);
     G.FX.burst(this.x + this.w / 2, this.y + this.h / 2, 8, G.BIOMES[this.biome].accent, 200, { g: 200 });
     G.FX.text(this.x + this.w / 2, this.y - 4, String(d), '#fff');
     if (this.hp <= 0) this.die();
     return true;
   }
+  // empujón de la guardia o de la onda de parada
+  shove(dir, t) { this.stun = Math.max(this.stun, t); if (this.type === 'turret') return; this.leap = 0; this.vx = dir * 240; if (!this.c.fly) { this.vy = -120; if (this.state !== 'idle') { this.state = 'idle'; this.t = 0; } } }
   onParried() { this.stun = 1.2; this.vx = -this.face * 200; this.state = 'stun'; this.st = 1.2; }
   die() {
     this.alive = false; G.Audio.sfx('kill');
@@ -310,7 +314,7 @@ G.updateShots = function (dt, room, p) {
   // zonas de peligro (avisos de jefe)
   for (const z of g.zones) {
     z.t += dt;
-    if (z.t >= z.warn && z.t < z.warn + z.dur && G.overlap(z, p)) p.hurt(z.dmg || 1, z.x + z.w / 2, { parryable: false, unblockable: z.unblock });
+    if (z.t >= z.warn && z.t < z.warn + z.dur && G.overlap(z, p)) p.hurt(z.dmg || 1, z.x + z.w / 2, { parryable: false, unblockable: z.unblock, zone: 1 });
     if (z.t >= z.warn && !z.fired) { z.fired = 1; if (z.onFire) z.onFire(z); }
   }
   g.zones = g.zones.filter(z => z.t < z.warn + z.dur);
@@ -324,6 +328,7 @@ G.drawShots = function (ctx, time) {
   for (const s of g.shots) {
     const col = s.owner === 'player' ? '#fff2b0' : s.col || '#ff8060';
     if (s.kind === 'ring') { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, s.r + Math.sin(s.t * 20) * 2, 0, 7); ctx.stroke(); G.glow(ctx, s.x, s.y, s.r * 2.5, G.rgba(col.length === 7 ? col : '#ffffff', 1), 0.4); continue; }
+    if (s.kind === 'song') { const a = Math.atan2(s.vy, s.vx); ctx.strokeStyle = 'rgba(255,170,220,' + Math.min(1, s.life * 4) + ')'; for (let i = 0; i < 3; i++) { ctx.lineWidth = 3.5 - i; ctx.beginPath(); ctx.arc(s.x - Math.cos(a) * (12 + i * 7), s.y - Math.sin(a) * (12 + i * 7), 15 - i * 3, a - 0.9, a + 0.9); ctx.stroke(); } G.glow(ctx, s.x, s.y, 20, 'rgba(255,150,210,1)', 0.4); continue; }
     if (s.kind === 'wave') { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(s.x - s.r, s.y); ctx.quadraticCurveTo(s.x, s.y - s.h * 2, s.x + s.r, s.y); ctx.fill(); G.glow(ctx, s.x, s.y - 8, 30, 'rgba(255,220,160,1)', 0.5); continue; }
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(s.x - s.r * 0.3, s.y - s.r * 0.3, s.r * 0.4, 0, 7); ctx.fill();

@@ -219,7 +219,8 @@ G.Save = {
   KEY: 'ecodesal_v1',
   load() {
     try {
-      if (globalThis.AndroidBridge) { const a = AndroidBridge.load(); if (a) return JSON.parse(a); }
+      // si la copia del móvil estuviera dañada, se usa la otra
+      if (globalThis.AndroidBridge) try { const a = AndroidBridge.load(); if (a) return JSON.parse(a); } catch (e) { }
       const s = globalThis.localStorage && localStorage.getItem(this.KEY);
       return s ? JSON.parse(s) : null;
     } catch (e) { return null; }
@@ -521,11 +522,21 @@ G.ENDINGS = {
   ]
 };
 
+// Badajos del bastón: se consiguen venciendo guardianes y se cambian en cualquier campana.
+// dmg = daño, spd = duración del golpe (más = más lento), wave = onda a distancia, breaks = atraviesa escudos
+G.CLAPPERS = {
+  bronce: { name: 'Badajo de bronce', why: 'Equilibrado: el de siempre.', dmg: 1, spd: 1, col: '#ffcf5a', size: 1 },
+  ligero: { name: 'Badajo ligero', why: 'Golpes mucho más rápidos, con algo menos de daño.', dmg: 0.68, spd: 0.6, col: '#8ffff0', size: 0.85, from: 'V6' },
+  pesado: { name: 'Badajo pesado', why: 'Lento y demoledor: atraviesa escudos y aturde.', dmg: 1.9, spd: 1.6, col: '#b8b8cc', size: 1.4, from: 'C4', breaks: 1 },
+  cantor: { name: 'Badajo cantor', why: 'Cada golpe lanza una onda que hiere a distancia.', dmg: 0.6, spd: 1.1, col: '#ff9ad0', size: 1.05, from: 'J4', wave: 0.4 }
+};
+G.hasClapper = id => { const c = G.CLAPPERS[id], s = G.game.save; return !!c && (!c.from || !!(s && s.flags['b:' + c.from])); };
+
 G.SHOP = [
   { id: 'dmg', name: 'Afinar el bastón', desc: '+30% de daño', why: 'Tus golpes hacen un 30% más de daño a enemigos y jefes.', cost: [60, 160, 320], max: 3 },
   { id: 'hp', name: 'Vasija de ámbar', desc: '+1 vida máxima', why: 'Añade un punto de vida para siempre y te cura del todo.', cost: [120, 260], max: 2 },
   { id: 'echo', name: 'Cera de eco', desc: 'El eco dura casi el doble', why: 'El eco dura 8 segundos en vez de 4,5: ves lo invisible más tiempo.', cost: [90], max: 1 },
-  { id: 'parry', name: 'Amuleto del tañido', desc: 'Parar es más fácil', why: 'PARAR te protege más tiempo: es más fácil acertar la parada.', cost: [140], max: 1 },
+  { id: 'parry', name: 'Amuleto del tañido', desc: 'Parar es más fácil', why: 'PARAR te protege más tiempo: es más fácil acertar la parada perfecta.', cost: [140], max: 1 },
   { id: 'heal', name: 'Bálsamo de liquen', desc: 'Curar es más rápido', why: 'Curar tarda 0,45 segundos en vez de 0,75: menos riesgo en combate.', cost: [110], max: 1 }
 ];
 })();
@@ -612,7 +623,7 @@ G.genRoom = function (room) {
   const gateTile = (x, y, type, key) => { set(x, y, type); gates.push({ x, y, type, key }); };
   const rings = [], doorCells = [];
   const silentType = room.o.silent ? T.SILENT : T.PLAT;
-  const isArena = !!(room.o.boss || room.o.mini);
+  const isArena = !!(room.o.boss || room.o.mini || room.o.arena);
 
   for (let y = 1; y < floorRow; y++) for (let x = 1; x < W - 1; x++) set(x, y, T.EMPTY);
 
@@ -1018,7 +1029,6 @@ globalThis.G.LANG = {
 "El eco dura 8 segundos en vez de 4,5: ves lo invisible más tiempo.": ["Echo lasts 8 seconds instead of 4.5: see the invisible for longer.","回聲由4.5秒延長至8秒：更久看見隱形之物。","エコーが4.5秒から8秒に。見えないものが長く見える。"],
 "Amuleto del tañido": ["Tolling amulet","鐘鳴護符","鐘音の護符"],
 "Parar es más fácil": ["Parrying is easier","格擋更容易","パリィがしやすくなる"],
-"PARAR te protege más tiempo: es más fácil acertar la parada.": ["PARRY protects you for longer, so it is easier to time.","「格擋」的保護時間更長，更容易成功。","「パリィ」の受付時間が延び、成功しやすくなる。"],
 "Bálsamo de liquen": ["Lichen balm","地衣藥膏","地衣の軟膏"],
 "Curar es más rápido": ["Healing is faster","治療更快","回復が速くなる"],
 "Curar tarda 0,45 segundos en vez de 0,75: menos riesgo en combate.": ["Healing takes 0.45 seconds instead of 0.75: less risk in combat.","治療由0.75秒縮短至0.45秒：戰鬥中風險更低。","回復が0.75秒から0.45秒に。戦闘中の隙が減る。"],
@@ -1239,7 +1249,7 @@ globalThis.G.LANG = {
 "Rueda del ratón o Espacio para ampliar": ["Mouse wheel or Space to zoom in","滑鼠滾輪或空白鍵放大","マウスホイールかスペースで拡大"],
 "{0} — {1}  ·  Ecos: {2}/20  ·  ◆ campana  ☠ guardián  ♥ tesoro  ✦ alcance  ◎ eco": ["{0} — {1}  ·  Echoes: {2}/20  ·  ◆ bell  ☠ guardian  ♥ treasure  ✦ reach  ◎ echo","{0} — {1}  ·  回聲：{2}/20  ·  ◆ 鐘  ☠ 守衛  ♥ 寶物  ✦ 延展  ◎ 回聲","{0} ― {1}  ・  エコー：{2}/20  ・  ◆ 鐘  ☠ 番人  ♥ 宝  ✦ 間合い  ◎ エコー"],
 "«Durante mil años os he llevado. Nadie me preguntó adónde.»": ["“For a thousand years I have carried you. No one ever asked me where.”","「我載著你們走了一千年。從沒有人問我要去哪裡。」","「千年のあいだ、あなたたちを運んできた。行き先を尋ねた者は、誰もいない。」"],
-"v1.2 · Un juego original": ["v1.2 · An original game","v1.2 · 原創遊戲","v1.2 ・ オリジナルゲーム"],
+"v1.3 · Un juego original": ["v1.3 · An original game","v1.3 · 原創遊戲","v1.3 ・ オリジナルゲーム"],
 "toca o pulsa para continuar": ["tap or press to continue","點擊或按鍵繼續","タップかボタンで次へ"],
 "Diseño, historia, código, arte procedural y música generativa": ["Design, story, code, procedural art and generative music","設計、故事、程式、程序化美術與生成音樂","デザイン、物語、コード、プロシージャルアート、生成音楽"],
 "creados para este proyecto": ["created for this project","皆為本作原創","すべて本作のために制作"],
@@ -1293,7 +1303,6 @@ globalThis.G.LANG = {
 "Parada perfecta": ["Perfect parry","完美格擋","ジャストパリィ"],
 "PARAR justo antes del golpe": ["PARRY just before the hit","受擊前瞬間按「格擋」","攻撃の直前に「パリィ」"],
 "Q / I justo antes del golpe": ["Q / I just before the hit","受擊前瞬間按 Q / I","攻撃の直前に Q / I"],
-"Anula el golpe enemigo, devuelve los proyectiles y te da mucha resonancia. Es la mejor defensa contra los jefes.": ["Cancels the enemy hit, sends projectiles back and gives plenty of resonance. The best defense against bosses.","抵銷敵人攻擊、彈回飛行物，並獲得大量共鳴。對抗頭目的最佳防禦。","敵の攻撃を無効化し、弾を跳ね返し、共鳴を大きく得る。ボス相手に最高の防御。"],
 "Dash": ["Dash","衝刺","ダッシュ"],
 "Shift / C": ["Shift / C","Shift / C","Shift / C"],
 "Impulso rápido para esquivar y cruzar huecos. También rompe los muros de cristal ámbar que cierran caminos.": ["A quick burst to dodge and cross gaps. It also breaks the amber crystal walls that block paths.","快速衝刺，用來閃避與跨越缺口。也能打破擋路的琥珀水晶牆。","素早い突進で回避や穴越えに使う。道をふさぐ琥珀の結晶の壁も砕ける。"],
@@ -1325,6 +1334,41 @@ globalThis.G.LANG = {
 "Botón que aparece (HABLAR…)": ["Button that appears (TALK…)","出現的按鈕（交談…）","現れるボタン（話す…）"],
 "Arriba / W": ["Up / W","上 / W","上 / W"],
 "Habla, compra o descansa. En las campanas recuperas toda la vida, guardas la partida y viajas a otras campanas.": ["Talk, trade or rest. At bells you recover all your health, save the game and travel to other bells.","交談、交易或休息。在鐘旁可恢復全部生命、儲存進度，並前往其他的鐘。","会話、取引、休息ができる。鐘では体力が全回復し、記録と、ほかの鐘への移動ができる。"],
+"PARAR te protege más tiempo: es más fácil acertar la parada perfecta.": ["PARRY protects you for longer, so a perfect parry is easier.", "「格擋」的保護時間更長，更容易完美格擋。", "「パリィ」の受付時間が延び、ジャストパリィしやすい。"],
+"Anula el golpe, devuelve los proyectiles, aturde a los enemigos cercanos y tu siguiente golpe hace el triple de daño.": ["Cancels the hit, sends projectiles back, stuns nearby enemies, and your next attack deals triple damage.", "抵消攻擊、反彈飛彈、擊暈附近敵人，而且你的下一擊造成三倍傷害。", "攻撃を無効化し、弾を跳ね返し、近くの敵を気絶させ、次の一撃が3倍ダメージになる。"],
+"Te cubre de frente mientras te quede aguante (la barra sobre Iru). Si se agota, la guardia se rompe unos instantes.": ["Covers you from the front while you have stamina (the bar above Iru). If it runs out, your guard breaks for a moment.", "只要還有耐力（伊露上方的條），就能擋住正面攻擊。耗盡時防禦會暫時被破。", "スタミナ（イルの上のバー）がある間、正面を守る。尽きるとしばらくガードが崩れる。"],
+"Escudo": ["Shield", "護盾", "シールド"],
+"Mantén PARAR": ["Hold PARRY", "按住「格擋」", "「パリィ」を長押し"],
+"Mantén Q / I": ["Hold Q / I", "按住 Q / I", "Q / I を長押し"],
+"¡GUARDIA ROTA!": ["GUARD BROKEN!", "防禦被破！", "ガードブレイク！"],
+"¡CONTRAGOLPE!": ["COUNTER!", "反擊！", "カウンター！"],
+"Badajo de bronce": ["Bronze clapper", "青銅鐘舌", "青銅の舌"],
+"Badajo ligero": ["Light clapper", "輕鐘舌", "軽い舌"],
+"Badajo pesado": ["Heavy clapper", "重鐘舌", "重い舌"],
+"Badajo cantor": ["Singing clapper", "歌唱鐘舌", "歌う舌"],
+"Equilibrado: el de siempre.": ["Balanced: the one you know.", "均衡：一直以來的那個。", "バランス型。いつもの舌。"],
+"Golpes mucho más rápidos, con algo menos de daño.": ["Much faster attacks, with a little less damage.", "攻擊快得多，傷害略低。", "攻撃がとても速く、威力は少し低い。"],
+"Lento y demoledor: atraviesa escudos y aturde.": ["Slow and crushing: breaks through shields and stuns.", "緩慢而沉重：穿透護盾並擊暈。", "遅いが強烈。盾を貫き、気絶させる。"],
+"Cada golpe lanza una onda que hiere a distancia.": ["Each attack launches a wave that hurts from afar.", "每次攻擊都會發出遠程聲波。", "攻撃のたびに遠くへ届く波を放つ。"],
+"Badajos del bastón": ["Staff clappers", "杖的鐘舌", "杖の舌"],
+"PUESTO": ["EQUIPPED", "已裝備", "装備中"],
+"¡Nuevo!": ["New!", "新！", "新着！"],
+"Cambiar de badajo": ["Change clapper", "更換鐘舌", "舌を付け替える"],
+"Cambia de badajo cuando quieras en cualquier campana": ["Change clappers whenever you like at any bell", "可在任何鐘旁隨時更換鐘舌", "どの鐘でもいつでも付け替えられる"],
+"Lo guarda un guardián: {0}": ["Held by a guardian: {0}", "由守護者看守：{0}", "守護者が持つ：{0}"],
+"Nuevo badajo: póntelo en cualquier campana.": ["New clapper: equip it at any bell.", "新鐘舌：可在任何鐘旁裝備。", "新しい舌：どの鐘でも装備できる。"],
+"Desafíos": ["Challenges", "挑戰", "チャレンジ"],
+"Oleadas: {0}": ["Waves: {0}", "波次：{0}", "ウェーブ：{0}"],
+"Oleada {0}/{1}": ["Wave {0}/{1}", "第 {0}/{1} 波", "ウェーブ {0}/{1}"],
+"Contrarreloj y sin perder sal. Supera las oleadas de todas las zonas y ganarás un punto de vida": ["Beat the clock, lose no salt. Clear the waves of every area to earn a health point", "計時挑戰，不會損失鹽。通過所有區域的波次可獲得一點生命", "タイムアタック、塩は減らない。全エリアのウェーブを制すると体力が1増える"],
+"¡Desafío superado!": ["Challenge complete!", "挑戰成功！", "チャレンジ達成！"],
+"¡Nuevo récord!": ["New record!", "新紀錄！", "新記録！"],
+"Abandonar el desafío": ["Leave the challenge", "放棄挑戰", "チャレンジをやめる"],
+"Tiempo: {0} · Premio: {1} ◆": ["Time: {0} · Reward: {1} ◆", "時間：{0} · 獎勵：{1} ◆", "タイム：{0} ・ 報酬：{1} ◆"],
+"Tiempo: {0} · Récord: {1}": ["Time: {0} · Best: {1}", "時間：{0} · 紀錄：{1}", "タイム：{0} ・ 記録：{1}"],
+"Tiempo: {0}": ["Time: {0}", "時間：{0}", "タイム：{0}"],
+"Enemigo de élite": ["Elite enemy", "精英敵人", "エリート敵"],
+"Brilla en dorado: es más duro, pero suelta mucha sal y te cura.": ["It glows gold: tougher, but it drops lots of salt and heals you.", "發出金光：更強悍，但會掉落大量鹽並治療你。", "金色に輝く強敵。倒すと塩を多く落とし、体力も回復する。"],
 };
 
 /* src/10_render.js */
@@ -1763,7 +1807,8 @@ class Player {
     this.dashT = 0; this.dashCD = 0; this.atkT = 0; this.atkCombo = 0; this.atkChain = 0; this.atkDir = 'f'; this.hitSet = new Set();
     this.parryT = 0; this.parryCD = 0; this.iT = 0; this.hurtT = 0; this.healT = 0; this.echoHold = 0; this.echoCD = 0;
     this.slam = false; this.hook = null; this.hang = null; this.anim = 0; this.land = 0; this.dead = false; this.drop = 0;
-    this.lastSafe = null; this.res = 0; this.spikeCD = 0;
+    this.lastSafe = null; this.res = 0; this.spikeCD = 0; this.atkBuf = 0;
+    this.stam = 100; this.guarding = false; this.guardLock = 0; this.guardI = 0; this.stamRest = 0; this.counterT = 0; this.counterSwing = false;
     this.scarf = Array.from({ length: 7 }, () => ({ x: 0, y: 0 }));
     this.cape = Array.from({ length: 5 }, () => ({ x: 0, y: 0 }));
     this.hp = save.maxHp;
@@ -1775,12 +1820,26 @@ class Player {
   dmg() { const base = 10 * Math.pow(1.3, this.S.up.dmg || 0); return Math.round(base); }
   gainRes(v) { this.res = Math.min(100, this.res + v * (1 + 0.35 * (this.S.bowls || 0))); }
 
+  // badajo elegido en la campana (el de bronce si no hay otro o ya no se tiene)
+  clap() { const s = G.game.save, c = s && s.clap && G.CLAPPERS[s.clap]; return c && G.hasClapper(s.clap) ? c : G.CLAPPERS.bronce; }
+  // escudo mantenido: solo para golpes de frente; gasta aguante
+  guardHit(sx, opts) {
+    const c = this.center(), dir = Math.sign(sx - c.x);
+    if (!this.guarding || opts.unblockable || opts.zone || (Math.abs(sx - c.x) > 8 && dir !== this.face)) return false;
+    this.stam -= opts.parryable === false ? 45 : 30; this.stamRest = 0.7; this.guardI = 0.35; this.vx = -this.face * 170;
+    const x = c.x + this.face * 16;
+    if (this.stam <= 0) { this.stam = 0; this.guarding = false; this.guardLock = 1.3; G.Audio.sfx('break'); G.FX.shake = 7; G.FX.burst(x, c.y, 18, '#ffe9a0', 260); G.FX.text(c.x, c.y - 30, '¡GUARDIA ROTA!', '#ff9a8a'); }
+    else { G.Audio.sfx('block'); G.FX.shake = 2; G.FX.burst(x, c.y, 7, '#fff2b0', 170, { g: 0 }); }
+    if (opts.src && opts.src.shove) opts.src.shove(this.face, 0.35);
+    return true;
+  }
   hurt(d, sx, opts) {
     opts = opts || {};
     if (this.dead) return false;
     if (G.game.auto && !G.Auto.manual) d = Math.min(d, this.hp - 1); // modo prueba: nunca muere
     if (this.parryT > 0 && opts.parryable !== false) { this.parrySuccess(opts.src); return 'parry'; }
-    if (this.iT > 0 || (this.dashT > 0 && !opts.unblockable && this.dashT > C.dashT - 0.1)) return false;
+    if (this.iT > 0 || (this.guardI > 0 && !opts.unblockable) || (this.dashT > 0 && !opts.unblockable && this.dashT > C.dashT - 0.1)) return false;
+    if (this.guardHit(sx, opts)) return 'block';
     this.hp -= d; this.iT = 1.1; this.hurtT = 0.3; this.slam = false; this.hook = null; this.hang = null; this.healT = 0;
     this.vx = (this.x + this.w / 2 < sx ? -1 : 1) * 240; this.vy = -330;
     G.FX.shake = 8; G.FX.hitstop = 0.08; G.FX.flash = 0.4; G.FX.flashCol = '#ff3050';
@@ -1798,6 +1857,10 @@ class Player {
     G.FX.text(c.x, c.y - 30, '¡PARADA!', '#ffe9a0');
     G.game.stats.parries = (G.game.stats.parries || 0) + 1;
     if (src && src.onParried) src.onParried(this);
+    // onda: empuja y aturde a los que estén cerca · contragolpe: el siguiente golpe hace el triple
+    G.FX.ring(c.x, c.y, 10, 130, 'rgba(255,220,130,1)', 0.45, 3);
+    for (const e of G.game.enemies) if (e.alive && G.dist(c.x, c.y, e.x + e.w / 2, e.y + e.h / 2) < 130) e.shove(Math.sign(e.x + e.w / 2 - c.x) || this.face, 1);
+    this.counterT = 1.6; this.stam = 100; this.guardLock = 0;
   }
   update(dt, room) {
     const g = G.game;
@@ -1806,6 +1869,9 @@ class Player {
     if (this.iT > 0) this.iT -= dt; if (this.hurtT > 0) this.hurtT -= dt;
     if (this.dashCD > 0) this.dashCD -= dt; if (this.parryCD > 0) this.parryCD -= dt; if (this.echoCD > 0) this.echoCD -= dt;
     if (this.parryT > 0) this.parryT -= dt; if (this.spikeCD > 0) this.spikeCD -= dt; if (this.drop > 0) this.drop -= dt;
+    if (this.guardLock > 0) this.guardLock -= dt; if (this.guardI > 0) this.guardI -= dt; if (this.counterT > 0) this.counterT -= dt;
+    if (this.stamRest > 0) this.stamRest -= dt; else if (!this.guarding) this.stam = Math.min(100, this.stam + 45 * dt);
+    this.atkBuf = I.pressed('attack') ? 0.14 : Math.max(0, this.atkBuf - dt);
     this.jumpBuf = I.pressed('jump') ? C.buffer : Math.max(0, this.jumpBuf - dt);
     const locked = this.hurtT > 0.15 || g.cutscene;
     const mx = locked ? 0 : (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
@@ -1821,7 +1887,7 @@ class Player {
       this.x = this.hang.x - this.w / 2; this.y = this.hang.y + 4; this.vx = this.vy = 0;
       if (this.jumpBuf > 0 && !locked) { this.hang = null; this.jumpBuf = 0; this.vy = -C.jumpV * 0.95; this.vx = mx * C.run; G.Audio.sfx('jump'); }
       else if (down || (I.pressed('dash'))) { this.hang = null; this.vy = 50; }
-      if (I.pressed('hook') && this.tryHook(room, this.hang.r)) this.hang = null; // .r = la anilla: excluirla para pasar a la siguiente
+      if (this.hang && I.pressed('hook') && this.tryHook(room, this.hang.r)) this.hang = null; // .r = la anilla: excluirla para pasar a la siguiente
       if (this.hang) { this.ropes(dt); return; }
     }
     if (!locked && I.pressed('hook') && this.has('hook') && !this.hook) this.tryHook(room, null);
@@ -1830,6 +1896,8 @@ class Player {
     if (!locked && I.pressed('parry') && this.parryCD <= 0) {
       this.parryT = 0.2 + (this.S.up.parry ? 0.08 : 0); this.parryCD = 0.5; G.Audio.sfx('block');
     }
+    this.guarding = !locked && I.down('parry') && this.guardLock <= 0 && this.stam > 0 && this.atkT <= 0 && this.dashT <= 0 && !this.slam && !this.hook;
+    if (this.guarding && this.parryT <= 0) { this.stam -= 14 * dt; this.stamRest = 0.4; if (this.stam <= 0) { this.stam = 0; this.guarding = false; this.guardLock = 0.8; } }
     // ----- eco / canto -----
     if (!locked && I.down('echo')) {
       this.echoHold += dt;
@@ -1857,10 +1925,12 @@ class Player {
     // ----- ataque -----
     if (this.atkT > 0) this.atkT -= dt;
     if (this.atkChain > 0) this.atkChain -= dt;
-    if (!locked && I.pressed('attack') && this.atkT <= 0.06 && this.dashT <= 0) {
+    if (!locked && this.atkBuf > 0 && this.atkT <= 0.06 && this.dashT <= 0) { // atkBuf: pulsar un poco antes también cuenta
+      const cl = this.clap(); this.atkBuf = 0; this.guarding = false;
       this.atkDir = up ? 'u' : (down && !this.onGround ? 'd' : 'f');
       this.atkCombo = (this.atkChain > 0 && this.atkDir === 'f') ? (this.atkCombo + 1) % 3 : 0;
-      this.atkT = this.atkCombo === 2 ? 0.34 : 0.26; this.atkChain = 0.45; this.hitSet.clear(); G.Audio.sfx('swing');
+      this.atkDur = this.atkT = (this.atkCombo === 2 ? 0.34 : 0.26) * cl.spd; this.atkChain = this.atkT + 0.19; this.hitSet.clear(); this.counterSwing = false; G.Audio.sfx('swing');
+      if (cl.wave) { const c = this.center(), v = this.atkDir === 'f' ? [this.face, 0] : [0, this.atkDir === 'u' ? -1 : 1]; g.shot({ owner: 'player', kind: 'song', x: c.x + v[0] * 24, y: c.y - 4 + v[1] * 24, vx: v[0] * 430, vy: v[1] * 430, r: 11, dmg: Math.max(1, Math.round(this.dmg() * cl.wave)), life: 0.45 }); }
       if (this.onGround && this.atkDir === 'f') this.vx = this.face * (this.atkCombo === 2 ? 220 : 90);
     }
     if (this.atkT > 0) this.attackHits(room);
@@ -1890,7 +1960,7 @@ class Player {
     if (this.slam) {
       this.vy = 950; this.vx = 0;
     } else if (this.dashT <= 0 && !this.hook) {
-      const target = mx * C.run;
+      const target = mx * C.run * (this.guarding ? 0.4 : 1);
       const acc = this.onGround ? C.accG : C.accA;
       if (this.atkT > 0 && this.onGround) this.vx = G.approach(this.vx, 0, 1400 * dt);
       else this.vx = G.approach(this.vx, target, acc * dt);
@@ -1967,23 +2037,24 @@ class Player {
     return { x: this.face > 0 ? c.x : c.x - w, y: this.y - 4, w, h: 46 };
   }
   attackHits(room) {
-    const tot = this.atkCombo === 2 ? 0.34 : 0.26, el = tot - this.atkT;
+    const cl = this.clap(), el = (G.atkDur(this) - this.atkT) / cl.spd;
     if (el < 0.04 || el > 0.17) return;
     const box = this.attackBox(), g = G.game;
-    let d = this.dmg(); if (this.atkCombo === 2) d = Math.round(d * 1.6);
+    const base = this.dmg() * cl.dmg * (this.atkCombo === 2 ? 1.6 : 1); let d = Math.round(base);
     for (const e of g.hittables()) {
       if (this.hitSet.has(e) || !e.alive) continue;
       const hb = e.hurtbox(); if (!hb || !G.overlap(box, hb)) continue;
-      this.hitSet.add(e);
+      this.hitSet.add(e); const boost = this.counterT > 0 || this.counterSwing; d = Math.round(base * (boost ? 3 : 1));
       const res = e.takeHit(d, this.atkDir === 'f' ? this.face : 0, this);
       if (res !== false) {
-        this.gainRes(6); G.FX.hitstop = Math.max(G.FX.hitstop, 0.05);
+        if (boost) { if (!this.counterSwing) { G.FX.text(hb.x + hb.w / 2, hb.y - 20, '¡CONTRAGOLPE!', '#ffd36b'); G.FX.ring(hb.x + hb.w / 2, hb.y + hb.h / 2, 6, 70, 'rgba(255,211,107,1)', 0.35, 5); G.FX.shake = 7; G.Audio.sfx('slam'); } this.counterSwing = true; this.counterT = 0; }
+        this.gainRes(6 * cl.spd); G.FX.hitstop = Math.max(G.FX.hitstop, 0.05);
         if (this.atkDir === 'd') { this.vy = -520; this.canDJ = true; this.airDash = true; }
         else if (this.atkDir === 'f') this.vx -= this.face * 60;
       }
     }
     // proyectiles reflejables por golpe
-    for (const s of g.shots) if (s.owner === 'enemy' && s.reflect && G.overlap(box, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) { s.owner = 'player'; s.vx = -s.vx * 1.4; s.vy = -Math.abs(s.vy) * 0.5; s.dmg = d * 2; G.Audio.sfx('parry'); }
+    for (const s of g.shots) if (s.owner === 'enemy' && s.reflect && G.overlap(box, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) { s.owner = 'player'; s.vx = -s.vx * 1.4; s.vy = -Math.abs(s.vy) * 0.5; s.dmg = Math.round(base * 2); G.Audio.sfx('parry'); }
     // pogo sobre pinchos
     if (this.atkDir === 'd') {
       const tx = Math.floor((box.x + box.w / 2) / TILE), ty = Math.floor((box.y + box.h - 8) / TILE);
@@ -1996,7 +2067,14 @@ class Player {
     for (const ty of [Math.floor((this.y + 6) / TILE), Math.floor((this.y + this.h - 6) / TILE)])
       if (Phys.tile(room, tx, ty) === TT.CRYSTAL) { G.game.openGateAt(room, tx, ty); }
   }
+  // La capa y la bufanda viajan con Iru al cambiar de sala o de sitio (si no, se estiraban de una punta a otra)
+  ropesFollow() {
+    const c = this.center(), dx = c.x - this.face * 2 - this.scarf[0].x, dy = this.y + 10 - this.scarf[0].y;
+    if (Math.hypot(dx, dy) > 40) for (const q of [...this.scarf, ...this.cape]) { q.x += dx; q.y += dy; }
+  }
   ropes(dt) {
+    this.ropesFollow();
+    const link = (p, q, max) => { const x = p.x - q.x, y = p.y - q.y, d = Math.hypot(x, y); if (d > max) { p.x = q.x + x / d * max; p.y = q.y + y / d * max; } }; // la tela no es de goma
     const c = this.center(), f = this.face, t = this.anim;
     const wind = (G.game.wind || 0) * 0.02;
     const anchor = { x: c.x - f * 2, y: this.y + 10 };
@@ -2005,14 +2083,14 @@ class Player {
     for (let i = 1; i < pts.length; i++) {
       const p = pts[i], q = pts[i - 1];
       const tx = q.x - f * 5 + wind * 4 - this.vx * 0.012, ty = q.y + 1.5 + Math.sin(t * 9 + i) * 1.2;
-      p.x += (tx - p.x) * Math.min(1, dt * 22); p.y += (ty - p.y) * Math.min(1, dt * 22);
+      p.x += (tx - p.x) * Math.min(1, dt * 22); p.y += (ty - p.y) * Math.min(1, dt * 22); link(p, q, 11);
     }
     const cp = this.cape;
     cp[0].x = c.x - f * 3; cp[0].y = this.y + 12;
     for (let i = 1; i < cp.length; i++) {
       const p = cp[i], q = cp[i - 1];
       const tx = q.x - f * (1.5 + Math.abs(this.vx) * 0.012) + wind * 3, ty = q.y + 6 - Math.min(4, Math.abs(this.vx) * 0.012) + (this.vy < 0 ? 1.5 : 0);
-      p.x += (tx - p.x) * Math.min(1, dt * 16); p.y += (ty - p.y) * Math.min(1, dt * 16);
+      p.x += (tx - p.x) * Math.min(1, dt * 16); p.y += (ty - p.y) * Math.min(1, dt * 16); link(p, q, 12);
     }
   }
   draw(ctx) {
@@ -2022,9 +2100,23 @@ class Player {
     ctx.globalAlpha = 1;
     if (this.hook) { const c = this.center(); ctx.strokeStyle = 'rgba(140,255,240,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c.x, c.y - 6); ctx.lineTo(this.hook.x, this.hook.y); ctx.stroke(); }
     if (this.parryT > 0) { const c = this.center(); G.glow(ctx, c.x + this.face * 12, c.y, 34, 'rgba(255,240,170,1)', 0.7); }
+    G.drawGuard(ctx, this);
   }
 }
 G.Player = Player;
+
+G.atkDur = p => p.atkDur || (p.atkCombo === 2 ? 0.34 : 0.26);
+// escudo de sonido delante de Iru y su aguante
+G.drawGuard = function (ctx, p) {
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  if (p.guarding) {
+    const k = p.stam / 100, col = k > 0.35 ? '255,225,140' : '255,130,100', a0 = p.face > 0 ? -1.15 : Math.PI - 1.15;
+    ctx.save(); ctx.lineCap = 'round';
+    for (const [r, w, a] of [[24, 5, 0.85], [30, 2, 0.45], [35, 1.2, 0.25]]) { ctx.strokeStyle = 'rgba(' + col + ',' + a + ')'; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(cx, cy, r + Math.sin(p.anim * 9) * 0.8, a0, a0 + 2.3); ctx.stroke(); }
+    ctx.restore(); G.glow(ctx, cx + p.face * 22, cy, 30, 'rgba(255,225,140,1)', 0.35);
+  }
+  if (p.stam < 99) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(cx - 15, p.y - 13, 30, 4); ctx.fillStyle = p.guardLock > 0 ? '#ff7a6a' : '#ffe08a'; ctx.fillRect(cx - 14, p.y - 12, 28 * Math.max(0, p.stam) / 100, 2); }
+};
 
 // ---------- dibujo de Iru ----------
 G.drawIru = function (ctx, p) {
@@ -2075,7 +2167,7 @@ G.drawIru = function (ctx, p) {
   // bastón-campana
   let ang;
   if (p.atkT > 0) {
-    const tot = p.atkCombo === 2 ? 0.34 : 0.26, k = G.clamp(1 - p.atkT / tot, 0, 1), e = G.easeOut(Math.min(1, k * 1.6));
+    const tot = G.atkDur(p), k = G.clamp(1 - p.atkT / tot, 0, 1), e = G.easeOut(Math.min(1, k * 1.6));
     if (p.atkDir === 'u') ang = -Math.PI * 0.95 + e * Math.PI * 0.9 * f;
     else if (p.atkDir === 'd') ang = Math.PI / 2 + (e - 0.5) * 1.6 * f;
     else ang = f > 0 ? (-1.9 + e * 2.6) * (p.atkCombo === 1 ? -1 : 1) : (Math.PI + 1.9 - e * 2.6) * (p.atkCombo === 1 ? -1 : 1);
@@ -2085,16 +2177,17 @@ G.drawIru = function (ctx, p) {
   const ex = sx + Math.cos(ang) * L, ey = sy + Math.sin(ang) * L, bx = sx - Math.cos(ang) * 10, by = sy - Math.sin(ang) * 10;
   ctx.strokeStyle = OUT; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
   ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
-  ctx.fillStyle = '#ffcf5a'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.8;
-  ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang + Math.PI / 2);
+  const tip = G.game.save ? p.clap() : G.CLAPPERS.bronce;
+  ctx.fillStyle = tip.col; ctx.strokeStyle = OUT; ctx.lineWidth = 1.8;
+  ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang + Math.PI / 2); ctx.scale(tip.size, tip.size);
   ctx.beginPath(); ctx.moveTo(-6, 7); ctx.quadraticCurveTo(-6, -5, 0, -6); ctx.quadraticCurveTo(6, -5, 6, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
-  G.glow(ctx, ex, ey, 14, 'rgba(255,210,110,1)', 0.45);
+  G.glow(ctx, ex, ey, p.counterT > 0 ? 30 : 14, 'rgba(255,210,110,1)', p.counterT > 0 ? 0.9 : 0.45);
   // mano
   ctx.fillStyle = '#8a5a3c'; ctx.beginPath(); ctx.arc(sx, sy, 2.6, 0, 7); ctx.fill();
   // estela del ataque
   if (p.atkT > 0) {
-    const tot = p.atkCombo === 2 ? 0.34 : 0.26, k = 1 - p.atkT / tot;
+    const tot = G.atkDur(p), k = 1 - p.atkT / tot;
     if (k > 0.1 && k < 0.75) {
       ctx.strokeStyle = 'rgba(255,240,190,' + (0.8 - k) + ')'; ctx.lineWidth = (p.atkCombo === 2 ? 7 : 5) + p.reach();
       ctx.beginPath();
@@ -2143,7 +2236,8 @@ class Enemy {
   takeHit(d, dir, src) {
     if (!this.alive) return false;
     const pc = src.center ? src.center() : src;
-    if (this.type === 'shield' && this.stun <= 0 && dir !== 0 && Math.sign(pc.x - (this.x + this.w / 2)) === this.face) {
+    const heavy = src instanceof G.Player && src.clap().breaks;
+    if (this.type === 'shield' && !heavy && this.stun <= 0 && dir !== 0 && Math.sign(pc.x - (this.x + this.w / 2)) === this.face) {
       G.Audio.sfx('block'); G.FX.burst(this.x + this.w / 2 + this.face * 10, this.y + 14, 6, '#ffffff', 160, { g: 0 });
       if (src.vx !== undefined) src.vx = -dir * 260;
       return false;
@@ -2153,11 +2247,14 @@ class Enemy {
     this.leap = 0;
     if (!this.c.fly || this.type !== 'turret') { this.vx = dir * 160; if (!this.c.fly) this.vy = -120; else this.vy = -40; }
     if (this.state === 'charge') { this.state = 'stun'; this.st = 0.5; }
+    if (heavy) this.stun = Math.max(this.stun, 0.4);
     G.FX.burst(this.x + this.w / 2, this.y + this.h / 2, 8, G.BIOMES[this.biome].accent, 200, { g: 200 });
     G.FX.text(this.x + this.w / 2, this.y - 4, String(d), '#fff');
     if (this.hp <= 0) this.die();
     return true;
   }
+  // empujón de la guardia o de la onda de parada
+  shove(dir, t) { this.stun = Math.max(this.stun, t); if (this.type === 'turret') return; this.leap = 0; this.vx = dir * 240; if (!this.c.fly) { this.vy = -120; if (this.state !== 'idle') { this.state = 'idle'; this.t = 0; } } }
   onParried() { this.stun = 1.2; this.vx = -this.face * 200; this.state = 'stun'; this.st = 1.2; }
   die() {
     this.alive = false; G.Audio.sfx('kill');
@@ -2420,7 +2517,7 @@ G.updateShots = function (dt, room, p) {
   // zonas de peligro (avisos de jefe)
   for (const z of g.zones) {
     z.t += dt;
-    if (z.t >= z.warn && z.t < z.warn + z.dur && G.overlap(z, p)) p.hurt(z.dmg || 1, z.x + z.w / 2, { parryable: false, unblockable: z.unblock });
+    if (z.t >= z.warn && z.t < z.warn + z.dur && G.overlap(z, p)) p.hurt(z.dmg || 1, z.x + z.w / 2, { parryable: false, unblockable: z.unblock, zone: 1 });
     if (z.t >= z.warn && !z.fired) { z.fired = 1; if (z.onFire) z.onFire(z); }
   }
   g.zones = g.zones.filter(z => z.t < z.warn + z.dur);
@@ -2434,6 +2531,7 @@ G.drawShots = function (ctx, time) {
   for (const s of g.shots) {
     const col = s.owner === 'player' ? '#fff2b0' : s.col || '#ff8060';
     if (s.kind === 'ring') { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, s.r + Math.sin(s.t * 20) * 2, 0, 7); ctx.stroke(); G.glow(ctx, s.x, s.y, s.r * 2.5, G.rgba(col.length === 7 ? col : '#ffffff', 1), 0.4); continue; }
+    if (s.kind === 'song') { const a = Math.atan2(s.vy, s.vx); ctx.strokeStyle = 'rgba(255,170,220,' + Math.min(1, s.life * 4) + ')'; for (let i = 0; i < 3; i++) { ctx.lineWidth = 3.5 - i; ctx.beginPath(); ctx.arc(s.x - Math.cos(a) * (12 + i * 7), s.y - Math.sin(a) * (12 + i * 7), 15 - i * 3, a - 0.9, a + 0.9); ctx.stroke(); } G.glow(ctx, s.x, s.y, 20, 'rgba(255,150,210,1)', 0.4); continue; }
     if (s.kind === 'wave') { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(s.x - s.r, s.y); ctx.quadraticCurveTo(s.x, s.y - s.h * 2, s.x + s.r, s.y); ctx.fill(); G.glow(ctx, s.x, s.y - 8, 30, 'rgba(255,220,160,1)', 0.5); continue; }
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(s.x - s.r * 0.3, s.y - s.r * 0.3, s.r * 0.4, 0, 7); ctx.fill();
@@ -2500,7 +2598,9 @@ class Boss {
   syncHp() { if (this.parts) { this.hp = this.parts.reduce((a, p) => a + Math.max(0, p.hp), 0) + (this.extraHp || 0); this.checkPhase(); if (this.parts.every(p => !p.alive) && !this.extraHp) this.kill(); } }
   takeHit(d, dir, src) {
     if (!this.alive || !this.vuln) return false;
-    if (this.spec.block && this.spec.block(this, src, dir)) { G.Audio.sfx('block'); G.FX.burst(this.x + this.w / 2 + this.face * this.w / 2, this.y + this.h / 2, 8, '#fff', 200, { g: 0 }); if (src.vx !== undefined) src.vx = -this.face * -300; return false; }
+    const guarded = this.spec.block && this.spec.block(this, src, dir);
+    if (guarded && src instanceof G.Player && src.clap().breaks) d *= 0.6; // el badajo pesado atraviesa corazas, con menos fuerza
+    else if (guarded) { G.Audio.sfx('block'); G.FX.burst(this.x + this.w / 2 + this.face * this.w / 2, this.y + this.h / 2, 8, '#fff', 200, { g: 0 }); if (src.vx !== undefined) src.vx = -this.face * -300; return false; }
     d = this.mod(d); this.hp -= d; this.flash = 0.1; G.Audio.sfx('hit');
     G.FX.text(this.x + this.w / 2, this.y - 6, String(d), '#ffe9a0');
     G.FX.burst(this.x + this.w / 2, this.y + this.h / 2, 8, '#fff', 220, { g: 0 });
@@ -2531,6 +2631,7 @@ class Boss {
   wave(x, dir, sp, o) { this.shot(Object.assign({ x, y: this.floorY, vx: dir * sp, vy: 0, r: 14, h: 24, kind: 'wave', noclip: 1, parryable: false, life: 3, col: '#ffe0a0' }, o)); }
   zone(o) { G.game.zones.push(Object.assign({ t: 0, warn: 0.8, dur: 0.4, dmg: this.spec.sdmg || 1 }, o)); }
   hit(box, d) { const p = G.game.player; if (G.overlap(box, p)) p.hurt(d || this.cdmg, this.cx(), { src: this }); }
+  inside() { this.x = G.clamp(this.x, this.ax0, this.ax1 - this.w); this.y = G.clamp(this.y, 48, this.floorY - this.h); }
   clampX() { this.x = G.clamp(this.x, this.ax0, this.ax1 - this.w); }
   update(dt, room, p) {
     this.anim += dt; this.t += dt; if (this.flash > 0) this.flash -= dt;
@@ -2828,11 +2929,10 @@ const SPECS = {
     brain: function* (b) {
       while (true) {
         let t = 0; const dur = 1.6 + Math.random();
-        while (t < dur) { const dt = yield; t += dt; const P = b.P(); const tx = P.x + Math.cos(b.t * 1.4) * 200, ty = b.floorY - 170 + Math.sin(b.t * 2.1) * 90; b.vx += ((tx - b.cx()) * 2 - b.vx) * dt * 2; b.vy += ((ty - b.cy()) * 2 - b.vy) * dt * 2; b.x += b.vx * dt; b.y += b.vy * dt; b.face = Math.sign(b.vx) || 1; }
+        while (t < dur) { const dt = yield; t += dt; const P = b.P(); const tx = P.x + Math.cos(b.t * 1.4) * 200, ty = b.floorY - 170 + Math.sin(b.t * 2.1) * 90; b.vx += ((tx - b.cx()) * 2 - b.vx) * dt * 2; b.vy += ((ty - b.cy()) * 2 - b.vy) * dt * 2; b.x += b.vx * dt; b.y += b.vy * dt; b.inside(); b.face = Math.sign(b.vx) || 1; }
         const r = Math.random();
-        if (r < 0.55) { b.glowT = 1; yield* b.tele(0.55); const P = b.P(), d = Math.hypot(P.x - b.cx(), P.y - b.cy()) || 1; b.vx = (P.x - b.cx()) / d * 620; b.vy = (P.y - b.cy()) / d * 620; G.Audio.sfx('dash'); for (let t2 = 0; t2 < 0.55;) { const dt = yield; t2 += dt; b.x += b.vx * dt; b.y += b.vy * dt; } b.glowT = 0; }
+        if (r < 0.55) { b.glowT = 1; yield* b.tele(0.55); const P = b.P(), d = Math.hypot(P.x - b.cx(), P.y - b.cy()) || 1; b.vx = (P.x - b.cx()) / d * 620; b.vy = (P.y - b.cy()) / d * 620; G.Audio.sfx('dash'); for (let t2 = 0; t2 < 0.55;) { const dt = yield; t2 += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.inside(); } b.glowT = 0; }
         else { b.glowT = 1; yield* b.tele(0.4); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + b.t; b.shot({ x: b.cx(), y: b.cy(), vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, r: 7, kind: 'orb', col: '#bff6ff', reflect: true, noclip: 1, life: 3 }); } G.Audio.sfx('tele'); yield* b.wait(0.5); b.glowT = 0; }
-        b.y = G.clamp(b.y, 64, b.floorY - b.h);
       }
     },
     draw(ctx, b, t) {
@@ -3385,6 +3485,10 @@ const SCENES = {
     iru(c, { x: 92, y: F }, t); ring(c, 108, F - 20, seg(u, 1, 1.4), 34, 'rgba(255,240,170,1)');
     if (b < 1) { const col = b > 0 ? '#ffe9a0' : '#ff6a5a'; G.glow(c, x, F - 20, 18, b > 0 ? 'rgba(255,230,140,1)' : 'rgba(255,90,70,1)', 0.7); c.fillStyle = col; c.beginPath(); c.arc(x, F - 20, 6, 0, 7); c.fill(); }
     if (u > 1 && u < 1.9) say(c, '¡Parada!', 100, 96, '#ffe9a0'); } },
+  escudo: { d: 3, b: 'S', m: BASE, draw(c, u, t) {
+    foe(c, 'spitter', 246, F, t, {}); const hits = [0.9, 1.6, 2.3], n = hits.filter(h => u > h).length, last = n ? u - hits[n - 1] : 9;
+    const P = { x: 84, y: F - 40, w: 16, h: 40, face: 1, guarding: true, stam: 100 - n * 28, guardLock: 0, anim: t }; iru(c, { x: 92 - Math.max(0, 0.2 - last) * 20, y: F }, t); G.drawGuard(c, P);
+    for (const h of hits) { const k = seg(u, h - 0.7, h); if (k > 0 && k < 1) { const x = mix(236, 116, k); G.glow(c, x, F - 20, 18, 'rgba(255,90,70,1)', 0.7); c.fillStyle = '#ff6a5a'; c.beginPath(); c.arc(x, F - 20, 6, 0, 7); c.fill(); } ring(c, 114, F - 20, seg(u, h, h + 0.3), 22, 'rgba(255,240,170,1)'); } } },
   dash: { d: 2.6, b: 'V', m: u => u < 0.95 ? '....C....|....C....|....C....|....C....|....C....|#########' : BASE, draw(c, u, t) {
     const k = seg(u, 0.8, 1.15), x = mix(56, 236, k); if (k > 0 && k < 1) for (let i = 1; i < 5; i++) { c.globalAlpha = 0.35 - i * 0.07; c.fillStyle = '#a0fff0'; c.fillRect(x - i * 16 - 8, F - 36, 14, 34); } c.globalAlpha = 1;
     iru(c, { x, y: F, vx: k > 0 && k < 1 ? 500 : 0 }, t); const q = seg(u, 0.95, 1.6); if (q > 0 && q < 1) { c.fillStyle = 'rgba(255,179,71,' + (1 - q) + ')'; for (let i = 0; i < 14; i++) c.fillRect(144 + Math.cos(i * 2.4) * q * 70, 90 + (i % 5) * 16 + q * q * 40, 5, 5); } } },
@@ -3430,7 +3534,8 @@ const CARDS = [
   ['doble', 'Doble salto', 'En el aire: baja un poco y sube', 'Espacio / Z en el aire', 'Un segundo impulso en el aire. Llega a salientes muy altos, como la subida de la Plaza a las Azoteas.', 'djump', 'C7'],
   ['golpe', 'Golpe', 'GOLPE', 'X / J', 'Daña a los enemigos. Tres seguidos hacen un combo y cada acierto llena la barra de resonancia, que gastas en Canto y Curar.'],
   ['pogo', 'Golpe arriba / abajo', 'Joystick + GOLPE', 'Arriba o abajo + X', 'Hacia arriba alcanzas a los que vuelan. Hacia abajo, en el aire, rebotas sobre enemigos y pinchos sin hacerte daño.'],
-  ['parar', 'Parada perfecta', 'PARAR justo antes del golpe', 'Q / I justo antes del golpe', 'Anula el golpe enemigo, devuelve los proyectiles y te da mucha resonancia. Es la mejor defensa contra los jefes.'],
+  ['parar', 'Parada perfecta', 'PARAR justo antes del golpe', 'Q / I justo antes del golpe', 'Anula el golpe, devuelve los proyectiles, aturde a los enemigos cercanos y tu siguiente golpe hace el triple de daño.'],
+  ['escudo', 'Escudo', 'Mantén PARAR', 'Mantén Q / I', 'Te cubre de frente mientras te quede aguante (la barra sobre Iru). Si se agota, la guardia se rompe unos instantes.'],
   ['dash', 'Dash', 'DASH', 'Shift / C', 'Impulso rápido para esquivar y cruzar huecos. También rompe los muros de cristal ámbar que cierran caminos.', 'dash', 'V6'],
   ['slam', 'Golpe de campana', 'En el aire: abajo + DASH', 'En el aire: abajo + Dash', 'Caes en picado: rompes suelos agrietados para bajar a zonas nuevas y dañas a todo lo que hay alrededor.', 'slam', 'J7'],
   ['gancho', 'Gancho', 'GANCHO cerca de una anilla', 'R cerca de una anilla', 'Te lanza hacia la anilla y te deja colgando. Salta desde ella para cruzar abismos y pinchos.', 'hook', 'S7'],
@@ -3728,7 +3833,7 @@ const g = G.game = {
   },
   respawnSafe() {
     const p = this.player; if (!p.lastSafe) return;
-    this.fade = 0.8; p.x = p.lastSafe.x; p.y = p.lastSafe.y; p.vx = p.vy = 0; p.slam = false; p.dashT = 0; p.hook = null; p.hang = null;
+    this.fade = 0.8; p.x = p.lastSafe.x; p.y = p.lastSafe.y; p.ropesFollow(); p.vx = p.vy = 0; p.slam = false; p.dashT = 0; p.hook = null; p.hang = null;
   },
 
   // ---------- guardado ----------
@@ -3750,9 +3855,9 @@ const g = G.game = {
     if (owed.length) { owed.forEach(rw => this.grant(rw)); this.writeSave(); }
   },
   respawnAtBell() {
-    let id = this.save.bell || 'V1'; if (G.Store.locked(id)) id = 'V1';
+    let id = this.save.bell; if (!G.world.rooms[id] || G.Store.locked(id)) id = 'V1';
     const r = G.world.rooms[id];
-    this.loadRoom(id);
+    this.trial = null; this.loadRoom(id);
     const b = this.bellPos(r); this.player.place(b.x - 8, b.y - 40); this.player.vx = this.player.vy = 0;
     this.player.hp = this.save.maxHp; this.player.dead = false; this.player.lastSafe = { x: this.player.x, y: this.player.y };
     this.state = 'play'; this.fade = 1; this.snapCam();
@@ -3762,11 +3867,11 @@ const g = G.game = {
   // ---------- salas ----------
   loadRoom(id, gpx, gpy) {
     this.openBars();
-    const r = G.world.rooms[id]; G.genRoom(r);
+    const r = typeof id === 'string' ? G.world.rooms[id] : id; id = r.id; G.genRoom(r); this.held = null;
     const prev = this.room; this.room = r; this.applyGates(r);
     this.enemies = []; this.shots = []; this.zones = []; this.pickups = []; this.boss = null; this.bossShown = false; this.echoT = 0; this.wind = 0; this.interact = null;
-    G.Audio.boss = false;
-    if (!this.save.visited[id]) { this.save.visited[id] = 1; }
+    G.Audio.boss = false; G.FX.list = []; G.FX.texts = []; // chispas y números de la sala anterior
+    if (!this.save.visited[id] && !r.trial) { this.save.visited[id] = 1; }
     if (!prev || prev.biome !== r.biome) { const B = G.BIOMES[r.biome]; this.banner = { title: B.name, sub: B.sub, t: 0, dur: 3 }; }
     G.Audio.music(r.biome);
     this.spawnRoomEntities(r); this.echoTip(r);
@@ -3802,6 +3907,7 @@ const g = G.game = {
         this.enemies.push(new G.Enemy(type, s.x * TILE + 16, y, r.biome));
       }
     }
+    if (!r.o.safe && !bossKind) G.rollElite(this, r);
     if (r.o.wind) this.windRoom = true; else this.windRoom = false;
   },
   nearDoor(r, x, y, d) { for (const c of r.gen.doorCells) if (Math.abs(c.x - x) < d && Math.abs(c.y - y) < d + 2) return true; return false; },
@@ -3811,6 +3917,7 @@ const g = G.game = {
     let dir = null;
     if (cx < 0) dir = 'L'; else if (cx > W) dir = 'R'; else if (p.y + p.h < 0) dir = 'U'; else if (p.y > H) dir = 'D';
     if (!dir) return;
+    if (this.trial) { p.x = G.clamp(p.x, 2, W - p.w - 2); if (dir === 'D') this.respawnSafe(); if (dir === 'U') { p.y = 2; p.vy = 0; } return; } // de un desafío no se sale por las puertas
     const gx = r.x * CW * TILE + p.x, gy = r.y * CH * TILE + p.y;
     let ccx = Math.floor((gx + p.w / 2) / (CW * TILE)), ccy = Math.floor((gy + p.h / 2) / (CH * TILE));
     ccx = G.clamp(ccx, r.x, r.x + r.w - 1); ccy = G.clamp(ccy, r.y, r.y + r.h - 1);
@@ -3826,7 +3933,7 @@ const g = G.game = {
     if (dir === 'U') { p.vy = Math.min(p.vy, -700); p.y = nr.gen.H * TILE - p.h + 4; }
     if (dir === 'D') { p.y = Math.max(p.y, -p.h + 2); }
     if (dir === 'L') p.x = nr.gen.W * TILE - p.w - 2; if (dir === 'R') p.x = 2;
-    p.hook = null; p.hang = null;
+    p.hook = null; p.hang = null; p.ropesFollow();
     this.fade = 0.6; this.snapCam();
     this.writeSave();
   },
@@ -3857,7 +3964,7 @@ const g = G.game = {
     const T = G.BOSS_TITLES[kind];
     const intro = G.SCENES[kind + '_in'];
     const go = () => { this.banner = { title: T[0], sub: T[1], t: 0, dur: 2.8, boss: 1 }; this.bossShown = true; G.Audio.sfx('roar'); };
-    if (intro) this.playScene(intro, go); else go();
+    if (intro && !this.trial) this.playScene(intro, go); else go();
   },
   onBossDefeated(b) {
     const r = this.room, gen = r.gen;
@@ -3866,6 +3973,7 @@ const g = G.game = {
     for (let i = 0; i < 4; i++) G.FX.burst(b.cx(), b.cy(), 30, i % 2 ? '#ffd36b' : '#fff', 380, { glow: 'rgba(255,230,160,1)' });
     for (const e of this.enemies) if (e.add && e.alive) e.die();
     this.shots = []; this.zones = []; this.wind = 0;
+    if (this.trial) { G.Trials.win(); return; } // revancha: ni premios repetidos ni final
     this.openBars();
     this.save.flags['b:' + r.id] = 1; this.save.pend = r.o.reward || null; // pendiente hasta entregarla
     this.dropSalt(b.cx(), b.cy(), r.o.boss ? 60 : 30);
@@ -3874,6 +3982,7 @@ const g = G.game = {
     const reward = () => {
       const rw = r.o.reward;
       this.save.pend = null; if (rw) this.grant(rw);
+      const cl = Object.values(G.CLAPPERS).find(c => c.from === r.id); if (cl) this.later(rw ? 5.2 : 0.5, () => { G.Audio.sfx('ability'); this.showToast(cl.name, 'Nuevo badajo: póntelo en cualquier campana.', 5); });
       this.writeSave();
       if (b.kind === 'pastor' && G.Store.limited) this.later(6, () => { if (this.state === 'play' && G.Store.limited) G.Store.menu(() => { this.menu = null; this.state = 'play'; I.clear(); }, true); });
       if (b.kind === 'campana') this.later(1.5, () => this.startEnding());
@@ -3900,7 +4009,7 @@ const g = G.game = {
   onDeath() {
     this.stats.deaths = (this.stats.deaths || 0) + 1;
     this.state = 'dead'; this.deadT = 0; G.Audio.boss = false;
-    const lost = Math.floor(this.save.salt * 0.15); this.save.salt -= lost; this.lostSalt = lost;
+    const lost = this.trial ? 0 : Math.floor(this.save.salt * 0.15); this.save.salt -= lost; this.lostSalt = lost; this.writeSave();
   },
 
   // ---------- interacciones ----------
@@ -3936,6 +4045,8 @@ const g = G.game = {
     const items = [{ label: 'Descansar y guardar', action: () => { this.menu = null; this.state = 'play'; this.showToast('Partida guardada', 'Kayra late bajo tus pies.'); } }];
     const bells = Object.keys(this.save.bells).filter(id => id !== r.id && !G.Store.locked(id));
     items.push({ label: 'Viajar a otra campana', disabled: !bells.length, action: () => this.travelMenu(bells) });
+    items.push({ label: 'Cambiar de badajo', right: () => this.player.clap() === G.CLAPPERS.bronce && Object.keys(G.CLAPPERS).filter(G.hasClapper).length > 1 ? '¡Nuevo!' : '', action: () => this.clapperMenu() });
+    items.push({ label: 'Desafíos', action: () => this.trialsMenu() });
     items.push({ label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.restMenu()) });
     this.menu = new G.Menu('Campana de descanso — ' + r.name, items, { back: () => { this.menu = null; this.state = 'play'; } });
     this.state = 'menu';
@@ -3971,7 +4082,7 @@ const g = G.game = {
       { label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.pauseMenu()) },
       { label: 'Opciones', action: () => this.optionsMenu(() => this.pauseMenu()) },
       { label: 'Controles y para qué sirven', action: () => this.controlsHelp(() => this.pauseMenu()) },
-      { label: 'Volver a la última campana', action: () => { this.menu = null; this.respawnAtBell(); } },
+      { label: this.trial ? 'Abandonar el desafío' : 'Volver a la última campana', action: () => { this.menu = null; this.respawnAtBell(); } },
       { label: 'Salir al título', action: () => { this.writeSave(); this.menu = null; this.toTitle(); } }
     ];
     this.menu = new G.Menu('Pausa', items, { back: () => { this.menu = null; this.state = 'play'; }, footer: () => 'Tiempo: ' + fmtTime(this.save.time) + '   ·   Ecos: ' + Object.keys(this.save.echoes).length + '/20' });
@@ -3999,13 +4110,13 @@ const g = G.game = {
     // [ficha de la guía, texto de la fila, cómo se hace]
     const rows = tl ? [
       ['mover', 'Mover', 'Joystick izquierdo'], ['saltar', 'Saltar', 'Joystick arriba'], ['doble', 'Doble salto', djHelp('En el aire: baja un poco y sube')], ['golpe', 'Atacar (combo x3)', 'GOLPE'], ['pogo', 'Ataque arriba / abajo', 'Joystick + GOLPE'],
-      ['parar', 'Parada perfecta', 'PARAR justo antes del golpe'], ['dash', 'Dash', 'DASH'], ['slam', 'Golpe de campana', 'Abajo + DASH (en el aire)'], ['gancho', 'Gancho', 'GANCHO cerca de una anilla'], ['eco', 'Eco / Canto', 'ECO (mantén para Canto)'], ['curar', 'Curar', 'Mantén CURAR'], ['usar', 'Interactuar', 'Botón que aparece (HABLAR…)']
+      ['parar', 'Parada perfecta', 'PARAR justo antes del golpe'], ['escudo', 'Escudo', 'Mantén PARAR'], ['dash', 'Dash', 'DASH'], ['slam', 'Golpe de campana', 'Abajo + DASH (en el aire)'], ['gancho', 'Gancho', 'GANCHO cerca de una anilla'], ['eco', 'Eco / Canto', 'ECO (mantén para Canto)'], ['curar', 'Curar', 'Mantén CURAR'], ['usar', 'Interactuar', 'Botón que aparece (HABLAR…)']
     ] : [
-      ['mover', 'Mover', 'Flechas / WASD'], ['saltar', 'Saltar', 'Espacio / Z'], ['doble', 'Doble salto', djHelp('Espacio / Z en el aire')], ['golpe', 'Atacar', 'X / J'], ['pogo', 'Ataque arriba / abajo', 'Arriba o abajo + X'], ['parar', 'Parada', 'Q / I'], ['dash', 'Dash', 'Shift / C'], ['slam', 'Golpe de campana', 'Abajo + Dash (aire)'],
+      ['mover', 'Mover', 'Flechas / WASD'], ['saltar', 'Saltar', 'Espacio / Z'], ['doble', 'Doble salto', djHelp('Espacio / Z en el aire')], ['golpe', 'Atacar', 'X / J'], ['pogo', 'Ataque arriba / abajo', 'Arriba o abajo + X'], ['parar', 'Parada', 'Q / I'], ['escudo', 'Escudo', 'Mantén Q / I'], ['dash', 'Dash', 'Shift / C'], ['slam', 'Golpe de campana', 'Abajo + Dash (aire)'],
       ['gancho', 'Gancho', 'R cerca de una anilla'], ['eco', 'Eco / Canto', 'E (mantén para Canto)'], ['curar', 'Curar', 'Mantén F'], ['usar', 'Interactuar', 'Arriba / W']
     ];
     const items = rows.map(([key, a, b], i) => ({ label: a, right: b + '  ›', action: () => { this.menu = new G.Guide(key, { back: () => this.controlsHelp(back, i) }); } }));
-    this.menu = new G.Menu('Controles', items, { back, w: 400, ih: 20, footer: tl ? 'Toca una función para ver para qué sirve, con imágenes' : 'Elige una función para ver para qué sirve, con imágenes' });
+    this.menu = new G.Menu('Controles', items, { back, w: 400, ih: 19, footer: tl ? 'Toca una función para ver para qué sirve, con imágenes' : 'Elige una función para ver para qué sirve, con imágenes' });
     this.menu.sel = sel || 0;
     this.state = 'menu';
   },
@@ -4014,9 +4125,10 @@ const g = G.game = {
     const f = this.save.flags, key = I.lastDevice === 'touch' ? 'ECO' : 'E';
     if (r.o.silent && !f['t:' + r.id]) { f['t:' + r.id] = 1; this.showToast('Aquí hay plataformas que no ves', 'Pulsa ' + key + ': el eco las muestra unos segundos y podrás pisarlas.', 6); }
     else if (!f['t:ghost'] && this.enemies.some(e => e.type === 'ghost')) { f['t:ghost'] = 1; this.showToast('Algo invisible se mueve cerca', 'Pulsa ' + key + ': el eco descubre a los fantasmas y les haces el doble de daño.', 6); }
+    else if (!f['t:elite'] && this.enemies.some(e => e.elite)) { f['t:elite'] = 1; this.showToast('Enemigo de élite', 'Brilla en dorado: es más duro, pero suelta mucha sal y te cura.', 5); }
   },
   toTitle() {
-    this.timers = []; this.openBars();
+    this.timers = []; this.openBars(); this.trial = null; this.toast = this.banner = this.bark = this.dialog = null; this.cutscene = false;
     this.save = this.room = this.boss = null; // en el título no hay partida cargada: nada puede escribir encima de la guardada
     this.state = 'title'; G.Audio.music('title'); G.Audio.boss = false;
     const has = !!G.Save.load();
@@ -4076,7 +4188,10 @@ const g = G.game = {
         if (I.pressed('pause')) { this.pauseMenu(); break; }
         if (I.pressed('map')) { G.MapView.open(); break; }
         this.save.time += dt;
-        if (G.FX.hitstop > 0) { G.FX.hitstop -= dt; G.FX.update(dt * 0.2); break; }
+        if (G.FX.hitstop > 0) { // la pausa del impacto no se traga pulsaciones: se guardan para el siguiente instante
+          for (const a of ['attack', 'jump', 'parry', 'dash', 'hook']) if (I.pressed(a)) this.held = Object.assign(this.held || {}, { [a]: 1 });
+          G.FX.hitstop -= dt; G.FX.update(dt * 0.2); if (G.FX.hitstop <= 0 && this.held) { Object.assign(I.tapped, this.held); this.held = null; } break;
+        }
         this.tickWorld(dt, false);
         break;
       }
@@ -4101,7 +4216,7 @@ const g = G.game = {
     G.updateShots(dt, r, p); G.updatePickups(dt, r, p);
     G.FX.update(dt);
     for (const n of this.npcs) n.t += dt;
-    this.updateInteract();
+    this.updateInteract(); if (this.trial) G.Trials.update(dt);
     if (this.locked && !(this.boss && this.boss.alive)) this.openBars(); // seguro: sin jefe no hay rejas
     if (!this.cutscene) this.checkStory();
     this.checkExit();
@@ -4154,7 +4269,7 @@ const g = G.game = {
     G.drawVignette(ctx);
     if (this.echoT > 0) { ctx.fillStyle = 'rgba(20,80,90,' + Math.min(0.18, this.echoT * 0.1) + ')'; ctx.fillRect(0, 0, VW, VH); }
     if (G.FX.flash > 0) { ctx.globalAlpha = Math.min(0.7, G.FX.flash); ctx.fillStyle = G.FX.flashCol; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
-    G.drawHUD(ctx, this, this.t);
+    G.drawHUD(ctx, this, this.t); if (this.trial) G.Trials.hud(ctx);
     G.Touch.draw(ctx);
     if (this.state === 'dialog' && this.dialog) this.dialog.draw(ctx, this.t);
     if (this.state === 'map') G.drawMap(ctx, this, this.t);
@@ -4217,7 +4332,7 @@ const g = G.game = {
       const gr = ctx.createLinearGradient(0, 50, 0, 90); gr.addColorStop(0, '#fff3c8'); gr.addColorStop(1, '#ffb347'); ctx.fillStyle = gr; ctx.fillText('ECO DE SAL', VW / 2, 82);
       ctx.font = G.italic() + '13px ' + FONT_T; ctx.fillStyle = '#f2e6ff'; const quote = '«Durante mil años os he llevado. Nadie me preguntó adónde.»'; let qs = 13; while (qs > 9 && ctx.measureText(quote).width > VW - 24) { qs -= 0.5; ctx.font = G.italic() + qs + 'px ' + FONT_T; } ctx.fillText(quote, VW / 2, 110);
       if (this.menu) { this.menu.opts.noBg = true; ctx.save(); ctx.translate(0, 50); this.menu.draw(ctx); ctx.restore(); this.menu.rects.forEach(r => r.y += 50); }
-      ctx.font = '9px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText('v1.2 · Un juego original', VW / 2, VH - 8);
+      ctx.font = '9px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText('v1.3 · Un juego original', VW / 2, VH - 8);
     } else if (this.state === 'intro' || this.state === 'ending') {
       const cards = this.state === 'intro' ? G.PROLOGUE : G.ENDINGS[this.endKind];
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, VW, VH);
@@ -4299,7 +4414,7 @@ G.backPressed = function () {
   if (st === 'play') { g.pauseMenu(); return true; }
   if (st === 'map') { G.MapView.close(); return true; }
   if (st === 'menu' && g.menu) { if (g.menu.opts.back) g.menu.opts.back(); else { g.menu = null; g.state = 'play'; } return true; }
-  if (st === 'dialog') return true;
+  if (st === 'dialog' || st === 'dead' || st === 'boot') return true; // nunca cerrar la app a media escena
   if (st === 'credits' || st === 'intro' || st === 'ending') { g.toTitle(); return true; }
   return false; // en el título: salir
 };
@@ -4330,6 +4445,121 @@ G.boot = function () {
   };
   requestAnimationFrame(frame);
   G.__ready = true;
+};
+})();
+
+/* src/22_retos.js */
+// ECO DE SAL — badajos, enemigos de élite y desafíos opcionales de las campanas
+(function () {
+'use strict';
+const G = globalThis.G, TILE = G.TILE, WAVES = 3;
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') + '.' + Math.floor(s * 10 % 10);
+
+// ---------- élites: más duros y rápidos; sueltan mucha sal y curan un punto ----------
+const K = 1.25;
+class Elite extends G.Enemy {
+  constructor(type, x, y, biome) {
+    super(type, x, y, biome); const b = this.y + this.h, c = this.x + this.w / 2;
+    this.elite = true; this.w0 = this.w; this.h0 = this.h; this.w *= K; this.h *= K; this.x = this.homeX = c - this.w / 2; this.y = this.homeY = b - this.h;
+    this.hp = this.maxHp = Math.round(this.hp * 2.4); this.sp *= 1.2;
+  }
+  die() {
+    super.die(); const g = G.game, p = g.player, x = this.x + this.w / 2, y = this.y + this.h / 2;
+    g.dropSalt(x, y, (this.c.salt + this.tier) * 3); p.hp = Math.min(g.save.maxHp, p.hp + 1); p.gainRes(30);
+    G.FX.burst(x, y, 24, '#ffd36b', 320, { glow: 'rgba(255,211,107,1)' }); G.FX.ring(x, y, 6, 90, 'rgba(255,211,107,1)', 0.5, 4); G.FX.text(p.x + 8, p.y - 12, '+1', '#9fffe0');
+    g.stats.elites = (g.stats.elites || 0) + 1;
+  }
+  draw(ctx, time) { // el mismo dibujo, más grande y con halo dorado
+    const { x, y, w, h } = this, cx = x + w / 2, by = y + h;
+    G.glow(ctx, cx, y + h / 2, Math.max(w, h) * 1.3, 'rgba(255,200,80,1)', 0.45 + 0.15 * Math.sin(time * 4));
+    ctx.save(); ctx.translate(cx, by); ctx.scale(K, K); this.w = this.w0; this.h = this.h0; this.x = -this.w0 / 2; this.y = -this.h0;
+    super.draw(ctx, time); this.x = x; this.y = y; this.w = w; this.h = h; ctx.restore();
+    if (this.hp < this.maxHp) { ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(cx - 19, y - 14, 38, 5); ctx.fillStyle = '#ffd36b'; ctx.fillRect(cx - 18, y - 13, 36 * Math.max(0, this.hp) / this.maxHp, 3); }
+  }
+}
+G.Elite = Elite;
+G.eliteChance = 0.3; // probabilidad de que una sala tenga un élite (uno como mucho)
+G.rollElite = function (g, r) {
+  if (!g.save.ab.dash || Math.random() >= G.eliteChance) return; // no aparecen hasta vencer al primer guardián
+  const P = G.Phys, ok = g.enemies.filter(e => { // con sitio alrededor: el élite es más grande
+    const x0 = Math.floor((e.x - 8) / TILE), x1 = Math.floor((e.x + e.w + 8) / TILE), y0 = Math.floor((e.y - 14) / TILE), y1 = Math.floor((e.y + e.h - 2) / TILE);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (P.solid(r, x, y)) return false; return true;
+  });
+  if (!ok.length) return;
+  const e = ok[Math.floor(Math.random() * ok.length)];
+  g.enemies[g.enemies.indexOf(e)] = new Elite(e.type, e.x + e.w / 2, e.y + e.h, e.biome);
+};
+
+// ---------- desafíos: oleadas por zona y jefes a contrarreloj ----------
+const arenas = {};
+const arena = (bio, home) => { // sala cerrada de dos pantallas, fuera del mapa
+  const r = arenas[bio] || (arenas[bio] = { id: '~' + bio, biome: bio, w: 2, h: 1, name: 'Desafío', o: { arena: 1, safe: 1 }, doors: [], trial: 1 });
+  r.x = home.x; r.y = home.y; return r;
+};
+const T = G.Trials = {
+  fmt, WAVES,
+  best: k => { const b = G.game.save.best; return b && b[k]; },
+  // zonas y jefes disponibles según lo descubierto (y lo comprado)
+  zones() { const g = G.game, s = g.save; return Object.keys(G.BIOMES).filter(b => G.world.list.some(r => r.biome === b && s.visited[r.id] && !G.Store.locked(r.id))); },
+  bosses() { const s = G.game.save; return G.world.list.filter(r => (r.o.boss || r.o.mini) && !G.Store.locked(r.id) && (s.flags['b:' + r.id] || (r.id === 'K2' && s.cleared))); },
+  prize: b => 40 + G.BIOMES[b].tier * 20,
+  begin(room, t) {
+    const g = G.game; g.menu = null; g.state = 'play'; G.Input.clear(); g.timers = []; t.t = 0;
+    g.trial = t; g.loadRoom(room); // loadRoom respeta el desafío en marcha
+    const gen = g.room.gen, spot = gen.stand.filter(s => s.floor && s.x > 4).sort((a, b) => a.x - b.x)[0] || gen.stand[0], p = g.player;
+    p.place(spot.x * TILE + 8, spot.y * TILE - p.h - 1); p.vx = p.vy = 0; p.dead = false; p.hp = g.save.maxHp; p.lastSafe = { x: p.x, y: p.y }; p.iT = 1; g.fade = 1; g.snapCam();
+  },
+  waves(bio) { this.begin(arena(bio, G.game.room), { kind: 'waves', bio, key: 'w' + bio, wave: 0, wait: 1.2 }); },
+  boss(id) { const r = G.world.rooms[id]; this.begin(id, { kind: 'boss', key: 'b' + id }); G.game.pendingBoss = r.o.boss || r.o.mini; },
+  spawn(t) {
+    const g = G.game, r = g.room, gen = r.gen, B = G.BIOMES[t.bio], P = G.Phys, p = g.player, n = 2 + t.wave;
+    const far = gen.stand.filter(s => s.floor && Math.abs(s.x * TILE - p.x) > 170);
+    for (let i = 0; i < n; i++) {
+      const type = B.pool[Math.floor(Math.random() * B.pool.length)], s = far[Math.floor(Math.random() * far.length)] || gen.stand[0], C = t.wave === WAVES && i === 0 ? Elite : G.Enemy;
+      const e = new C(type, s.x * TILE + 16, s.y * TILE - (G.ENEMY_CFG[type].fly ? 90 : 0), t.bio); e.stun = 0.6; g.enemies.push(e);
+      G.FX.ring(e.x + e.w / 2, e.y + e.h / 2, 40, 6, G.rgba(B.accent, 1), 0.5, 3);
+    }
+    G.Audio.sfx('roar'); g.banner = { title: 'Oleada ' + t.wave + '/' + WAVES, sub: B.name, t: 0, dur: 1.6 };
+  },
+  update(dt) {
+    const g = G.game, t = g.trial, p = g.player; if (!t || t.done || p.dead) return;
+    if (t.kind === 'boss') { if (g.boss && g.bossShown) t.t += dt; return; }
+    if (t.wave) t.t += dt;
+    if (g.enemies.some(e => e.alive)) return;
+    if (t.wave >= WAVES) { this.win(); return; }
+    if ((t.wait -= dt) <= 0) { t.wave++; t.wait = 1; this.spawn(t); }
+  },
+  win() {
+    const g = G.game, s = g.save, t = g.trial; if (!t || t.done) return; t.done = true;
+    const B = s.best || (s.best = {}), old = B[t.key], secs = Math.round(t.t * 10) / 10, rec = old === undefined || secs < old; if (rec) B[t.key] = secs;
+    let sub = 'Tiempo: ' + fmt(secs) + (old !== undefined && !rec ? ' · Récord: ' + fmt(old) : '');
+    if (old === undefined) { const n = t.kind === 'waves' ? this.prize(t.bio) : 60; s.salt += n; sub += ' · Premio: ' + n + ' ◆'; }
+    g.shots = []; g.zones = []; g.player.iT = 6; G.Audio.sfx('ability'); G.FX.flash = 0.4; G.FX.flashCol = '#ffe9a0';
+    g.writeSave(); g.showToast(old !== undefined && rec ? '¡Nuevo récord!' : '¡Desafío superado!', sub, 4);
+    g.later(2.6, () => { g.respawnAtBell(); if (!s.flags.retos && Object.keys(G.BIOMES).every(b => B['w' + b] !== undefined)) { s.flags.retos = 1; g.grant('heart'); g.writeSave(); } });
+  },
+  hud(ctx) {
+    const t = G.game.trial; if (!t) return; const x = G.VW / 2, y = t.kind === 'boss' ? 48 : 22, S = fmt(t.t);
+    ctx.textAlign = 'center'; ctx.font = 'bold 14px ' + G.FONT_T; ctx.fillStyle = '#000'; ctx.fillText(S, x + 1, y + 1); ctx.fillStyle = t.done ? '#9fffe0' : '#ffd36b'; ctx.fillText(S, x, y);
+    if (t.kind === 'waves' && t.wave) { ctx.font = '11px ' + G.FONT; ctx.fillStyle = '#fff'; ctx.fillText('Oleada ' + t.wave + '/' + WAVES, x, y + 15); }
+  }
+};
+
+// ---------- menús de la campana ----------
+const g = G.game, back = () => g.restMenu();
+g.clapperMenu = function () {
+  const s = this.save, cur = () => this.player.clap();
+  const items = Object.keys(G.CLAPPERS).map(id => { const c = G.CLAPPERS[id], has = G.hasClapper(id);
+    return { label: has ? c.name : '— ??? —', disabled: !has, right: () => has && cur() === c ? 'PUESTO' : '', sub: has ? c.why : 'Lo guarda un guardián: ' + G.world.rooms[c.from].name, action: () => { s.clap = id; G.Audio.sfx('pickup'); this.writeSave(); } }; });
+  this.menu = new G.Menu('Badajos del bastón', items, { back, w: 440, ih: 44, footer: 'Cambia de badajo cuando quieras en cualquier campana' });
+  this.menu.sel = Math.max(0, Object.values(G.CLAPPERS).indexOf(cur())); this.state = 'menu';
+};
+g.trialsMenu = function (sel) {
+  const mark = k => { const b = T.best(k); return b === undefined ? '' : '★ ' + fmt(b); };
+  const items = T.zones().map(b => ({ label: 'Oleadas: ' + G.BIOMES[b].name, right: mark('w' + b) || '◆ ' + T.prize(b), action: () => T.waves(b) }))
+    .concat(T.bosses().map(r => ({ label: G.BOSS_TITLES[r.o.boss || r.o.mini][0], right: mark('b' + r.id) || '◆ 60', action: () => T.boss(r.id) })));
+  this.menu = new G.Menu('Desafíos', items, { back, w: 440, ih: 28, footer: 'Contrarreloj y sin perder sal. Supera las oleadas de todas las zonas y ganarás un punto de vida' });
+  this.menu.sel = sel || 0; this.state = 'menu';
 };
 })();
 

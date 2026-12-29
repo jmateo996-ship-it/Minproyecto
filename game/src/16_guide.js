@@ -55,6 +55,10 @@ const SCENES = {
     iru(c, { x: 92, y: F }, t); ring(c, 108, F - 20, seg(u, 1, 1.4), 34, 'rgba(255,240,170,1)');
     if (b < 1) { const col = b > 0 ? '#ffe9a0' : '#ff6a5a'; G.glow(c, x, F - 20, 18, b > 0 ? 'rgba(255,230,140,1)' : 'rgba(255,90,70,1)', 0.7); c.fillStyle = col; c.beginPath(); c.arc(x, F - 20, 6, 0, 7); c.fill(); }
     if (u > 1 && u < 1.9) say(c, '¡Parada!', 100, 96, '#ffe9a0'); } },
+  escudo: { d: 3, b: 'S', m: BASE, draw(c, u, t) {
+    foe(c, 'spitter', 246, F, t, {}); const hits = [0.9, 1.6, 2.3], n = hits.filter(h => u > h).length, last = n ? u - hits[n - 1] : 9;
+    const P = { x: 84, y: F - 40, w: 16, h: 40, face: 1, guarding: true, stam: 100 - n * 28, guardLock: 0, anim: t }; iru(c, { x: 92 - Math.max(0, 0.2 - last) * 20, y: F }, t); G.drawGuard(c, P);
+    for (const h of hits) { const k = seg(u, h - 0.7, h); if (k > 0 && k < 1) { const x = mix(236, 116, k); G.glow(c, x, F - 20, 18, 'rgba(255,90,70,1)', 0.7); c.fillStyle = '#ff6a5a'; c.beginPath(); c.arc(x, F - 20, 6, 0, 7); c.fill(); } ring(c, 114, F - 20, seg(u, h, h + 0.3), 22, 'rgba(255,240,170,1)'); } } },
   dash: { d: 2.6, b: 'V', m: u => u < 0.95 ? '....C....|....C....|....C....|....C....|....C....|#########' : BASE, draw(c, u, t) {
     const k = seg(u, 0.8, 1.15), x = mix(56, 236, k); if (k > 0 && k < 1) for (let i = 1; i < 5; i++) { c.globalAlpha = 0.35 - i * 0.07; c.fillStyle = '#a0fff0'; c.fillRect(x - i * 16 - 8, F - 36, 14, 34); } c.globalAlpha = 1;
     iru(c, { x, y: F, vx: k > 0 && k < 1 ? 500 : 0 }, t); const q = seg(u, 0.95, 1.6); if (q > 0 && q < 1) { c.fillStyle = 'rgba(255,179,71,' + (1 - q) + ')'; for (let i = 0; i < 14; i++) c.fillRect(144 + Math.cos(i * 2.4) * q * 70, 90 + (i % 5) * 16 + q * q * 40, 5, 5); } } },
@@ -100,7 +104,8 @@ const CARDS = [
   ['doble', 'Doble salto', 'En el aire: baja un poco y sube', 'Espacio / Z en el aire', 'Un segundo impulso en el aire. Llega a salientes muy altos, como la subida de la Plaza a las Azoteas.', 'djump', 'C7'],
   ['golpe', 'Golpe', 'GOLPE', 'X / J', 'Daña a los enemigos. Tres seguidos hacen un combo y cada acierto llena la barra de resonancia, que gastas en Canto y Curar.'],
   ['pogo', 'Golpe arriba / abajo', 'Joystick + GOLPE', 'Arriba o abajo + X', 'Hacia arriba alcanzas a los que vuelan. Hacia abajo, en el aire, rebotas sobre enemigos y pinchos sin hacerte daño.'],
-  ['parar', 'Parada perfecta', 'PARAR justo antes del golpe', 'Q / I justo antes del golpe', 'Anula el golpe enemigo, devuelve los proyectiles y te da mucha resonancia. Es la mejor defensa contra los jefes.'],
+  ['parar', 'Parada perfecta', 'PARAR justo antes del golpe', 'Q / I justo antes del golpe', 'Anula el golpe, devuelve los proyectiles, aturde a los enemigos cercanos y tu siguiente golpe hace el triple de daño.'],
+  ['escudo', 'Escudo', 'Mantén PARAR', 'Mantén Q / I', 'Te cubre de frente mientras te quede aguante (la barra sobre Iru). Si se agota, la guardia se rompe unos instantes.'],
   ['dash', 'Dash', 'DASH', 'Shift / C', 'Impulso rápido para esquivar y cruzar huecos. También rompe los muros de cristal ámbar que cierran caminos.', 'dash', 'V6'],
   ['slam', 'Golpe de campana', 'En el aire: abajo + DASH', 'En el aire: abajo + Dash', 'Caes en picado: rompes suelos agrietados para bajar a zonas nuevas y dañas a todo lo que hay alrededor.', 'slam', 'J7'],
   ['gancho', 'Gancho', 'GANCHO cerca de una anilla', 'R cerca de una anilla', 'Te lanza hacia la anilla y te deja colgando. Salta desde ella para cruzar abismos y pinchos.', 'hook', 'S7'],

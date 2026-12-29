@@ -86,7 +86,12 @@ export default {
 <form method="post" action="${base}activar"><input type="hidden" name="touch" id="t" value="0"><button>Activar y jugar</button></form>
 <script>document.getElementById('t').value=navigator.maxTouchPoints>1?'1':'0'</script>`);
     }
-    if (cookie(req, ck) !== rec.device) return msg('Enlace ya en uso', 'Este enlace ya se activó en otro dispositivo y no se puede compartir. Pide tu propio enlace.', 403);
-    return new Response(GAME.replace('</body>', ROTATE + '</body>'), { headers: { ...H, 'cache-control': 'private, no-cache' } });
+    if (cookie(req, ck) !== rec.device) {
+      // enlace alargado: si el permiso guardado en el móvil caducó con la fecha antigua, el mismo móvil lo recupera una sola vez
+      if (!(rec.old && now > rec.old && rec.ua && ua.slice(0, 160) === rec.ua)) return msg('Enlace ya en uso', 'Este enlace ya se activó en otro dispositivo y no se puede compartir. Pide tu propio enlace.', 403);
+      delete rec.old; await env.ENLACES.put(key, JSON.stringify(rec), { expiration: Math.floor(rec.exp / 1000) + 86400 });
+    }
+    // el permiso se renueva en cada visita, así sigue valiendo si se alarga el enlace
+    return new Response(GAME.replace('</body>', ROTATE + '</body>'), { headers: { ...H, 'cache-control': 'private, no-cache', 'set-cookie': `${ck}=${rec.device}; Path=${base}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax` } });
   },
 };

@@ -71,7 +71,8 @@ class Player {
     this.dashT = 0; this.dashCD = 0; this.atkT = 0; this.atkCombo = 0; this.atkChain = 0; this.atkDir = 'f'; this.hitSet = new Set();
     this.parryT = 0; this.parryCD = 0; this.iT = 0; this.hurtT = 0; this.healT = 0; this.echoHold = 0; this.echoCD = 0;
     this.slam = false; this.hook = null; this.hang = null; this.anim = 0; this.land = 0; this.dead = false; this.drop = 0;
-    this.lastSafe = null; this.res = 0; this.spikeCD = 0;
+    this.lastSafe = null; this.res = 0; this.spikeCD = 0; this.atkBuf = 0;
+    this.stam = 100; this.guarding = false; this.guardLock = 0; this.guardI = 0; this.stamRest = 0; this.counterT = 0; this.counterSwing = false;
     this.scarf = Array.from({ length: 7 }, () => ({ x: 0, y: 0 }));
     this.cape = Array.from({ length: 5 }, () => ({ x: 0, y: 0 }));
     this.hp = save.maxHp;
@@ -83,12 +84,26 @@ class Player {
   dmg() { const base = 10 * Math.pow(1.3, this.S.up.dmg || 0); return Math.round(base); }
   gainRes(v) { this.res = Math.min(100, this.res + v * (1 + 0.35 * (this.S.bowls || 0))); }
 
+  // badajo elegido en la campana (el de bronce si no hay otro o ya no se tiene)
+  clap() { const s = G.game.save, c = s && s.clap && G.CLAPPERS[s.clap]; return c && G.hasClapper(s.clap) ? c : G.CLAPPERS.bronce; }
+  // escudo mantenido: solo para golpes de frente; gasta aguante
+  guardHit(sx, opts) {
+    const c = this.center(), dir = Math.sign(sx - c.x);
+    if (!this.guarding || opts.unblockable || opts.zone || (Math.abs(sx - c.x) > 8 && dir !== this.face)) return false;
+    this.stam -= opts.parryable === false ? 45 : 30; this.stamRest = 0.7; this.guardI = 0.35; this.vx = -this.face * 170;
+    const x = c.x + this.face * 16;
+    if (this.stam <= 0) { this.stam = 0; this.guarding = false; this.guardLock = 1.3; G.Audio.sfx('break'); G.FX.shake = 7; G.FX.burst(x, c.y, 18, '#ffe9a0', 260); G.FX.text(c.x, c.y - 30, '¡GUARDIA ROTA!', '#ff9a8a'); }
+    else { G.Audio.sfx('block'); G.FX.shake = 2; G.FX.burst(x, c.y, 7, '#fff2b0', 170, { g: 0 }); }
+    if (opts.src && opts.src.shove) opts.src.shove(this.face, 0.35);
+    return true;
+  }
   hurt(d, sx, opts) {
     opts = opts || {};
     if (this.dead) return false;
     if (G.game.auto && !G.Auto.manual) d = Math.min(d, this.hp - 1); // modo prueba: nunca muere
     if (this.parryT > 0 && opts.parryable !== false) { this.parrySuccess(opts.src); return 'parry'; }
-    if (this.iT > 0 || (this.dashT > 0 && !opts.unblockable && this.dashT > C.dashT - 0.1)) return false;
+    if (this.iT > 0 || (this.guardI > 0 && !opts.unblockable) || (this.dashT > 0 && !opts.unblockable && this.dashT > C.dashT - 0.1)) return false;
+    if (this.guardHit(sx, opts)) return 'block';
     this.hp -= d; this.iT = 1.1; this.hurtT = 0.3; this.slam = false; this.hook = null; this.hang = null; this.healT = 0;
     this.vx = (this.x + this.w / 2 < sx ? -1 : 1) * 240; this.vy = -330;
     G.FX.shake = 8; G.FX.hitstop = 0.08; G.FX.flash = 0.4; G.FX.flashCol = '#ff3050';
@@ -106,6 +121,10 @@ class Player {
     G.FX.text(c.x, c.y - 30, '¡PARADA!', '#ffe9a0');
     G.game.stats.parries = (G.game.stats.parries || 0) + 1;
     if (src && src.onParried) src.onParried(this);
+    // onda: empuja y aturde a los que estén cerca · contragolpe: el siguiente golpe hace el triple
+    G.FX.ring(c.x, c.y, 10, 130, 'rgba(255,220,130,1)', 0.45, 3);
+    for (const e of G.game.enemies) if (e.alive && G.dist(c.x, c.y, e.x + e.w / 2, e.y + e.h / 2) < 130) e.shove(Math.sign(e.x + e.w / 2 - c.x) || this.face, 1);
+    this.counterT = 1.6; this.stam = 100; this.guardLock = 0;
   }
   update(dt, room) {
     const g = G.game;
@@ -114,6 +133,9 @@ class Player {
     if (this.iT > 0) this.iT -= dt; if (this.hurtT > 0) this.hurtT -= dt;
     if (this.dashCD > 0) this.dashCD -= dt; if (this.parryCD > 0) this.parryCD -= dt; if (this.echoCD > 0) this.echoCD -= dt;
     if (this.parryT > 0) this.parryT -= dt; if (this.spikeCD > 0) this.spikeCD -= dt; if (this.drop > 0) this.drop -= dt;
+    if (this.guardLock > 0) this.guardLock -= dt; if (this.guardI > 0) this.guardI -= dt; if (this.counterT > 0) this.counterT -= dt;
+    if (this.stamRest > 0) this.stamRest -= dt; else if (!this.guarding) this.stam = Math.min(100, this.stam + 45 * dt);
+    this.atkBuf = I.pressed('attack') ? 0.14 : Math.max(0, this.atkBuf - dt);
     this.jumpBuf = I.pressed('jump') ? C.buffer : Math.max(0, this.jumpBuf - dt);
     const locked = this.hurtT > 0.15 || g.cutscene;
     const mx = locked ? 0 : (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
@@ -129,7 +151,7 @@ class Player {
       this.x = this.hang.x - this.w / 2; this.y = this.hang.y + 4; this.vx = this.vy = 0;
       if (this.jumpBuf > 0 && !locked) { this.hang = null; this.jumpBuf = 0; this.vy = -C.jumpV * 0.95; this.vx = mx * C.run; G.Audio.sfx('jump'); }
       else if (down || (I.pressed('dash'))) { this.hang = null; this.vy = 50; }
-      if (I.pressed('hook') && this.tryHook(room, this.hang.r)) this.hang = null; // .r = la anilla: excluirla para pasar a la siguiente
+      if (this.hang && I.pressed('hook') && this.tryHook(room, this.hang.r)) this.hang = null; // .r = la anilla: excluirla para pasar a la siguiente
       if (this.hang) { this.ropes(dt); return; }
     }
     if (!locked && I.pressed('hook') && this.has('hook') && !this.hook) this.tryHook(room, null);
@@ -138,6 +160,8 @@ class Player {
     if (!locked && I.pressed('parry') && this.parryCD <= 0) {
       this.parryT = 0.2 + (this.S.up.parry ? 0.08 : 0); this.parryCD = 0.5; G.Audio.sfx('block');
     }
+    this.guarding = !locked && I.down('parry') && this.guardLock <= 0 && this.stam > 0 && this.atkT <= 0 && this.dashT <= 0 && !this.slam && !this.hook;
+    if (this.guarding && this.parryT <= 0) { this.stam -= 14 * dt; this.stamRest = 0.4; if (this.stam <= 0) { this.stam = 0; this.guarding = false; this.guardLock = 0.8; } }
     // ----- eco / canto -----
     if (!locked && I.down('echo')) {
       this.echoHold += dt;
@@ -165,10 +189,12 @@ class Player {
     // ----- ataque -----
     if (this.atkT > 0) this.atkT -= dt;
     if (this.atkChain > 0) this.atkChain -= dt;
-    if (!locked && I.pressed('attack') && this.atkT <= 0.06 && this.dashT <= 0) {
+    if (!locked && this.atkBuf > 0 && this.atkT <= 0.06 && this.dashT <= 0) { // atkBuf: pulsar un poco antes también cuenta
+      const cl = this.clap(); this.atkBuf = 0; this.guarding = false;
       this.atkDir = up ? 'u' : (down && !this.onGround ? 'd' : 'f');
       this.atkCombo = (this.atkChain > 0 && this.atkDir === 'f') ? (this.atkCombo + 1) % 3 : 0;
-      this.atkT = this.atkCombo === 2 ? 0.34 : 0.26; this.atkChain = 0.45; this.hitSet.clear(); G.Audio.sfx('swing');
+      this.atkDur = this.atkT = (this.atkCombo === 2 ? 0.34 : 0.26) * cl.spd; this.atkChain = this.atkT + 0.19; this.hitSet.clear(); this.counterSwing = false; G.Audio.sfx('swing');
+      if (cl.wave) { const c = this.center(), v = this.atkDir === 'f' ? [this.face, 0] : [0, this.atkDir === 'u' ? -1 : 1]; g.shot({ owner: 'player', kind: 'song', x: c.x + v[0] * 24, y: c.y - 4 + v[1] * 24, vx: v[0] * 430, vy: v[1] * 430, r: 11, dmg: Math.max(1, Math.round(this.dmg() * cl.wave)), life: 0.45 }); }
       if (this.onGround && this.atkDir === 'f') this.vx = this.face * (this.atkCombo === 2 ? 220 : 90);
     }
     if (this.atkT > 0) this.attackHits(room);
@@ -198,7 +224,7 @@ class Player {
     if (this.slam) {
       this.vy = 950; this.vx = 0;
     } else if (this.dashT <= 0 && !this.hook) {
-      const target = mx * C.run;
+      const target = mx * C.run * (this.guarding ? 0.4 : 1);
       const acc = this.onGround ? C.accG : C.accA;
       if (this.atkT > 0 && this.onGround) this.vx = G.approach(this.vx, 0, 1400 * dt);
       else this.vx = G.approach(this.vx, target, acc * dt);
@@ -275,23 +301,24 @@ class Player {
     return { x: this.face > 0 ? c.x : c.x - w, y: this.y - 4, w, h: 46 };
   }
   attackHits(room) {
-    const tot = this.atkCombo === 2 ? 0.34 : 0.26, el = tot - this.atkT;
+    const cl = this.clap(), el = (G.atkDur(this) - this.atkT) / cl.spd;
     if (el < 0.04 || el > 0.17) return;
     const box = this.attackBox(), g = G.game;
-    let d = this.dmg(); if (this.atkCombo === 2) d = Math.round(d * 1.6);
+    const base = this.dmg() * cl.dmg * (this.atkCombo === 2 ? 1.6 : 1); let d = Math.round(base);
     for (const e of g.hittables()) {
       if (this.hitSet.has(e) || !e.alive) continue;
       const hb = e.hurtbox(); if (!hb || !G.overlap(box, hb)) continue;
-      this.hitSet.add(e);
+      this.hitSet.add(e); const boost = this.counterT > 0 || this.counterSwing; d = Math.round(base * (boost ? 3 : 1));
       const res = e.takeHit(d, this.atkDir === 'f' ? this.face : 0, this);
       if (res !== false) {
-        this.gainRes(6); G.FX.hitstop = Math.max(G.FX.hitstop, 0.05);
+        if (boost) { if (!this.counterSwing) { G.FX.text(hb.x + hb.w / 2, hb.y - 20, '¡CONTRAGOLPE!', '#ffd36b'); G.FX.ring(hb.x + hb.w / 2, hb.y + hb.h / 2, 6, 70, 'rgba(255,211,107,1)', 0.35, 5); G.FX.shake = 7; G.Audio.sfx('slam'); } this.counterSwing = true; this.counterT = 0; }
+        this.gainRes(6 * cl.spd); G.FX.hitstop = Math.max(G.FX.hitstop, 0.05);
         if (this.atkDir === 'd') { this.vy = -520; this.canDJ = true; this.airDash = true; }
         else if (this.atkDir === 'f') this.vx -= this.face * 60;
       }
     }
     // proyectiles reflejables por golpe
-    for (const s of g.shots) if (s.owner === 'enemy' && s.reflect && G.overlap(box, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) { s.owner = 'player'; s.vx = -s.vx * 1.4; s.vy = -Math.abs(s.vy) * 0.5; s.dmg = d * 2; G.Audio.sfx('parry'); }
+    for (const s of g.shots) if (s.owner === 'enemy' && s.reflect && G.overlap(box, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) { s.owner = 'player'; s.vx = -s.vx * 1.4; s.vy = -Math.abs(s.vy) * 0.5; s.dmg = Math.round(base * 2); G.Audio.sfx('parry'); }
     // pogo sobre pinchos
     if (this.atkDir === 'd') {
       const tx = Math.floor((box.x + box.w / 2) / TILE), ty = Math.floor((box.y + box.h - 8) / TILE);
@@ -304,7 +331,14 @@ class Player {
     for (const ty of [Math.floor((this.y + 6) / TILE), Math.floor((this.y + this.h - 6) / TILE)])
       if (Phys.tile(room, tx, ty) === TT.CRYSTAL) { G.game.openGateAt(room, tx, ty); }
   }
+  // La capa y la bufanda viajan con Iru al cambiar de sala o de sitio (si no, se estiraban de una punta a otra)
+  ropesFollow() {
+    const c = this.center(), dx = c.x - this.face * 2 - this.scarf[0].x, dy = this.y + 10 - this.scarf[0].y;
+    if (Math.hypot(dx, dy) > 40) for (const q of [...this.scarf, ...this.cape]) { q.x += dx; q.y += dy; }
+  }
   ropes(dt) {
+    this.ropesFollow();
+    const link = (p, q, max) => { const x = p.x - q.x, y = p.y - q.y, d = Math.hypot(x, y); if (d > max) { p.x = q.x + x / d * max; p.y = q.y + y / d * max; } }; // la tela no es de goma
     const c = this.center(), f = this.face, t = this.anim;
     const wind = (G.game.wind || 0) * 0.02;
     const anchor = { x: c.x - f * 2, y: this.y + 10 };
@@ -313,14 +347,14 @@ class Player {
     for (let i = 1; i < pts.length; i++) {
       const p = pts[i], q = pts[i - 1];
       const tx = q.x - f * 5 + wind * 4 - this.vx * 0.012, ty = q.y + 1.5 + Math.sin(t * 9 + i) * 1.2;
-      p.x += (tx - p.x) * Math.min(1, dt * 22); p.y += (ty - p.y) * Math.min(1, dt * 22);
+      p.x += (tx - p.x) * Math.min(1, dt * 22); p.y += (ty - p.y) * Math.min(1, dt * 22); link(p, q, 11);
     }
     const cp = this.cape;
     cp[0].x = c.x - f * 3; cp[0].y = this.y + 12;
     for (let i = 1; i < cp.length; i++) {
       const p = cp[i], q = cp[i - 1];
       const tx = q.x - f * (1.5 + Math.abs(this.vx) * 0.012) + wind * 3, ty = q.y + 6 - Math.min(4, Math.abs(this.vx) * 0.012) + (this.vy < 0 ? 1.5 : 0);
-      p.x += (tx - p.x) * Math.min(1, dt * 16); p.y += (ty - p.y) * Math.min(1, dt * 16);
+      p.x += (tx - p.x) * Math.min(1, dt * 16); p.y += (ty - p.y) * Math.min(1, dt * 16); link(p, q, 12);
     }
   }
   draw(ctx) {
@@ -330,9 +364,23 @@ class Player {
     ctx.globalAlpha = 1;
     if (this.hook) { const c = this.center(); ctx.strokeStyle = 'rgba(140,255,240,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c.x, c.y - 6); ctx.lineTo(this.hook.x, this.hook.y); ctx.stroke(); }
     if (this.parryT > 0) { const c = this.center(); G.glow(ctx, c.x + this.face * 12, c.y, 34, 'rgba(255,240,170,1)', 0.7); }
+    G.drawGuard(ctx, this);
   }
 }
 G.Player = Player;
+
+G.atkDur = p => p.atkDur || (p.atkCombo === 2 ? 0.34 : 0.26);
+// escudo de sonido delante de Iru y su aguante
+G.drawGuard = function (ctx, p) {
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  if (p.guarding) {
+    const k = p.stam / 100, col = k > 0.35 ? '255,225,140' : '255,130,100', a0 = p.face > 0 ? -1.15 : Math.PI - 1.15;
+    ctx.save(); ctx.lineCap = 'round';
+    for (const [r, w, a] of [[24, 5, 0.85], [30, 2, 0.45], [35, 1.2, 0.25]]) { ctx.strokeStyle = 'rgba(' + col + ',' + a + ')'; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(cx, cy, r + Math.sin(p.anim * 9) * 0.8, a0, a0 + 2.3); ctx.stroke(); }
+    ctx.restore(); G.glow(ctx, cx + p.face * 22, cy, 30, 'rgba(255,225,140,1)', 0.35);
+  }
+  if (p.stam < 99) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(cx - 15, p.y - 13, 30, 4); ctx.fillStyle = p.guardLock > 0 ? '#ff7a6a' : '#ffe08a'; ctx.fillRect(cx - 14, p.y - 12, 28 * Math.max(0, p.stam) / 100, 2); }
+};
 
 // ---------- dibujo de Iru ----------
 G.drawIru = function (ctx, p) {
@@ -383,7 +431,7 @@ G.drawIru = function (ctx, p) {
   // bastón-campana
   let ang;
   if (p.atkT > 0) {
-    const tot = p.atkCombo === 2 ? 0.34 : 0.26, k = G.clamp(1 - p.atkT / tot, 0, 1), e = G.easeOut(Math.min(1, k * 1.6));
+    const tot = G.atkDur(p), k = G.clamp(1 - p.atkT / tot, 0, 1), e = G.easeOut(Math.min(1, k * 1.6));
     if (p.atkDir === 'u') ang = -Math.PI * 0.95 + e * Math.PI * 0.9 * f;
     else if (p.atkDir === 'd') ang = Math.PI / 2 + (e - 0.5) * 1.6 * f;
     else ang = f > 0 ? (-1.9 + e * 2.6) * (p.atkCombo === 1 ? -1 : 1) : (Math.PI + 1.9 - e * 2.6) * (p.atkCombo === 1 ? -1 : 1);
@@ -393,16 +441,17 @@ G.drawIru = function (ctx, p) {
   const ex = sx + Math.cos(ang) * L, ey = sy + Math.sin(ang) * L, bx = sx - Math.cos(ang) * 10, by = sy - Math.sin(ang) * 10;
   ctx.strokeStyle = OUT; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
   ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
-  ctx.fillStyle = '#ffcf5a'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.8;
-  ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang + Math.PI / 2);
+  const tip = G.game.save ? p.clap() : G.CLAPPERS.bronce;
+  ctx.fillStyle = tip.col; ctx.strokeStyle = OUT; ctx.lineWidth = 1.8;
+  ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang + Math.PI / 2); ctx.scale(tip.size, tip.size);
   ctx.beginPath(); ctx.moveTo(-6, 7); ctx.quadraticCurveTo(-6, -5, 0, -6); ctx.quadraticCurveTo(6, -5, 6, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
-  G.glow(ctx, ex, ey, 14, 'rgba(255,210,110,1)', 0.45);
+  G.glow(ctx, ex, ey, p.counterT > 0 ? 30 : 14, 'rgba(255,210,110,1)', p.counterT > 0 ? 0.9 : 0.45);
   // mano
   ctx.fillStyle = '#8a5a3c'; ctx.beginPath(); ctx.arc(sx, sy, 2.6, 0, 7); ctx.fill();
   // estela del ataque
   if (p.atkT > 0) {
-    const tot = p.atkCombo === 2 ? 0.34 : 0.26, k = 1 - p.atkT / tot;
+    const tot = G.atkDur(p), k = 1 - p.atkT / tot;
     if (k > 0.1 && k < 0.75) {
       ctx.strokeStyle = 'rgba(255,240,190,' + (0.8 - k) + ')'; ctx.lineWidth = (p.atkCombo === 2 ? 7 : 5) + p.reach();
       ctx.beginPath();

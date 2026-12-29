@@ -51,7 +51,7 @@ const g = G.game = {
   },
   respawnSafe() {
     const p = this.player; if (!p.lastSafe) return;
-    this.fade = 0.8; p.x = p.lastSafe.x; p.y = p.lastSafe.y; p.vx = p.vy = 0; p.slam = false; p.dashT = 0; p.hook = null; p.hang = null;
+    this.fade = 0.8; p.x = p.lastSafe.x; p.y = p.lastSafe.y; p.ropesFollow(); p.vx = p.vy = 0; p.slam = false; p.dashT = 0; p.hook = null; p.hang = null;
   },
 
   // ---------- guardado ----------
@@ -73,9 +73,9 @@ const g = G.game = {
     if (owed.length) { owed.forEach(rw => this.grant(rw)); this.writeSave(); }
   },
   respawnAtBell() {
-    let id = this.save.bell || 'V1'; if (G.Store.locked(id)) id = 'V1';
+    let id = this.save.bell; if (!G.world.rooms[id] || G.Store.locked(id)) id = 'V1';
     const r = G.world.rooms[id];
-    this.loadRoom(id);
+    this.trial = null; this.loadRoom(id);
     const b = this.bellPos(r); this.player.place(b.x - 8, b.y - 40); this.player.vx = this.player.vy = 0;
     this.player.hp = this.save.maxHp; this.player.dead = false; this.player.lastSafe = { x: this.player.x, y: this.player.y };
     this.state = 'play'; this.fade = 1; this.snapCam();
@@ -85,11 +85,11 @@ const g = G.game = {
   // ---------- salas ----------
   loadRoom(id, gpx, gpy) {
     this.openBars();
-    const r = G.world.rooms[id]; G.genRoom(r);
+    const r = typeof id === 'string' ? G.world.rooms[id] : id; id = r.id; G.genRoom(r); this.held = null;
     const prev = this.room; this.room = r; this.applyGates(r);
     this.enemies = []; this.shots = []; this.zones = []; this.pickups = []; this.boss = null; this.bossShown = false; this.echoT = 0; this.wind = 0; this.interact = null;
-    G.Audio.boss = false;
-    if (!this.save.visited[id]) { this.save.visited[id] = 1; }
+    G.Audio.boss = false; G.FX.list = []; G.FX.texts = []; // chispas y números de la sala anterior
+    if (!this.save.visited[id] && !r.trial) { this.save.visited[id] = 1; }
     if (!prev || prev.biome !== r.biome) { const B = G.BIOMES[r.biome]; this.banner = { title: B.name, sub: B.sub, t: 0, dur: 3 }; }
     G.Audio.music(r.biome);
     this.spawnRoomEntities(r); this.echoTip(r);
@@ -125,6 +125,7 @@ const g = G.game = {
         this.enemies.push(new G.Enemy(type, s.x * TILE + 16, y, r.biome));
       }
     }
+    if (!r.o.safe && !bossKind) G.rollElite(this, r);
     if (r.o.wind) this.windRoom = true; else this.windRoom = false;
   },
   nearDoor(r, x, y, d) { for (const c of r.gen.doorCells) if (Math.abs(c.x - x) < d && Math.abs(c.y - y) < d + 2) return true; return false; },
@@ -134,6 +135,7 @@ const g = G.game = {
     let dir = null;
     if (cx < 0) dir = 'L'; else if (cx > W) dir = 'R'; else if (p.y + p.h < 0) dir = 'U'; else if (p.y > H) dir = 'D';
     if (!dir) return;
+    if (this.trial) { p.x = G.clamp(p.x, 2, W - p.w - 2); if (dir === 'D') this.respawnSafe(); if (dir === 'U') { p.y = 2; p.vy = 0; } return; } // de un desafío no se sale por las puertas
     const gx = r.x * CW * TILE + p.x, gy = r.y * CH * TILE + p.y;
     let ccx = Math.floor((gx + p.w / 2) / (CW * TILE)), ccy = Math.floor((gy + p.h / 2) / (CH * TILE));
     ccx = G.clamp(ccx, r.x, r.x + r.w - 1); ccy = G.clamp(ccy, r.y, r.y + r.h - 1);
@@ -149,7 +151,7 @@ const g = G.game = {
     if (dir === 'U') { p.vy = Math.min(p.vy, -700); p.y = nr.gen.H * TILE - p.h + 4; }
     if (dir === 'D') { p.y = Math.max(p.y, -p.h + 2); }
     if (dir === 'L') p.x = nr.gen.W * TILE - p.w - 2; if (dir === 'R') p.x = 2;
-    p.hook = null; p.hang = null;
+    p.hook = null; p.hang = null; p.ropesFollow();
     this.fade = 0.6; this.snapCam();
     this.writeSave();
   },
@@ -180,7 +182,7 @@ const g = G.game = {
     const T = G.BOSS_TITLES[kind];
     const intro = G.SCENES[kind + '_in'];
     const go = () => { this.banner = { title: T[0], sub: T[1], t: 0, dur: 2.8, boss: 1 }; this.bossShown = true; G.Audio.sfx('roar'); };
-    if (intro) this.playScene(intro, go); else go();
+    if (intro && !this.trial) this.playScene(intro, go); else go();
   },
   onBossDefeated(b) {
     const r = this.room, gen = r.gen;
@@ -189,6 +191,7 @@ const g = G.game = {
     for (let i = 0; i < 4; i++) G.FX.burst(b.cx(), b.cy(), 30, i % 2 ? '#ffd36b' : '#fff', 380, { glow: 'rgba(255,230,160,1)' });
     for (const e of this.enemies) if (e.add && e.alive) e.die();
     this.shots = []; this.zones = []; this.wind = 0;
+    if (this.trial) { G.Trials.win(); return; } // revancha: ni premios repetidos ni final
     this.openBars();
     this.save.flags['b:' + r.id] = 1; this.save.pend = r.o.reward || null; // pendiente hasta entregarla
     this.dropSalt(b.cx(), b.cy(), r.o.boss ? 60 : 30);
@@ -197,6 +200,7 @@ const g = G.game = {
     const reward = () => {
       const rw = r.o.reward;
       this.save.pend = null; if (rw) this.grant(rw);
+      const cl = Object.values(G.CLAPPERS).find(c => c.from === r.id); if (cl) this.later(rw ? 5.2 : 0.5, () => { G.Audio.sfx('ability'); this.showToast(cl.name, 'Nuevo badajo: póntelo en cualquier campana.', 5); });
       this.writeSave();
       if (b.kind === 'pastor' && G.Store.limited) this.later(6, () => { if (this.state === 'play' && G.Store.limited) G.Store.menu(() => { this.menu = null; this.state = 'play'; I.clear(); }, true); });
       if (b.kind === 'campana') this.later(1.5, () => this.startEnding());
@@ -223,7 +227,7 @@ const g = G.game = {
   onDeath() {
     this.stats.deaths = (this.stats.deaths || 0) + 1;
     this.state = 'dead'; this.deadT = 0; G.Audio.boss = false;
-    const lost = Math.floor(this.save.salt * 0.15); this.save.salt -= lost; this.lostSalt = lost;
+    const lost = this.trial ? 0 : Math.floor(this.save.salt * 0.15); this.save.salt -= lost; this.lostSalt = lost; this.writeSave();
   },
 
   // ---------- interacciones ----------
@@ -259,6 +263,8 @@ const g = G.game = {
     const items = [{ label: 'Descansar y guardar', action: () => { this.menu = null; this.state = 'play'; this.showToast('Partida guardada', 'Kayra late bajo tus pies.'); } }];
     const bells = Object.keys(this.save.bells).filter(id => id !== r.id && !G.Store.locked(id));
     items.push({ label: 'Viajar a otra campana', disabled: !bells.length, action: () => this.travelMenu(bells) });
+    items.push({ label: 'Cambiar de badajo', right: () => this.player.clap() === G.CLAPPERS.bronce && Object.keys(G.CLAPPERS).filter(G.hasClapper).length > 1 ? '¡Nuevo!' : '', action: () => this.clapperMenu() });
+    items.push({ label: 'Desafíos', action: () => this.trialsMenu() });
     items.push({ label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.restMenu()) });
     this.menu = new G.Menu('Campana de descanso — ' + r.name, items, { back: () => { this.menu = null; this.state = 'play'; } });
     this.state = 'menu';
@@ -294,7 +300,7 @@ const g = G.game = {
       { label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.pauseMenu()) },
       { label: 'Opciones', action: () => this.optionsMenu(() => this.pauseMenu()) },
       { label: 'Controles y para qué sirven', action: () => this.controlsHelp(() => this.pauseMenu()) },
-      { label: 'Volver a la última campana', action: () => { this.menu = null; this.respawnAtBell(); } },
+      { label: this.trial ? 'Abandonar el desafío' : 'Volver a la última campana', action: () => { this.menu = null; this.respawnAtBell(); } },
       { label: 'Salir al título', action: () => { this.writeSave(); this.menu = null; this.toTitle(); } }
     ];
     this.menu = new G.Menu('Pausa', items, { back: () => { this.menu = null; this.state = 'play'; }, footer: () => 'Tiempo: ' + fmtTime(this.save.time) + '   ·   Ecos: ' + Object.keys(this.save.echoes).length + '/20' });
@@ -322,13 +328,13 @@ const g = G.game = {
     // [ficha de la guía, texto de la fila, cómo se hace]
     const rows = tl ? [
       ['mover', 'Mover', 'Joystick izquierdo'], ['saltar', 'Saltar', 'Joystick arriba'], ['doble', 'Doble salto', djHelp('En el aire: baja un poco y sube')], ['golpe', 'Atacar (combo x3)', 'GOLPE'], ['pogo', 'Ataque arriba / abajo', 'Joystick + GOLPE'],
-      ['parar', 'Parada perfecta', 'PARAR justo antes del golpe'], ['dash', 'Dash', 'DASH'], ['slam', 'Golpe de campana', 'Abajo + DASH (en el aire)'], ['gancho', 'Gancho', 'GANCHO cerca de una anilla'], ['eco', 'Eco / Canto', 'ECO (mantén para Canto)'], ['curar', 'Curar', 'Mantén CURAR'], ['usar', 'Interactuar', 'Botón que aparece (HABLAR…)']
+      ['parar', 'Parada perfecta', 'PARAR justo antes del golpe'], ['escudo', 'Escudo', 'Mantén PARAR'], ['dash', 'Dash', 'DASH'], ['slam', 'Golpe de campana', 'Abajo + DASH (en el aire)'], ['gancho', 'Gancho', 'GANCHO cerca de una anilla'], ['eco', 'Eco / Canto', 'ECO (mantén para Canto)'], ['curar', 'Curar', 'Mantén CURAR'], ['usar', 'Interactuar', 'Botón que aparece (HABLAR…)']
     ] : [
-      ['mover', 'Mover', 'Flechas / WASD'], ['saltar', 'Saltar', 'Espacio / Z'], ['doble', 'Doble salto', djHelp('Espacio / Z en el aire')], ['golpe', 'Atacar', 'X / J'], ['pogo', 'Ataque arriba / abajo', 'Arriba o abajo + X'], ['parar', 'Parada', 'Q / I'], ['dash', 'Dash', 'Shift / C'], ['slam', 'Golpe de campana', 'Abajo + Dash (aire)'],
+      ['mover', 'Mover', 'Flechas / WASD'], ['saltar', 'Saltar', 'Espacio / Z'], ['doble', 'Doble salto', djHelp('Espacio / Z en el aire')], ['golpe', 'Atacar', 'X / J'], ['pogo', 'Ataque arriba / abajo', 'Arriba o abajo + X'], ['parar', 'Parada', 'Q / I'], ['escudo', 'Escudo', 'Mantén Q / I'], ['dash', 'Dash', 'Shift / C'], ['slam', 'Golpe de campana', 'Abajo + Dash (aire)'],
       ['gancho', 'Gancho', 'R cerca de una anilla'], ['eco', 'Eco / Canto', 'E (mantén para Canto)'], ['curar', 'Curar', 'Mantén F'], ['usar', 'Interactuar', 'Arriba / W']
     ];
     const items = rows.map(([key, a, b], i) => ({ label: a, right: b + '  ›', action: () => { this.menu = new G.Guide(key, { back: () => this.controlsHelp(back, i) }); } }));
-    this.menu = new G.Menu('Controles', items, { back, w: 400, ih: 20, footer: tl ? 'Toca una función para ver para qué sirve, con imágenes' : 'Elige una función para ver para qué sirve, con imágenes' });
+    this.menu = new G.Menu('Controles', items, { back, w: 400, ih: 19, footer: tl ? 'Toca una función para ver para qué sirve, con imágenes' : 'Elige una función para ver para qué sirve, con imágenes' });
     this.menu.sel = sel || 0;
     this.state = 'menu';
   },
@@ -337,9 +343,10 @@ const g = G.game = {
     const f = this.save.flags, key = I.lastDevice === 'touch' ? 'ECO' : 'E';
     if (r.o.silent && !f['t:' + r.id]) { f['t:' + r.id] = 1; this.showToast('Aquí hay plataformas que no ves', 'Pulsa ' + key + ': el eco las muestra unos segundos y podrás pisarlas.', 6); }
     else if (!f['t:ghost'] && this.enemies.some(e => e.type === 'ghost')) { f['t:ghost'] = 1; this.showToast('Algo invisible se mueve cerca', 'Pulsa ' + key + ': el eco descubre a los fantasmas y les haces el doble de daño.', 6); }
+    else if (!f['t:elite'] && this.enemies.some(e => e.elite)) { f['t:elite'] = 1; this.showToast('Enemigo de élite', 'Brilla en dorado: es más duro, pero suelta mucha sal y te cura.', 5); }
   },
   toTitle() {
-    this.timers = []; this.openBars();
+    this.timers = []; this.openBars(); this.trial = null; this.toast = this.banner = this.bark = this.dialog = null; this.cutscene = false;
     this.save = this.room = this.boss = null; // en el título no hay partida cargada: nada puede escribir encima de la guardada
     this.state = 'title'; G.Audio.music('title'); G.Audio.boss = false;
     const has = !!G.Save.load();
@@ -399,7 +406,10 @@ const g = G.game = {
         if (I.pressed('pause')) { this.pauseMenu(); break; }
         if (I.pressed('map')) { G.MapView.open(); break; }
         this.save.time += dt;
-        if (G.FX.hitstop > 0) { G.FX.hitstop -= dt; G.FX.update(dt * 0.2); break; }
+        if (G.FX.hitstop > 0) { // la pausa del impacto no se traga pulsaciones: se guardan para el siguiente instante
+          for (const a of ['attack', 'jump', 'parry', 'dash', 'hook']) if (I.pressed(a)) this.held = Object.assign(this.held || {}, { [a]: 1 });
+          G.FX.hitstop -= dt; G.FX.update(dt * 0.2); if (G.FX.hitstop <= 0 && this.held) { Object.assign(I.tapped, this.held); this.held = null; } break;
+        }
         this.tickWorld(dt, false);
         break;
       }
@@ -424,7 +434,7 @@ const g = G.game = {
     G.updateShots(dt, r, p); G.updatePickups(dt, r, p);
     G.FX.update(dt);
     for (const n of this.npcs) n.t += dt;
-    this.updateInteract();
+    this.updateInteract(); if (this.trial) G.Trials.update(dt);
     if (this.locked && !(this.boss && this.boss.alive)) this.openBars(); // seguro: sin jefe no hay rejas
     if (!this.cutscene) this.checkStory();
     this.checkExit();
@@ -477,7 +487,7 @@ const g = G.game = {
     G.drawVignette(ctx);
     if (this.echoT > 0) { ctx.fillStyle = 'rgba(20,80,90,' + Math.min(0.18, this.echoT * 0.1) + ')'; ctx.fillRect(0, 0, VW, VH); }
     if (G.FX.flash > 0) { ctx.globalAlpha = Math.min(0.7, G.FX.flash); ctx.fillStyle = G.FX.flashCol; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
-    G.drawHUD(ctx, this, this.t);
+    G.drawHUD(ctx, this, this.t); if (this.trial) G.Trials.hud(ctx);
     G.Touch.draw(ctx);
     if (this.state === 'dialog' && this.dialog) this.dialog.draw(ctx, this.t);
     if (this.state === 'map') G.drawMap(ctx, this, this.t);
@@ -540,7 +550,7 @@ const g = G.game = {
       const gr = ctx.createLinearGradient(0, 50, 0, 90); gr.addColorStop(0, '#fff3c8'); gr.addColorStop(1, '#ffb347'); ctx.fillStyle = gr; ctx.fillText('ECO DE SAL', VW / 2, 82);
       ctx.font = G.italic() + '13px ' + FONT_T; ctx.fillStyle = '#f2e6ff'; const quote = '«Durante mil años os he llevado. Nadie me preguntó adónde.»'; let qs = 13; while (qs > 9 && ctx.measureText(quote).width > VW - 24) { qs -= 0.5; ctx.font = G.italic() + qs + 'px ' + FONT_T; } ctx.fillText(quote, VW / 2, 110);
       if (this.menu) { this.menu.opts.noBg = true; ctx.save(); ctx.translate(0, 50); this.menu.draw(ctx); ctx.restore(); this.menu.rects.forEach(r => r.y += 50); }
-      ctx.font = '9px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText('v1.2 · Un juego original', VW / 2, VH - 8);
+      ctx.font = '9px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText('v1.3 · Un juego original', VW / 2, VH - 8);
     } else if (this.state === 'intro' || this.state === 'ending') {
       const cards = this.state === 'intro' ? G.PROLOGUE : G.ENDINGS[this.endKind];
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, VW, VH);
@@ -622,7 +632,7 @@ G.backPressed = function () {
   if (st === 'play') { g.pauseMenu(); return true; }
   if (st === 'map') { G.MapView.close(); return true; }
   if (st === 'menu' && g.menu) { if (g.menu.opts.back) g.menu.opts.back(); else { g.menu = null; g.state = 'play'; } return true; }
-  if (st === 'dialog') return true;
+  if (st === 'dialog' || st === 'dead' || st === 'boot') return true; // nunca cerrar la app a media escena
   if (st === 'credits' || st === 'intro' || st === 'ending') { g.toTitle(); return true; }
   return false; // en el título: salir
 };

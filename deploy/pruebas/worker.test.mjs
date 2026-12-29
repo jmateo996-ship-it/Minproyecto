@@ -42,6 +42,12 @@ for (const [k, pl] of [[tokT, 'android'], [tokP, 'iphone'], [tokX, 'android']]) 
 r = await go('POST', '/j/' + tokT + '/activar', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/131 Safari/537.36', null, { touch: '1' }); chk('tableta Android en modo escritorio', r.s === 303, r);
 r = await go('POST', '/j/' + tokP + '/activar', IPAD, null, { touch: '1' }); chk('iPad (iPadOS se presenta como Mac)', r.s === 303, r);
 r = await go('POST', '/j/' + tokX + '/activar', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/131', null, { touch: '0' }); chk('PC Linux sin pantalla táctil → rechazado', r.s === 403, r);
+{ // enlace alargado después de caducar el permiso del móvil
+  const k = 't:' + sha(tokA), v = JSON.parse(store.get(k)); store.set(k, JSON.stringify({ ...v, old: Date.now() - 1 }));
+  r = await go('GET', '/j/' + tokA + '/', IPH); chk('alargado: otro móvil sigue sin entrar', r.s === 403, r.s);
+  r = await go('GET', '/j/' + tokA + '/', AND); chk('alargado: el mismo móvil recupera su permiso', r.game && r.ck === ckA, r.s);
+  r = await go('GET', '/j/' + tokA + '/', AND); chk('alargado: solo una vez', r.s === 403, r.s);
+}
 const recA = JSON.parse(store.get('t:' + sha(tokA))); recA.exp = Date.now() - 1; store.set('t:' + sha(tokA), JSON.stringify(recA));
 r = await go('GET', '/j/' + tokA + '/', AND, ckA); chk('tras caducar, ni con su cookie', r.s === 410, r);
 // ---- panel de entregas ----
