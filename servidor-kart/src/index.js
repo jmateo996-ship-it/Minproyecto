@@ -33,6 +33,7 @@ export class Sala extends DurableObject {
     else if (mode === "join" && !others) refuse = 4004;   // no existe
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id, old: !!refuse });
+    server.send(JSON.stringify({ s: refuse || 1 })); // respuesta inmediata: el cierre puede tardar unos segundos en llegar
     if (refuse) server.close(refuse, "no");
     else for (const w of mine) { w.serializeAttachment({ id, old: true }); w.close(4001, "reconectado"); } // misma persona que vuelve
     return new Response(null, { status: 101, webSocket: client });
