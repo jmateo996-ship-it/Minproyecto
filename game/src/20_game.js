@@ -200,7 +200,7 @@ const g = G.game = {
     const reward = () => {
       const rw = r.o.reward;
       this.save.pend = null; if (rw) this.grant(rw);
-      const cl = Object.values(G.CLAPPERS).find(c => c.from === r.id); if (cl) this.later(rw ? 5.2 : 0.5, () => { G.Audio.sfx('ability'); this.showToast(cl.name, 'Nuevo badajo: póntelo en cualquier campana.', 5); });
+      const cl = Object.values(G.CLAPPERS).find(c => c.from === r.id); if (cl) this.later(rw ? 5.2 : 0.5, () => { G.Audio.sfx('ability'); this.showToast(cl.name, 'Nuevo núcleo: póntelo en cualquier campana.', 5); });
       this.writeSave();
       if (b.kind === 'pastor' && G.Store.limited) this.later(6, () => { if (this.state === 'play' && G.Store.limited) G.Store.menu(() => { this.menu = null; this.state = 'play'; I.clear(); }, true); });
       if (b.kind === 'campana') this.later(1.5, () => this.startEnding());
@@ -263,7 +263,7 @@ const g = G.game = {
     const items = [{ label: 'Descansar y guardar', action: () => { this.menu = null; this.state = 'play'; this.showToast('Partida guardada', 'Kayra late bajo tus pies.'); } }];
     const bells = Object.keys(this.save.bells).filter(id => id !== r.id && !G.Store.locked(id));
     items.push({ label: 'Viajar a otra campana', disabled: !bells.length, action: () => this.travelMenu(bells) });
-    items.push({ label: 'Cambiar de badajo', right: () => this.player.clap() === G.CLAPPERS.bronce && Object.keys(G.CLAPPERS).filter(G.hasClapper).length > 1 ? '¡Nuevo!' : '', action: () => this.clapperMenu() });
+    items.push({ label: 'Cambiar de núcleo', right: () => this.player.clap() === G.CLAPPERS.bronce && Object.keys(G.CLAPPERS).filter(G.hasClapper).length > 1 ? '¡Nuevo!' : '', action: () => this.clapperMenu() });
     items.push({ label: 'Desafíos', action: () => this.trialsMenu() });
     items.push({ label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.restMenu()) });
     this.menu = new G.Menu('Campana de descanso — ' + r.name, items, { back: () => { this.menu = null; this.state = 'play'; } });

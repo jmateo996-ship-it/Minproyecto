@@ -522,13 +522,13 @@ G.ENDINGS = {
   ]
 };
 
-// Badajos del bastón: se consiguen venciendo guardianes y se cambian en cualquier campana.
+// Núcleos sonoros del bastón: se consiguen venciendo guardianes y se cambian en cualquier campana.
 // dmg = daño, spd = duración del golpe (más = más lento), wave = onda a distancia, breaks = atraviesa escudos
 G.CLAPPERS = {
-  bronce: { name: 'Badajo de bronce', why: 'Equilibrado: el de siempre.', dmg: 1, spd: 1, col: '#ffcf5a', size: 1 },
-  ligero: { name: 'Badajo ligero', why: 'Golpes mucho más rápidos, con algo menos de daño.', dmg: 0.68, spd: 0.6, col: '#8ffff0', size: 0.85, from: 'V6' },
-  pesado: { name: 'Badajo pesado', why: 'Lento y demoledor: atraviesa escudos y aturde.', dmg: 1.9, spd: 1.6, col: '#b8b8cc', size: 1.4, from: 'C4', breaks: 1 },
-  cantor: { name: 'Badajo cantor', why: 'Cada golpe lanza una onda que hiere a distancia.', dmg: 0.6, spd: 1.1, col: '#ff9ad0', size: 1.05, from: 'J4', wave: 0.4 }
+  bronce: { name: 'Núcleo Bronce', why: 'Equilibrado: el de siempre.', dmg: 1, spd: 1, col: '#ffcf5a', size: 1 },
+  ligero: { name: 'Núcleo Rayo', why: 'Golpes mucho más rápidos, con algo menos de daño.', dmg: 0.68, spd: 0.6, col: '#8ffff0', size: 0.85, from: 'V6' },
+  pesado: { name: 'Núcleo Titán', why: 'Lento y demoledor: atraviesa escudos y aturde.', dmg: 1.9, spd: 1.6, col: '#b8b8cc', size: 1.4, from: 'C4', breaks: 1 },
+  cantor: { name: 'Núcleo Onda', why: 'Cada golpe lanza una onda que hiere a distancia.', dmg: 0.6, spd: 1.1, col: '#ff9ad0', size: 1.05, from: 'J4', wave: 0.4 }
 };
 G.hasClapper = id => { const c = G.CLAPPERS[id], s = G.game.save; return !!c && (!c.from || !!(s && s.flags['b:' + c.from])); };
 
@@ -1342,21 +1342,21 @@ globalThis.G.LANG = {
 "Mantén Q / I": ["Hold Q / I", "按住 Q / I", "Q / I を長押し"],
 "¡GUARDIA ROTA!": ["GUARD BROKEN!", "防禦被破！", "ガードブレイク！"],
 "¡CONTRAGOLPE!": ["COUNTER!", "反擊！", "カウンター！"],
-"Badajo de bronce": ["Bronze clapper", "青銅鐘舌", "青銅の舌"],
-"Badajo ligero": ["Light clapper", "輕鐘舌", "軽い舌"],
-"Badajo pesado": ["Heavy clapper", "重鐘舌", "重い舌"],
-"Badajo cantor": ["Singing clapper", "歌唱鐘舌", "歌う舌"],
+"Núcleo Bronce": ["Bronze Core", "青銅核心", "ブロンズコア"],
+"Núcleo Rayo": ["Lightning Core", "閃電核心", "ライトニングコア"],
+"Núcleo Titán": ["Titan Core", "泰坦核心", "タイタンコア"],
+"Núcleo Onda": ["Wave Core", "音波核心", "ウェーブコア"],
 "Equilibrado: el de siempre.": ["Balanced: the one you know.", "均衡：一直以來的那個。", "バランス型。いつもの舌。"],
 "Golpes mucho más rápidos, con algo menos de daño.": ["Much faster attacks, with a little less damage.", "攻擊快得多，傷害略低。", "攻撃がとても速く、威力は少し低い。"],
 "Lento y demoledor: atraviesa escudos y aturde.": ["Slow and crushing: breaks through shields and stuns.", "緩慢而沉重：穿透護盾並擊暈。", "遅いが強烈。盾を貫き、気絶させる。"],
 "Cada golpe lanza una onda que hiere a distancia.": ["Each attack launches a wave that hurts from afar.", "每次攻擊都會發出遠程聲波。", "攻撃のたびに遠くへ届く波を放つ。"],
-"Badajos del bastón": ["Staff clappers", "杖的鐘舌", "杖の舌"],
+"Núcleos sonoros": ["Sound Cores", "聲音核心", "サウンドコア"],
 "PUESTO": ["EQUIPPED", "已裝備", "装備中"],
 "¡Nuevo!": ["New!", "新！", "新着！"],
-"Cambiar de badajo": ["Change clapper", "更換鐘舌", "舌を付け替える"],
-"Cambia de badajo cuando quieras en cualquier campana": ["Change clappers whenever you like at any bell", "可在任何鐘旁隨時更換鐘舌", "どの鐘でもいつでも付け替えられる"],
+"Cambiar de núcleo": ["Change core", "更換核心", "コアを付け替える"],
+"Cambia de núcleo cuando quieras en cualquier campana": ["Change cores whenever you like at any bell", "可在任何鐘旁隨時更換核心", "どの鐘でもいつでも付け替えられる"],
 "Lo guarda un guardián: {0}": ["Held by a guardian: {0}", "由守護者看守：{0}", "守護者が持つ：{0}"],
-"Nuevo badajo: póntelo en cualquier campana.": ["New clapper: equip it at any bell.", "新鐘舌：可在任何鐘旁裝備。", "新しい舌：どの鐘でも装備できる。"],
+"Nuevo núcleo: póntelo en cualquier campana.": ["New core: equip it at any bell.", "新核心：可在任何鐘旁裝備。", "新しいコア：どの鐘でも装備できる。"],
 "Desafíos": ["Challenges", "挑戰", "チャレンジ"],
 "Oleadas: {0}": ["Waves: {0}", "波次：{0}", "ウェーブ：{0}"],
 "Oleada {0}/{1}": ["Wave {0}/{1}", "第 {0}/{1} 波", "ウェーブ {0}/{1}"],
@@ -4000,7 +4000,7 @@ const g = G.game = {
     const reward = () => {
       const rw = r.o.reward;
       this.save.pend = null; if (rw) this.grant(rw);
-      const cl = Object.values(G.CLAPPERS).find(c => c.from === r.id); if (cl) this.later(rw ? 5.2 : 0.5, () => { G.Audio.sfx('ability'); this.showToast(cl.name, 'Nuevo badajo: póntelo en cualquier campana.', 5); });
+      const cl = Object.values(G.CLAPPERS).find(c => c.from === r.id); if (cl) this.later(rw ? 5.2 : 0.5, () => { G.Audio.sfx('ability'); this.showToast(cl.name, 'Nuevo núcleo: póntelo en cualquier campana.', 5); });
       this.writeSave();
       if (b.kind === 'pastor' && G.Store.limited) this.later(6, () => { if (this.state === 'play' && G.Store.limited) G.Store.menu(() => { this.menu = null; this.state = 'play'; I.clear(); }, true); });
       if (b.kind === 'campana') this.later(1.5, () => this.startEnding());
@@ -4063,7 +4063,7 @@ const g = G.game = {
     const items = [{ label: 'Descansar y guardar', action: () => { this.menu = null; this.state = 'play'; this.showToast('Partida guardada', 'Kayra late bajo tus pies.'); } }];
     const bells = Object.keys(this.save.bells).filter(id => id !== r.id && !G.Store.locked(id));
     items.push({ label: 'Viajar a otra campana', disabled: !bells.length, action: () => this.travelMenu(bells) });
-    items.push({ label: 'Cambiar de badajo', right: () => this.player.clap() === G.CLAPPERS.bronce && Object.keys(G.CLAPPERS).filter(G.hasClapper).length > 1 ? '¡Nuevo!' : '', action: () => this.clapperMenu() });
+    items.push({ label: 'Cambiar de núcleo', right: () => this.player.clap() === G.CLAPPERS.bronce && Object.keys(G.CLAPPERS).filter(G.hasClapper).length > 1 ? '¡Nuevo!' : '', action: () => this.clapperMenu() });
     items.push({ label: 'Desafíos', action: () => this.trialsMenu() });
     items.push({ label: 'Ecos Perdidos', action: () => this.echoesMenu(() => this.restMenu()) });
     this.menu = new G.Menu('Campana de descanso — ' + r.name, items, { back: () => { this.menu = null; this.state = 'play'; } });
@@ -4429,7 +4429,7 @@ G.boot = function () {
 })();
 
 /* src/22_retos.js */
-// ECO DE SAL — badajos, enemigos de élite y desafíos opcionales de las campanas
+// ECO DE SAL — núcleos sonoros, enemigos de élite y desafíos opcionales de las campanas
 (function () {
 'use strict';
 const G = globalThis.G, TILE = G.TILE, WAVES = 3;
@@ -4531,7 +4531,7 @@ g.clapperMenu = function () {
   const s = this.save, cur = () => this.player.clap();
   const items = Object.keys(G.CLAPPERS).map(id => { const c = G.CLAPPERS[id], has = G.hasClapper(id);
     return { label: has ? c.name : '— ??? —', disabled: !has, right: () => has && cur() === c ? 'PUESTO' : '', sub: has ? c.why : 'Lo guarda un guardián: ' + G.world.rooms[c.from].name, action: () => { s.clap = id; G.Audio.sfx('pickup'); this.writeSave(); } }; });
-  this.menu = new G.Menu('Badajos del bastón', items, { back, w: 440, ih: 44, footer: 'Cambia de badajo cuando quieras en cualquier campana' });
+  this.menu = new G.Menu('Núcleos sonoros', items, { back, w: 440, ih: 44, footer: 'Cambia de núcleo cuando quieras en cualquier campana' });
   this.menu.sel = Math.max(0, Object.values(G.CLAPPERS).indexOf(cur())); this.state = 'menu';
 };
 g.trialsMenu = function (sel) {
@@ -4727,7 +4727,7 @@ g.newsMenu = function (back, sel) {
   this.menu = new G.Menu('Novedades', [
     { label: 'Escudo', right: 'Ver  ›', sub: 'Mantén PARAR para cubrirte de los golpes de frente.', action: guide('escudo') },
     { label: 'Contragolpe', right: 'Ver  ›', sub: 'Tras una parada perfecta, tu golpe hace el triple de daño.', action: guide('parar') },
-    { label: 'Badajos del bastón', right: '', sub: 'Tres formas nuevas de golpear: cámbialas en las campanas.' },
+    { label: 'Núcleos sonoros', right: '', sub: 'Tres formas nuevas de golpear: cámbialas en las campanas.' },
     { label: 'Enemigos de élite', right: '', sub: 'Brillan en dorado, aguantan más y dan un gran premio.' },
     { label: 'Desafíos', right: '', sub: 'Oleadas y jefes a contrarreloj, con tus mejores tiempos.' }
   ], { back, w: 440, ih: 44 });

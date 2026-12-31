@@ -163,13 +163,13 @@ G.ENDINGS = {
   ]
 };
 
-// Badajos del bastón: se consiguen venciendo guardianes y se cambian en cualquier campana.
+// Núcleos sonoros del bastón: se consiguen venciendo guardianes y se cambian en cualquier campana.
 // dmg = daño, spd = duración del golpe (más = más lento), wave = onda a distancia, breaks = atraviesa escudos
 G.CLAPPERS = {
-  bronce: { name: 'Badajo de bronce', why: 'Equilibrado: el de siempre.', dmg: 1, spd: 1, col: '#ffcf5a', size: 1 },
-  ligero: { name: 'Badajo ligero', why: 'Golpes mucho más rápidos, con algo menos de daño.', dmg: 0.68, spd: 0.6, col: '#8ffff0', size: 0.85, from: 'V6' },
-  pesado: { name: 'Badajo pesado', why: 'Lento y demoledor: atraviesa escudos y aturde.', dmg: 1.9, spd: 1.6, col: '#b8b8cc', size: 1.4, from: 'C4', breaks: 1 },
-  cantor: { name: 'Badajo cantor', why: 'Cada golpe lanza una onda que hiere a distancia.', dmg: 0.6, spd: 1.1, col: '#ff9ad0', size: 1.05, from: 'J4', wave: 0.4 }
+  bronce: { name: 'Núcleo Bronce', why: 'Equilibrado: el de siempre.', dmg: 1, spd: 1, col: '#ffcf5a', size: 1 },
+  ligero: { name: 'Núcleo Rayo', why: 'Golpes mucho más rápidos, con algo menos de daño.', dmg: 0.68, spd: 0.6, col: '#8ffff0', size: 0.85, from: 'V6' },
+  pesado: { name: 'Núcleo Titán', why: 'Lento y demoledor: atraviesa escudos y aturde.', dmg: 1.9, spd: 1.6, col: '#b8b8cc', size: 1.4, from: 'C4', breaks: 1 },
+  cantor: { name: 'Núcleo Onda', why: 'Cada golpe lanza una onda que hiere a distancia.', dmg: 0.6, spd: 1.1, col: '#ff9ad0', size: 1.05, from: 'J4', wave: 0.4 }
 };
 G.hasClapper = id => { const c = G.CLAPPERS[id], s = G.game.save; return !!c && (!c.from || !!(s && s.flags['b:' + c.from])); };
 

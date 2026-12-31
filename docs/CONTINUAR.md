@@ -7,7 +7,7 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 
 - 50 salas, 7 biomas, 6 minijefes + 6 jefes, 20 Ecos Perdidos, 5 corazones, 2 cuencos, **3 Eslabones de Alcance** (V4, C2, J1).
 - Progresión: dash@V6 (Badajo) → cuenco@C4 (Grillo) → doble salto@C7 (Pastor) → corazón@J4 (Hermanas) → golpe de campana@J7 (Reina) → gancho@S7 (Pata Ciega) → eco profundo@E7 (El Coro) → llave@T7 (Oyamá) → final K2.
-- Versión en esta rama: **1.4.0** (versionCode 20): portada y menú nuevos (`23_portada.js`; al publicar novedades, cambia `NEWS` y `newsMenu`), sobre la 1.3.0 de combate y desafíos. En Play Console hay un borrador de prueba cerrada con la 1.2.0 (código 15). applicationId `com.ecodesal.juego`.
+- Versión en esta rama: **1.4.1** (versionCode 21): portada y menú nuevos (`23_portada.js`; al publicar novedades, cambia `NEWS` y `newsMenu`), sobre la 1.3.0 de combate y desafíos. En Play Console hay un borrador de prueba cerrada con la 1.2.0 (código 15). applicationId `com.ecodesal.juego`.
 
 ## Arquitectura
 - Juego en **JavaScript sin dependencias** (canvas 2D, arte vectorial procedural), módulos en `game/src/` con espacio global `G`:
@@ -19,7 +19,7 @@ Metroidvania 2D original para Google Play (y web). Iru, aprendiz de campanera **
 
 ## Combate y desafíos (1.3.0)
 - **Escudo**: mantener PARAR cubre de frente y gasta aguante (`stam`); lo imparable y las zonas rojas lo atraviesan. Parada perfecta = onda que aturde + siguiente golpe ×3.
-- **Badajos** (`G.CLAPPERS` en `02_story`): ligero (V6), pesado (C4), cantor (J4); se cambian en las campanas. `save.clap`.
+- **Núcleos sonoros** (antes «badajos»; `G.CLAPPERS` en `02_story`): Rayo (V6), Titán (C4), Onda (J4); se cambian en las campanas. `save.clap`.
 - **Élites y desafíos**: `22_retos.js`. Un élite como mucho por sala (30 %, tras el primer guardián). Oleadas por zona y jefes a contrarreloj desde la campana; récords en `save.best`; todas las oleadas = +1 vida (`flags.retos`). La sala de oleadas no está en el mapa y `game.trial` indica desafío en marcha.
 
 ## Idiomas

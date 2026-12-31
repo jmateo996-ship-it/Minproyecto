@@ -181,7 +181,7 @@ g.newsMenu = function (back, sel) {
   this.menu = new G.Menu('Novedades', [
     { label: 'Escudo', right: 'Ver  ›', sub: 'Mantén PARAR para cubrirte de los golpes de frente.', action: guide('escudo') },
     { label: 'Contragolpe', right: 'Ver  ›', sub: 'Tras una parada perfecta, tu golpe hace el triple de daño.', action: guide('parar') },
-    { label: 'Badajos del bastón', right: '', sub: 'Tres formas nuevas de golpear: cámbialas en las campanas.' },
+    { label: 'Núcleos sonoros', right: '', sub: 'Tres formas nuevas de golpear: cámbialas en las campanas.' },
     { label: 'Enemigos de élite', right: '', sub: 'Brillan en dorado, aguantan más y dan un gran premio.' },
     { label: 'Desafíos', right: '', sub: 'Oleadas y jefes a contrarreloj, con tus mejores tiempos.' }
   ], { back, w: 440, ih: 44 });

@@ -1,4 +1,4 @@
-// ECO DE SAL — badajos, enemigos de élite y desafíos opcionales de las campanas
+// ECO DE SAL — núcleos sonoros, enemigos de élite y desafíos opcionales de las campanas
 (function () {
 'use strict';
 const G = globalThis.G, TILE = G.TILE, WAVES = 3;
@@ -100,7 +100,7 @@ g.clapperMenu = function () {
   const s = this.save, cur = () => this.player.clap();
   const items = Object.keys(G.CLAPPERS).map(id => { const c = G.CLAPPERS[id], has = G.hasClapper(id);
     return { label: has ? c.name : '— ??? —', disabled: !has, right: () => has && cur() === c ? 'PUESTO' : '', sub: has ? c.why : 'Lo guarda un guardián: ' + G.world.rooms[c.from].name, action: () => { s.clap = id; G.Audio.sfx('pickup'); this.writeSave(); } }; });
-  this.menu = new G.Menu('Badajos del bastón', items, { back, w: 440, ih: 44, footer: 'Cambia de badajo cuando quieras en cualquier campana' });
+  this.menu = new G.Menu('Núcleos sonoros', items, { back, w: 440, ih: 44, footer: 'Cambia de núcleo cuando quieras en cualquier campana' });
   this.menu.sel = Math.max(0, Object.values(G.CLAPPERS).indexOf(cur())); this.state = 'menu';
 };
 g.trialsMenu = function (sel) {
