@@ -10,9 +10,10 @@ G.wrap = function (ctx, text, maxW) {
   for (const w of G.breaks(G.T(text))) { if (line && w !== ' ' && ctx.measureText(line + w).width > maxW) { lines.push(line.trimEnd()); line = w; } else if (line || w !== ' ') line += w; }
   if (line.trim()) lines.push(line.trimEnd()); return lines;
 };
+const rbox = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
 function panel(ctx, x, y, w, h, a) {
-  ctx.fillStyle = 'rgba(12,8,20,' + (a || 0.82) + ')'; ctx.strokeStyle = 'rgba(255,211,107,0.55)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 8) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
+  const gr = ctx.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(44,25,62,' + (a || 0.82) + ')'); gr.addColorStop(1, 'rgba(16,9,28,' + (a || 0.82) + ')');
+  ctx.fillStyle = gr; ctx.strokeStyle = 'rgba(255,211,107,0.45)'; ctx.lineWidth = 1.2; rbox(ctx, x, y, w, h, Math.min(14, h / 3)); ctx.fill(); ctx.stroke();
 }
 G.panel = panel;
 // botón ✕ igual en todas las ventanas; devuelve su zona táctil (mayor que el dibujo)
@@ -179,13 +180,18 @@ G.Menu = class {
     for (let k = 0; k < vis; k++) {
       const i = k + this.scroll, it = this.items[i], iy = y + top + k * ih;
       this.rects.push({ x: x + 10, y: iy, w: w - 20, h: ih - 3, i });
-      if (i === this.sel) { ctx.fillStyle = 'rgba(255,211,107,0.18)'; ctx.fillRect(x + 10, iy, w - 20, ih - 3); }
+      if (i === this.sel) { ctx.fillStyle = 'rgba(255,211,107,0.17)'; rbox(ctx, x + 10, iy, w - 20, ih - 3, 8); ctx.fill(); ctx.fillStyle = '#ffd36b'; rbox(ctx, x + 10, iy + 5, 3, ih - 13, 1.5); ctx.fill(); }
       ctx.fillStyle = it.disabled ? '#6a6070' : (i === this.sel ? '#fff7d8' : '#d8cfe0');
       ctx.textAlign = it.right !== undefined ? 'left' : 'center';
       const label = (typeof it.label === 'function' ? it.label() : it.label);
       const ty = it.sub ? iy + ih / 2 - 5 : iy + ih / 2 + 1; // con explicación debajo, el nombre sube
       ctx.fillText(label, it.right !== undefined ? x + 22 : W / 2, ty);
-      if (it.right !== undefined) { ctx.textAlign = 'right'; ctx.fillText(typeof it.right === 'function' ? it.right() : it.right, x + w - 22, ty); }
+      if (it.toggle) { // interruptor
+        const on = it.toggle(), sx = x + w - 56, sy = iy + ih / 2 - 11; ctx.fillStyle = on ? '#ffc65a' : 'rgba(255,255,255,0.18)'; rbox(ctx, sx, sy, 34, 18, 9); ctx.fill(); ctx.fillStyle = on ? '#2a1228' : '#eadff2'; ctx.beginPath(); ctx.arc(sx + (on ? 25 : 9), sy + 9, 6.5, 0, 7); ctx.fill();
+      } else if (it.bar) { // nivel con − y +
+        const bw = 104, sx = x + w - 40 - bw, sy = iy + ih / 2 - 5, v = it.bar(); ctx.textAlign = 'center'; ctx.fillText('◀', sx - 14, ty); ctx.fillText('▶', sx + bw + 14, ty);
+        ctx.fillStyle = 'rgba(255,255,255,0.18)'; rbox(ctx, sx, sy, bw, 6, 3); ctx.fill(); if (v > 0) { ctx.fillStyle = '#ffc65a'; rbox(ctx, sx, sy, bw * v, 6, 3); ctx.fill(); } ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.arc(sx + bw * v, sy + 3, 6, 0, 7); ctx.fill();
+      } else if (it.right !== undefined) { ctx.textAlign = 'right'; ctx.fillText(typeof it.right === 'function' ? it.right() : it.right, x + w - 22, ty); }
       if (it.sub) { ctx.textAlign = 'left'; ctx.fillStyle = '#b9a8cf'; ctx.font = '11px ' + FONT; ctx.fillText(it.sub, x + 22, iy + ih / 2 + 11); this.subW = Math.max(this.subW || 0, ctx.measureText(it.sub).width); ctx.font = '13px ' + FONT; }
     }
     if (this.opts.footer) { ctx.textAlign = 'center'; ctx.fillStyle = '#a99cb8'; const ft = typeof this.opts.footer === 'function' ? this.opts.footer() : this.opts.footer; let fs = 10; ctx.font = '10px ' + FONT; while (fs > 7 && ctx.measureText(ft).width > w - 20) { fs -= 0.5; ctx.font = fs + 'px ' + FONT; }

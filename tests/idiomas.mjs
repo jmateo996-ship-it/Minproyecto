@@ -8,7 +8,8 @@ const TOUR = `(step) => {
   const g = G.game, I = G.Input, ctx = G.canvas.getContext('2d'), show = n => { g.fade = 0; g.render(ctx); step(n); };
   const clean = () => { g.menu = g.dialog = g.toast = g.banner = g.bark = null; g.state = 'play'; g.cutscene = false; };
   for (const r of G.world.list) G.genRoom(r);
-  g.toTitle(); show('título'); g.newGame();
+  localStorage.clear(); const full = () => { const m = g.menu; m.t0 = -9; show('título'); if (m.tight.length) step.bad && step.bad('portada no cabe: ' + m.tight.join()); };
+  g.toTitle(); full(); { const s = G.newSave(); for (const r of G.world.list) { s.bell = r.id; g.menu = g.titleMenu(s); full(); } } g.newsMenu(() => { }); show('novedades'); g.toTitle(); g.newGame();
   for (const [st, cards] of [['intro', G.PROLOGUE], ['ending', G.ENDINGS.normal], ['ending', G.ENDINGS.true]]) { g.state = st; g.endKind = cards === G.ENDINGS.true ? 'true' : 'normal'; cards.forEach((_, i) => { g.introI = i; g.introT = 1; show('carta'); }); }
   g.respawnAtBell(); g.save.cleared = 1; g.state = 'credits'; g.creditsT = 1; show('créditos'); clean();
   const NPC = {}, play = g.playScene; g.playScene = l => { NPC[l[0][1]] = l; }; for (const n of ['tula', 'mabu', 'kesh', 'doa']) g.talk(n); g.playScene = play;
@@ -70,7 +71,7 @@ await Promise.all([
         if (g.state === 'menu' && M && M.card && M.textBottom > M.limit) over.add(n + ' ficha se sale ' + (M.textBottom - M.limit));
         if (g.state === 'menu' && M && M.items) { const w = M.opts.w || 300; ctx.font = '13px ' + G.FONT; for (const it of M.items) { const v = x => typeof x === 'function' ? x() : x, W = x => x ? ctx.measureText(x).width : 0; if (W(v(it.label)) + W(v(it.right)) + (it.right ? 8 : 0) > w - 40) over.add(n + ' fila: ' + G.T(v(it.label)) + ' | ' + G.T(v(it.right))); ctx.font = '11px ' + G.FONT; if (W(it.sub) > w - 40) over.add(n + ' explicación: ' + G.T(it.sub)); ctx.font = '13px ' + G.FONT; } if (M.opts.footer && M.footW > w - 16) over.add(n + ' pie'); }
         if (g.interact) { ctx.font = 'bold 10px ' + G.FONT; if (ctx.measureText('↑ / W ' + g.interact.label).width > 94) over.add('botón ' + G.T(g.interact.label)); } };
-      (0, eval)(tour)(step); return { over: [...over], lang: G.lang, html: document.documentElement.lang };
+      step.bad = s => over.add(s); (0, eval)(tour)(step); return { over: [...over], lang: G.lang, html: document.documentElement.lang };
     }, TOUR);
     chk(`${l} ${dev}: idioma detectado`, r.lang === l, r); chk(`${l} ${dev}: todo cabe`, !r.over.length, r.over); chk(`${l} ${dev}: sin errores JS`, !p.errs.length, p.errs.slice(0, 3));
     if (dev === 'móvil' && l !== 'es') { // hoja de revisión

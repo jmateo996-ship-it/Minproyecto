@@ -16,6 +16,10 @@ const run = async (name, file, sandbox, saved, auto) => {
   await tap('Opciones'); let s = await st(); chk(name + ' Opciones abre', s.s === 'menu' && s.t === 'Opciones' && !errs.length, [s, errs[0]]); if (name === 'juego') await page.screenshot({ path: path.join(root, 'tests/shots/inicio_opciones.png') });
   await tap('Ahorro'); await tap('Música'); await tap(null); s = await st(); chk(name + ' Opciones vuelve al título', s.s === 'title', s);
   await tap('Créditos'); s = await st(); chk(name + ' Créditos abre', s.s === 'credits', s); await page.waitForTimeout(1100); await page.touchscreen.tap(400, 200); await page.waitForTimeout(150); chk(name + ' Créditos vuelve', (await st()).s === 'title');
+  for (const [l, t] of [['Cómo se juega', 'Controles'], ['Novedades', 'Novedades']]) { await tap(l); s = await st(); chk(name + ' ' + l + ' abre', s.s === 'menu' && s.t === t, s); await tap(null); chk(name + ' ' + l + ' vuelve', (await st()).s === 'title'); }
+  chk(name + ' novedades vistas', sandbox || await f.evaluate(() => !G.game.menu.items.find(i => i.label === 'Novedades').badge));
+  if (saved && !auto) { await tap('Desafíos'); s = await st(); chk(name + ' Desafíos desde la portada', s.t === 'Desafíos' && s.room, s); f = await open(); }
+  chk(name + ' teclado por el menú', await f.evaluate(() => { const g = G.game, I = G.Input, seen = new Set(), n = g.menu.items.length; for (const k of ['down', 'right', 'down', 'left', 'down', 'right', 'down', 'up', 'up', 'up', 'up']) { I.keys = {}; g.update(1 / 60); I.keys = { [k]: 1 }; g.update(1 / 60); if (g.menu.sel < 0 || g.menu.sel >= n) return false; seen.add(g.menu.sel); } I.keys = {}; g.update(1 / 60); return seen.size > 3 && g.menu.sel === 0; }));
   if (!auto) chk(name + ' sin modo prueba', await f.evaluate(() => !G.Auto && !G.game.menu.items.some(i => /prueba/i.test(i.label))));
   else { await tap('Modo prueba'); await page.waitForTimeout(600); chk(name + ' Modo prueba arranca', await f.evaluate(() => G.Auto.on)); }
   if (auto && saved) { // salir del modo prueba y tocar Opciones no debe pisar la partida guardada

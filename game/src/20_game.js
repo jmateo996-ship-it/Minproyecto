@@ -312,13 +312,13 @@ const g = G.game = {
     const turn = d => { const L = G.LANGS, i = L.findIndex(l => l[0] === G.lang); o.lang = L[(i + d + L.length) % L.length][0]; G.setLang(o.lang); this.saveOpts(); };
     const items = [
       { label: 'Idioma', right: () => '◀ ' + G.LANGS.find(l => l[0] === G.lang)[1] + ' ▶', adjust: turn, action: () => turn(1) },
-      { label: 'Música', right: () => '◀ ' + pct(o.music) + ' ▶', adjust: d => { o.music = G.clamp(Math.round((o.music + d * 0.1) * 10) / 10, 0, 1); G.Audio.vol.music = o.music; G.Audio.setVol(); this.saveOpts(); }, action: () => { } },
-      { label: 'Efectos', right: () => '◀ ' + pct(o.sfx) + ' ▶', adjust: d => { o.sfx = G.clamp(Math.round((o.sfx + d * 0.1) * 10) / 10, 0, 1); G.Audio.vol.sfx = o.sfx; G.Audio.setVol(); G.Audio.sfx('ui'); this.saveOpts(); }, action: () => { } },
-      { label: 'Ahorro de batería', right: () => o.lowFx ? 'SÍ' : 'NO', action: () => { o.lowFx = !o.lowFx; G.lowFx = o.lowFx; G.resize(); this.saveOpts(); } },
+      { label: 'Música', bar: () => o.music, right: () => '◀ ' + pct(o.music) + ' ▶', adjust: d => { o.music = G.clamp(Math.round((o.music + d * 0.1) * 10) / 10, 0, 1); G.Audio.vol.music = o.music; G.Audio.setVol(); this.saveOpts(); }, action: () => { } },
+      { label: 'Efectos', bar: () => o.sfx, right: () => '◀ ' + pct(o.sfx) + ' ▶', adjust: d => { o.sfx = G.clamp(Math.round((o.sfx + d * 0.1) * 10) / 10, 0, 1); G.Audio.vol.sfx = o.sfx; G.Audio.setVol(); G.Audio.sfx('ui'); this.saveOpts(); }, action: () => { } },
+      { label: 'Ahorro de batería', toggle: () => o.lowFx, right: () => o.lowFx ? 'SÍ' : 'NO', action: () => { o.lowFx = !o.lowFx; G.lowFx = o.lowFx; G.resize(); this.saveOpts(); } },
       { label: 'Tamaño de controles', right: () => '◀ ' + ({ 0.7: 'Pequeño', 0.85: 'Mediano', 1: 'Grande' }[o.ctrl || 0.7]) + ' ▶', adjust: d => { const L = [0.7, 0.85, 1], i = L.indexOf(o.ctrl || 0.7); o.ctrl = L[G.clamp(i + d, 0, 2)]; G.Touch.layout(); this.saveOpts(); }, action: () => { const L = [0.7, 0.85, 1]; o.ctrl = L[(L.indexOf(o.ctrl || 0.7) + 1) % 3]; G.Touch.layout(); this.saveOpts(); } }
     ];
     if (G.Store.limited) items.push({ label: 'Tengo un código', action: () => G.Store.askCode(() => { back(); this.showToast('¡Juego completo desbloqueado!', 'Todo Kayra te espera.', 5); }) });
-    this.menu = new G.Menu('Opciones', items, { back, w: 320 });
+    this.menu = new G.Menu('Opciones', items, { back, w: 360, ih: 34 });
     this.state = 'menu';
   },
   saveOpts() { try { localStorage.setItem('ecodesal_opts', JSON.stringify(this.opts)); } catch (e) { } if (this.save) this.writeSave(); },
@@ -349,17 +349,7 @@ const g = G.game = {
     this.timers = []; this.openBars(); this.trial = null; this.toast = this.banner = this.bark = this.dialog = null; this.cutscene = false;
     this.save = this.room = this.boss = null; // en el título no hay partida cargada: nada puede escribir encima de la guardada
     this.state = 'title'; G.Audio.music('title'); G.Audio.boss = false;
-    const has = !!G.Save.load();
-    const items = [];
-    if (has) items.push({ label: 'Continuar', action: () => { this.menu = null; this.continueGame(); } });
-    items.push({ label: 'Nueva partida', action: () => {
-      if (has) this.menu = new G.Menu('¿Borrar la partida guardada?', [{ label: 'Sí, empezar de nuevo', action: () => { this.menu = null; this.newGame(); } }, { label: 'No', action: () => this.toTitle() }], { noBg: true, back: () => this.toTitle() });
-      else { this.menu = null; this.newGame(); }
-    } });
-    if (G.Auto) items.push({ label: 'Modo prueba (juega solo)', action: () => { this.menu = null; G.Auto.start(); } });
-    items.push({ label: 'Opciones', action: () => this.optionsMenu(() => this.toTitle()) });
-    items.push({ label: 'Créditos', action: () => { this.menu = null; this.state = 'credits'; this.creditsT = 0; } });
-    this.menu = new G.Menu('', items, { noBg: true, w: 220 });
+    this.menu = this.titleMenu(G.Save.load());
   },
   startEnding() {
     const ec = Object.keys(this.save.echoes).length;
@@ -465,7 +455,7 @@ const g = G.game = {
     ctx.setTransform(G.S, 0, 0, G.S, 0, 0);
     if (this.state === 'title' || this.state === 'credits' || this.state === 'intro' || this.state === 'ending' || this.state === 'boot') { this.renderCards(ctx); return; }
     // menús abiertos desde el título: aún no hay sala que dibujar detrás
-    if (!this.room) { drawTitleScene(ctx, this.t, false); if (this.menu) this.menu.draw(ctx); return; }
+    if (!this.room) { G.drawTitleScene(ctx, this.t, false); if (this.menu) this.menu.draw(ctx); return; }
     const r = this.room, cam = this.cam;
     let sx = 0, sy = 0; if (G.FX.shake > 0) { sx = (Math.random() - 0.5) * G.FX.shake; sy = (Math.random() - 0.5) * G.FX.shake; }
     G.drawBackground(ctx, r.biome, r.x * CW * TILE + cam.x, r.y * CH * TILE + cam.y, this.t);
@@ -498,7 +488,7 @@ const g = G.game = {
   drawItem(ctx, it) {
     const t = this.t;
     if (it.kind === 'bell') {
-      const on = this.save.bell === this.room.id;
+      const on = !!this.save && this.save.bell === this.room.id;
       ctx.fillStyle = '#3a2418'; ctx.fillRect(it.x - 22, it.y - 64, 44, 6); ctx.fillRect(it.x - 20, it.y - 64, 5, 64); ctx.fillRect(it.x + 15, it.y - 64, 5, 64);
       ctx.save(); ctx.translate(it.x, it.y - 58); ctx.rotate(Math.sin(t * 1.5) * 0.08);
       ctx.fillStyle = on ? '#ffd36b' : '#c9a24a'; ctx.strokeStyle = '#120a14'; ctx.lineWidth = 2;
@@ -542,15 +532,10 @@ const g = G.game = {
   },
   renderCards(ctx) {
     const VW = G.VW, VH = G.VH, t = this.t;
-    drawTitleScene(ctx, t, this.state === 'ending' && this.endKind === 'true');
+    G.drawTitleScene(ctx, t, this.state === 'ending' && this.endKind === 'true');
     ctx.textAlign = 'center';
     if (this.state === 'title') {
-      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, 0, VW, VH);
-      ctx.font = 'bold 46px ' + FONT_T; ctx.fillStyle = '#120a14'; ctx.fillText('ECO DE SAL', VW / 2 + 2, 84);
-      const gr = ctx.createLinearGradient(0, 50, 0, 90); gr.addColorStop(0, '#fff3c8'); gr.addColorStop(1, '#ffb347'); ctx.fillStyle = gr; ctx.fillText('ECO DE SAL', VW / 2, 82);
-      ctx.font = G.italic() + '13px ' + FONT_T; ctx.fillStyle = '#f2e6ff'; const quote = '«Durante mil años os he llevado. Nadie me preguntó adónde.»'; let qs = 13; while (qs > 9 && ctx.measureText(quote).width > VW - 24) { qs -= 0.5; ctx.font = G.italic() + qs + 'px ' + FONT_T; } ctx.fillText(quote, VW / 2, 110);
-      if (this.menu) { this.menu.opts.noBg = true; ctx.save(); ctx.translate(0, 50); this.menu.draw(ctx); ctx.restore(); this.menu.rects.forEach(r => r.y += 50); }
-      ctx.font = '9px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText('v1.3 · Un juego original', VW / 2, VH - 8);
+      if (this.menu) this.menu.draw(ctx);
     } else if (this.state === 'intro' || this.state === 'ending') {
       const cards = this.state === 'intro' ? G.PROLOGUE : G.ENDINGS[this.endKind];
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, VW, VH);
@@ -589,29 +574,6 @@ function drawNPC(ctx, n, p, t) {
   // manos que signan
   const s = (n.who === 'kesh' || n.who === 'mabu') ? Math.sin(t * 6) * 3 : Math.sin(t * 2) * 1;
   ctx.fillStyle = L.skin; ctx.beginPath(); ctx.arc(x + f * 9, y - h + 22 + s, 2.8, 0, 7); ctx.arc(x + f * 5, y - h + 24 - s, 2.8, 0, 7); ctx.fill();
-}
-
-// ---------- escena de título (Kayra caminando) ----------
-G.drawTitleScene = (ctx, t, hatched) => drawTitleScene(ctx, t, hatched);
-function drawTitleScene(ctx, t, hatched) {
-  const VW = G.VW, VH = G.VH;
-  const gr = ctx.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, '#2b1b4a'); gr.addColorStop(0.5, '#b0587a'); gr.addColorStop(0.8, '#f0b07a'); gr.addColorStop(1, '#f6e6d0');
-  ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH);
-  G.glow(ctx, VW * 0.7, VH * 0.6, 200, 'rgba(255,220,160,1)', 0.5);
-  // planicie de sal
-  ctx.fillStyle = '#f2e9dc'; ctx.fillRect(0, VH * 0.78, VW, VH);
-  ctx.fillStyle = 'rgba(200,190,220,0.5)'; for (let i = 0; i < 12; i++) { ctx.fillRect(((i * 97 - t * 20) % (VW + 100) + VW + 100) % (VW + 100) - 50, VH * 0.8 + (i % 4) * 14, 60, 2); }
-  // Kayra
-  const kx = VW * 0.35 + Math.sin(t * 0.1) * 20, ky = VH * 0.72, step = Math.sin(t * 0.8);
-  ctx.fillStyle = '#4a2a44';
-  for (let i = 0; i < 4; i++) { const lx = kx - 120 + i * 80, lift = (i % 2 ? step : -step) * 8; ctx.fillRect(lx - 14, ky - 30 - lift, 28, 60 + VH * 0.06 + lift); }
-  ctx.beginPath(); ctx.ellipse(kx, ky - 40, 190, 70, 0, Math.PI, 0); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(kx + 200, ky - 40 + Math.sin(t * 0.8) * 3, 40, 26, -0.2, 0, 7); ctx.fill();
-  // ciudad sobre el caparazón
-  for (let i = 0; i < 16; i++) { const bx = kx - 150 + i * 19, bh = 20 + ((i * 37) % 40), by = ky - 40 - Math.sqrt(Math.max(0, 1 - ((bx - kx) / 190) ** 2)) * 70; ctx.fillRect(bx, by - bh, 14, bh + 4); if (i % 3 === 0) { ctx.beginPath(); ctx.arc(bx + 7, by - bh, 7, Math.PI, 0); ctx.fill(); } }
-  ctx.fillStyle = 'rgba(255,210,140,0.8)'; for (let i = 0; i < 10; i++) { const bx = kx - 140 + i * 30; ctx.fillRect(bx, ky - 100 - (i * 13) % 30, 3, 4); }
-  if (hatched) { ctx.fillStyle = '#6a3a5a'; ctx.beginPath(); ctx.ellipse(kx + 300, ky - 10, 50, 22, 0, Math.PI, 0); ctx.fill(); }
-  ctx.fillStyle = 'rgba(255,255,255,0.4)'; for (let i = 0; i < 30; i++) ctx.fillRect(((i * 53 + t * 60) % VW), (i * 31) % VH, 2, 1);
 }
 
 // ---------- arranque ----------
