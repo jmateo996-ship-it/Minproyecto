@@ -32,7 +32,9 @@ class Boss {
   syncHp() { if (this.parts) { this.hp = this.parts.reduce((a, p) => a + Math.max(0, p.hp), 0) + (this.extraHp || 0); this.checkPhase(); if (this.parts.every(p => !p.alive) && !this.extraHp) this.kill(); } }
   takeHit(d, dir, src) {
     if (!this.alive || !this.vuln) return false;
-    if (this.spec.block && this.spec.block(this, src, dir)) { G.Audio.sfx('block'); G.FX.burst(this.x + this.w / 2 + this.face * this.w / 2, this.y + this.h / 2, 8, '#fff', 200, { g: 0 }); if (src.vx !== undefined) src.vx = -this.face * -300; return false; }
+    const guarded = this.spec.block && this.spec.block(this, src, dir);
+    if (guarded && src instanceof G.Player && src.clap().breaks) d *= 0.6; // el badajo pesado atraviesa corazas, con menos fuerza
+    else if (guarded) { G.Audio.sfx('block'); G.FX.burst(this.x + this.w / 2 + this.face * this.w / 2, this.y + this.h / 2, 8, '#fff', 200, { g: 0 }); if (src.vx !== undefined) src.vx = -this.face * -300; return false; }
     d = this.mod(d); this.hp -= d; this.flash = 0.1; G.Audio.sfx('hit');
     G.FX.text(this.x + this.w / 2, this.y - 6, String(d), '#ffe9a0');
     G.FX.burst(this.x + this.w / 2, this.y + this.h / 2, 8, '#fff', 220, { g: 0 });
@@ -63,6 +65,7 @@ class Boss {
   wave(x, dir, sp, o) { this.shot(Object.assign({ x, y: this.floorY, vx: dir * sp, vy: 0, r: 14, h: 24, kind: 'wave', noclip: 1, parryable: false, life: 3, col: '#ffe0a0' }, o)); }
   zone(o) { G.game.zones.push(Object.assign({ t: 0, warn: 0.8, dur: 0.4, dmg: this.spec.sdmg || 1 }, o)); }
   hit(box, d) { const p = G.game.player; if (G.overlap(box, p)) p.hurt(d || this.cdmg, this.cx(), { src: this }); }
+  inside() { this.x = G.clamp(this.x, this.ax0, this.ax1 - this.w); this.y = G.clamp(this.y, 48, this.floorY - this.h); }
   clampX() { this.x = G.clamp(this.x, this.ax0, this.ax1 - this.w); }
   update(dt, room, p) {
     this.anim += dt; this.t += dt; if (this.flash > 0) this.flash -= dt;
@@ -360,11 +363,10 @@ const SPECS = {
     brain: function* (b) {
       while (true) {
         let t = 0; const dur = 1.6 + Math.random();
-        while (t < dur) { const dt = yield; t += dt; const P = b.P(); const tx = P.x + Math.cos(b.t * 1.4) * 200, ty = b.floorY - 170 + Math.sin(b.t * 2.1) * 90; b.vx += ((tx - b.cx()) * 2 - b.vx) * dt * 2; b.vy += ((ty - b.cy()) * 2 - b.vy) * dt * 2; b.x += b.vx * dt; b.y += b.vy * dt; b.face = Math.sign(b.vx) || 1; }
+        while (t < dur) { const dt = yield; t += dt; const P = b.P(); const tx = P.x + Math.cos(b.t * 1.4) * 200, ty = b.floorY - 170 + Math.sin(b.t * 2.1) * 90; b.vx += ((tx - b.cx()) * 2 - b.vx) * dt * 2; b.vy += ((ty - b.cy()) * 2 - b.vy) * dt * 2; b.x += b.vx * dt; b.y += b.vy * dt; b.inside(); b.face = Math.sign(b.vx) || 1; }
         const r = Math.random();
-        if (r < 0.55) { b.glowT = 1; yield* b.tele(0.55); const P = b.P(), d = Math.hypot(P.x - b.cx(), P.y - b.cy()) || 1; b.vx = (P.x - b.cx()) / d * 620; b.vy = (P.y - b.cy()) / d * 620; G.Audio.sfx('dash'); for (let t2 = 0; t2 < 0.55;) { const dt = yield; t2 += dt; b.x += b.vx * dt; b.y += b.vy * dt; } b.glowT = 0; }
+        if (r < 0.55) { b.glowT = 1; yield* b.tele(0.55); const P = b.P(), d = Math.hypot(P.x - b.cx(), P.y - b.cy()) || 1; b.vx = (P.x - b.cx()) / d * 620; b.vy = (P.y - b.cy()) / d * 620; G.Audio.sfx('dash'); for (let t2 = 0; t2 < 0.55;) { const dt = yield; t2 += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.inside(); } b.glowT = 0; }
         else { b.glowT = 1; yield* b.tele(0.4); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + b.t; b.shot({ x: b.cx(), y: b.cy(), vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, r: 7, kind: 'orb', col: '#bff6ff', reflect: true, noclip: 1, life: 3 }); } G.Audio.sfx('tele'); yield* b.wait(0.5); b.glowT = 0; }
-        b.y = G.clamp(b.y, 64, b.floorY - b.h);
       }
     },
     draw(ctx, b, t) {

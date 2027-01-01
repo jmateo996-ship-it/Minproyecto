@@ -4,7 +4,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const b = await chromium.launch(); const page = await b.newPage({ viewport: { width: 960, height: 540 } });
 const errs = []; page.on('pageerror', e => errs.push(e.message + '\n' + e.stack));
-await page.goto('file://' + path.join(root, 'game/dist/index.html')); await page.waitForFunction(() => window.G && G.__ready);
+await page.goto('file://' + path.join(root, 'tests/build/prueba.html')); await page.waitForFunction(() => window.G && G.__ready);
 const before = await page.evaluate(() => localStorage.getItem('ecodesal_v1'));
 const res = [];
 const run = async secs => { for (let k = 0; k < secs / 10; k++) { await page.evaluate(() => { for (let i = 0; i < 600; i++) G.game.update(1 / 60); }); await page.waitForTimeout(10); } };

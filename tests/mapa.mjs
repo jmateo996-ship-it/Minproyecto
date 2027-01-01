@@ -10,6 +10,8 @@ await Promise.all([['movil', 844, 390], ['tablet', 1024, 768]].map(async ([name,
   const css = p => page.evaluate(p => { const r = G.canvas.getBoundingClientRect(); return { x: r.left + p.x / G.VW * r.width, y: r.top + p.y / G.VH * r.height }; }, p);
   const T = async (type, ...pts) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: await Promise.all(pts.map(async (p, id) => ({ ...await css(p), id }))) }); };
   const tap = async p => { await T('touchStart', p); await T('touchEnd'); await page.waitForTimeout(60); };
+  // doble toque: los cuatro eventos se envían de golpe para que el ritmo no dependa de lo cargado que esté el equipo
+  const dbl = async p => { const q = { ...await css(p), id: 0 }, ev = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [q] : [] }); await Promise.all(['touchStart', 'touchEnd', 'touchStart', 'touchEnd'].map(ev)); await page.waitForTimeout(450); };
   const st = () => page.evaluate(() => ({ s: G.game.state, z: G.MapView.z, cx: G.MapView.cx, cy: G.MapView.cy, W: G.VW, H: G.VH }));
   const btn = id => page.evaluate(id => G.MapView.buttons().find(q => q.id === id), id);
   const { W, H } = await st(), mid = { x: W / 2, y: H / 2 };
@@ -17,7 +19,7 @@ await Promise.all([['movil', 844, 390], ['tablet', 1024, 768]].map(async ([name,
   chk(name + ' el botón MAPA lo abre', (await st()).s === 'map');
   for (const p of [mid, { x: W * .2, y: H * .4 }, { x: 3, y: H - 3 }, { x: W * .7, y: H * .8 }]) { await tap(p); await page.waitForTimeout(380); }
   let s = await st(); chk(name + ' tocarlo no lo cierra', s.s === 'map' && s.z === 1, s); await page.screenshot({ path: path.join(root, 'tests/shots/mapa_' + name + '.png') });
-  await tap(mid); await tap(mid); s = await st(); chk(name + ' doble toque amplía', s.z === 2.5, s); await tap(mid); await tap(mid); chk(name + ' doble toque vuelve', (await st()).z === 1);
+  await dbl(mid); s = await st(); chk(name + ' doble toque amplía', s.z === 2.5, s); await dbl(mid); chk(name + ' doble toque vuelve', (await st()).z === 1);
   // pellizco: el punto del mapa entre los dedos no se mueve
   const c = { x: W * .4, y: H * .5 }, at = () => page.evaluate(c => G.MapView.at(c), c), n0 = await at();
   await T('touchStart', { x: c.x - 25, y: c.y }, { x: c.x + 25, y: c.y }); for (let d = 30; d <= 75; d += 5) await T('touchMove', { x: c.x - d, y: c.y }, { x: c.x + d, y: c.y }); await T('touchEnd');

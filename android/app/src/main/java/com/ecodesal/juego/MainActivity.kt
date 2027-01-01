@@ -17,8 +17,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 
-/** Puente de guardado: la partida vive en SharedPreferences (sobrevive a limpiar caché del WebView). */
-class GameBridge(context: Context) {
+/** Puente del juego: guardado en SharedPreferences (sobrevive a limpiar caché del WebView) y compra del juego completo. */
+class GameBridge(context: Context, private val store: Store) {
     private val prefs = context.getSharedPreferences("eco_de_sal", Context.MODE_PRIVATE)
 
     @JavascriptInterface
@@ -29,10 +29,20 @@ class GameBridge(context: Context) {
         val clean = if (data.length > 200_000) "" else data // validación de entrada
         prefs.edit().putString("save", clean).apply()
     }
+
+    @JavascriptInterface
+    fun storeState(): String = store.stateJson(null)
+
+    @JavascriptInterface
+    fun storeBuy() = store.buy()
+
+    @JavascriptInterface
+    fun storeRestore() = store.refresh(userAsked = true)
 }
 
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
+    private lateinit var store: Store
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,6 +57,7 @@ class MainActivity : ComponentActivity() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
+        store = Store(this) { json -> if (::web.isInitialized) web.evaluateJavascript("window.G && G.Store && G.Store.onState($json)", null) }
         web = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
@@ -57,7 +68,7 @@ class MainActivity : ComponentActivity() {
             settings.setSupportZoom(false)
             isHapticFeedbackEnabled = false
             overScrollMode = WebView.OVER_SCROLL_NEVER
-            addJavascriptInterface(GameBridge(this@MainActivity), "AndroidBridge")
+            addJavascriptInterface(GameBridge(this@MainActivity, store), "AndroidBridge")
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                     loader.shouldInterceptRequest(request.url)
@@ -98,10 +109,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         web.onResume(); web.resumeTimers()
+        store.refresh() // compras hechas o confirmadas con la app en segundo plano
         hideSystemBars()
     }
 
     override fun onDestroy() {
+        store.close()
         web.destroy()
         super.onDestroy()
     }

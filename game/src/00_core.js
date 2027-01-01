@@ -201,7 +201,8 @@ G.Save = {
   KEY: 'ecodesal_v1',
   load() {
     try {
-      if (globalThis.AndroidBridge) { const a = AndroidBridge.load(); if (a) return JSON.parse(a); }
+      // si la copia del móvil estuviera dañada, se usa la otra
+      if (globalThis.AndroidBridge) try { const a = AndroidBridge.load(); if (a) return JSON.parse(a); } catch (e) { }
       const s = globalThis.localStorage && localStorage.getItem(this.KEY);
       return s ? JSON.parse(s) : null;
     } catch (e) { return null; }

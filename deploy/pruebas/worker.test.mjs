@@ -2,7 +2,7 @@
 import fs from 'fs'; import path from 'path'; import os from 'os';
 const here = path.dirname(new URL(import.meta.url).pathname);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eds-')); fs.copyFileSync(path.join(here, 'panel.js'), path.join(dir, 'panel.mjs'));
-const src = fs.readFileSync(path.join(here, 'worker.js'), 'utf8').replace('./panel.js', './panel.mjs').replace("import GAME from './game.html';", 'const GAME = ' + JSON.stringify(fs.readFileSync(path.join(here, '../../game/dist/index.html'), 'utf8')) + ';');
+const src = fs.readFileSync(path.join(here, 'worker.js'), 'utf8').replace('./panel.js', './panel.mjs').replace("import GAME from './game.html';", () => 'const GAME = ' + JSON.stringify(fs.readFileSync(path.join(here, '../../game/dist/index.html'), 'utf8')) + ';');
 const tmp = path.join(dir, 'w.mjs'); fs.writeFileSync(tmp, src);
 const W = (await import(tmp)).default;
 import crypto from 'crypto';
@@ -23,6 +23,7 @@ async function go(method, path, ua, cookie, form) {
 const res = [];
 const chk = (name, cond, info) => { res.push([cond ? 'OK ' : 'FALLO', name, JSON.stringify(info)]); };
 let r;
+{ const q = await W.fetch(new Request(O + '/privacidad'), env), t = await q.text(); chk('privacidad pública e indexable', q.status === 200 && t.includes('com.ecodesal.juego') && !t.includes('noindex') && !q.headers.get('x-robots-tag') && !/[\w.]+@[\w.]+/.test(t), q.status); }
 r = await go('GET', '/', AND); chk('raíz sin enlace', r.s === 404, r);
 r = await go('GET', '/j/' + 'Z'.repeat(24) + '/', AND); chk('enlace falso', r.s === 410, r);
 r = await go('GET', '/j/' + tokOld + '/', AND); chk('caducado', r.s === 410 && /caducado/.test(r.h1), r);
@@ -41,6 +42,12 @@ for (const [k, pl] of [[tokT, 'android'], [tokP, 'iphone'], [tokX, 'android']]) 
 r = await go('POST', '/j/' + tokT + '/activar', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/131 Safari/537.36', null, { touch: '1' }); chk('tableta Android en modo escritorio', r.s === 303, r);
 r = await go('POST', '/j/' + tokP + '/activar', IPAD, null, { touch: '1' }); chk('iPad (iPadOS se presenta como Mac)', r.s === 303, r);
 r = await go('POST', '/j/' + tokX + '/activar', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/131', null, { touch: '0' }); chk('PC Linux sin pantalla táctil → rechazado', r.s === 403, r);
+{ // enlace alargado después de caducar el permiso del móvil
+  const k = 't:' + sha(tokA), v = JSON.parse(store.get(k)); store.set(k, JSON.stringify({ ...v, old: Date.now() - 1 }));
+  r = await go('GET', '/j/' + tokA + '/', IPH); chk('alargado: otro móvil sigue sin entrar', r.s === 403, r.s);
+  r = await go('GET', '/j/' + tokA + '/', AND); chk('alargado: el mismo móvil recupera su permiso', r.game && r.ck === ckA, r.s);
+  r = await go('GET', '/j/' + tokA + '/', AND); chk('alargado: solo una vez', r.s === 403, r.s);
+}
 const recA = JSON.parse(store.get('t:' + sha(tokA))); recA.exp = Date.now() - 1; store.set('t:' + sha(tokA), JSON.stringify(recA));
 r = await go('GET', '/j/' + tokA + '/', AND, ckA); chk('tras caducar, ni con su cookie', r.s === 410, r);
 // ---- panel de entregas ----

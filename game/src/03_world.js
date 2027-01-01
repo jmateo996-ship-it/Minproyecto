@@ -79,7 +79,7 @@ G.genRoom = function (room) {
   const gateTile = (x, y, type, key) => { set(x, y, type); gates.push({ x, y, type, key }); };
   const rings = [], doorCells = [];
   const silentType = room.o.silent ? T.SILENT : T.PLAT;
-  const isArena = !!(room.o.boss || room.o.mini);
+  const isArena = !!(room.o.boss || room.o.mini || room.o.arena);
 
   for (let y = 1; y < floorRow; y++) for (let x = 1; x < W - 1; x++) set(x, y, T.EMPTY);
 

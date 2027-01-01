@@ -7,7 +7,7 @@ const CFG = {
   crawler: { hp: 20, w: 26, h: 18, sp: 55, salt: 3 },
   hopper: { hp: 26, w: 24, h: 22, sp: 160, salt: 4 },
   flyer: { hp: 16, w: 22, h: 18, sp: 90, fly: 1, salt: 3 },
-  spitter: { hp: 28, w: 24, h: 26, sp: 0, salt: 4 },
+  spitter: { hp: 28, w: 24, h: 26, sp: 24, salt: 4 },
   charger: { hp: 36, w: 34, h: 24, sp: 60, salt: 5 },
   shield: { hp: 44, w: 22, h: 34, sp: 45, salt: 6 },
   bomber: { hp: 18, w: 26, h: 18, sp: 80, fly: 1, salt: 4 },
@@ -15,6 +15,9 @@ const CFG = {
   ghost: { hp: 24, w: 22, h: 26, sp: 45, fly: 1, salt: 5, noclip: 1 }
 };
 G.ENEMY_CFG = CFG;
+G.ENEMY_ROOM = 4; // casillas mínimas para que un enemigo de suelo pueda patrullar
+
+const LEAPS = []; for (const vy of [-420, -560, -700, -840, -980]) for (const vx of [90, -90, 170, -170, 260, -260]) LEAPS.push([vy, vx]);
 
 class Enemy {
   constructor(type, x, y, biome) {
@@ -30,20 +33,25 @@ class Enemy {
   takeHit(d, dir, src) {
     if (!this.alive) return false;
     const pc = src.center ? src.center() : src;
-    if (this.type === 'shield' && this.stun <= 0 && dir !== 0 && Math.sign(pc.x - (this.x + this.w / 2)) === this.face) {
+    const heavy = src instanceof G.Player && src.clap().breaks;
+    if (this.type === 'shield' && !heavy && this.stun <= 0 && dir !== 0 && Math.sign(pc.x - (this.x + this.w / 2)) === this.face) {
       G.Audio.sfx('block'); G.FX.burst(this.x + this.w / 2 + this.face * 10, this.y + 14, 6, '#ffffff', 160, { g: 0 });
       if (src.vx !== undefined) src.vx = -dir * 260;
       return false;
     }
     if (this.type === 'ghost' && G.game.echoT > 0) d *= 2;
     this.hp -= d; this.flash = 0.12; G.Audio.sfx('hit');
+    this.leap = 0;
     if (!this.c.fly || this.type !== 'turret') { this.vx = dir * 160; if (!this.c.fly) this.vy = -120; else this.vy = -40; }
     if (this.state === 'charge') { this.state = 'stun'; this.st = 0.5; }
+    if (heavy) this.stun = Math.max(this.stun, 0.4);
     G.FX.burst(this.x + this.w / 2, this.y + this.h / 2, 8, G.BIOMES[this.biome].accent, 200, { g: 200 });
     G.FX.text(this.x + this.w / 2, this.y - 4, String(d), '#fff');
     if (this.hp <= 0) this.die();
     return true;
   }
+  // empujón de la guardia o de la onda de parada
+  shove(dir, t) { this.stun = Math.max(this.stun, t); if (this.type === 'turret') return; this.leap = 0; this.vx = dir * 240; if (!this.c.fly) { this.vy = -120; if (this.state !== 'idle') { this.state = 'idle'; this.t = 0; } } }
   onParried() { this.stun = 1.2; this.vx = -this.face * 200; this.state = 'stun'; this.st = 1.2; }
   die() {
     this.alive = false; G.Audio.sfx('kill');
@@ -53,6 +61,22 @@ class Enemy {
     G.game.dropSalt(cx, cy, this.c.salt + this.tier);
     G.game.stats.kills = (G.game.stats.kills || 0) + 1;
   }
+  // Atrapado en un hueco o una repisa mínima: busca un salto que lo lleve a un sitio amplio (lo ensaya antes de darlo).
+  // Prueba un salto por fotograma para no dar tirones en móviles modestos. Devuelve true mientras le queden por probar.
+  tryLeap(room, n) {
+    const feet = e => [Math.floor((e.x + e.w / 2) / TILE), Math.floor((e.y + e.h - 4) / TILE)];
+    if (n === 0 && Phys.span(room, ...feet(this), G.ENEMY_ROOM) >= G.ENEMY_ROOM) return false;
+    if (n >= LEAPS.length) return false;
+    const [vy, vx] = LEAPS[n], dir = Math.sign(vx), sp = Math.abs(vx);
+    const e = { x: this.x, y: this.y, w: this.w, h: this.h, vx: 0, vy, contain: true };
+    for (let i = 0; i < 80; i++) {
+      e.vx = dir * sp; e.vy = Math.min(700, e.vy + 1600 / 60);
+      const r = Phys.move(e, room, 1 / 60);
+      if (Phys.touchesType(e, room, G.TT.SPIKE)) break;
+      if (r.ground && e.vy >= 0) { if (Phys.span(room, ...feet(e), G.ENEMY_ROOM) >= G.ENEMY_ROOM) { this.leap = dir * sp; this.vy = vy; this.face = dir; this.onGround = false; G.Audio.sfx('jump'); return false; } break; }
+    }
+    return true;
+  }
   canSee(p, range) {
     const dx = p.x - this.x, dy = p.y - this.y;
     return Math.abs(dx) < range && Math.abs(dy) < range * 0.6;
@@ -60,6 +84,7 @@ class Enemy {
   update(dt, room, p) {
     this.anim += dt; this.t += dt; if (this.flash > 0) this.flash -= dt;
     if (this.stun > 0) { this.stun -= dt; this.vx *= 0.9; if (!this.c.fly) { this.vy += 1600 * dt; Phys.move(this, room, dt); } else { this.x += this.vx * dt; this.y += this.vy * dt; this.vy *= 0.9; } return; }
+    if (this.onGround && !this.c.fly && this.state === 'idle' && (this.chk = (this.chk || 0) + dt) > 1.5) { this.leapN = this.leapN || 0; if (this.tryLeap(room, this.leapN)) this.leapN++; else { this.leapN = 0; this.chk = 0; } }
     const pc = p.center(), cx = this.x + this.w / 2, cy = this.y + this.h / 2, dx = pc.x - cx, dy = pc.y - cy;
     switch (this.type) {
       case 'crawler': {
@@ -73,7 +98,11 @@ class Enemy {
         if (this.onGround) {
           this.vx = G.approach(this.vx, 0, 900 * dt);
           if (this.t > 1.3 && this.canSee(p, 280)) { this.t = 0; this.face = Math.sign(dx) || 1; this.vy = -500; this.vx = this.face * this.sp; }
-          else if (this.t > 2.4) { this.t = 0; this.vy = -360; this.vx = this.face * 80; this.face *= -1; }
+          else if (this.t > 2.4) { // paseo: sigue en la misma dirección mientras haya donde caer
+            this.t = 0; const ahead = d => Phys.span(room, Math.floor((cx + d * 40) / TILE), Math.floor((this.y + this.h - 4) / TILE), 1) > 0;
+            if (!ahead(this.face)) this.face *= -1;
+            this.vy = -360; this.vx = ahead(this.face) ? this.face * 80 : 0;
+          }
         }
         break;
       }
@@ -101,7 +130,12 @@ class Enemy {
         return;
       }
       case 'spitter': {
-        this.face = Math.sign(dx) || 1;
+        if (this.canSee(p, 380)) this.face = Math.sign(dx) || 1;
+        if (this.onGround) { // se arrastra; si te acercas, retrocede para seguir disparando
+          const dir = this.canSee(p, 150) ? -this.face : this.face, go = this.state === 'idle' && Phys.groundAhead(this, room, dir);
+          if (!go && this.state === 'idle' && !this.canSee(p, 380)) this.face *= -1;
+          this.vx = G.approach(this.vx, go && !(this.canSee(p, 380) && !this.canSee(p, 150)) ? dir * this.sp : 0, 400 * dt);
+        }
         if (this.state === 'idle' && this.t > 2.2 && this.canSee(p, 380)) { this.state = 'wind'; this.st = 0.45; }
         if (this.state === 'wind') { this.st -= dt; if (this.st <= 0) {
           this.state = 'idle'; this.t = 0;
@@ -118,7 +152,8 @@ class Enemy {
         } else if (this.state === 'wind') { this.st -= dt; this.vx = 0; if (this.st <= 0) { this.state = 'charge'; this.st = 1.3; G.Audio.sfx('dash'); } }
         else if (this.state === 'charge') {
           this.st -= dt; this.vx = this.face * 400;
-          if (this.st <= 0) { this.state = 'idle'; this.t = 0; }
+          if (this.onGround && !Phys.groundAhead(this, room, this.face) && !Phys.solid(room, Math.floor((cx + this.face * (this.w / 2 + 2)) / TILE), Math.floor(cy / TILE), this)) { this.vx = 0; this.state = 'stun'; this.st = 0.7; } // frena al borde: buen momento para golpearlo
+          else if (this.st <= 0) { this.state = 'idle'; this.t = 0; }
         } else if (this.state === 'stun') { this.st -= dt; this.vx *= 0.9; if (this.st <= 0) { this.state = 'idle'; this.t = 0; } }
         break;
       }
@@ -140,10 +175,16 @@ class Enemy {
     }
     if (!this.c.fly) {
       this.vy = Math.min(700, this.vy + 1600 * dt);
+      if (this.leap) this.vx = this.leap;
       const r = Phys.move(this, room, dt);
-      if (r.hitX) { this.face = -this.face; if (this.state === 'charge') { this.state = 'stun'; this.st = 0.9; G.FX.shake = 4; G.Audio.sfx('slam'); } }
+      if (r.ground) this.leap = 0;
+      if (r.hitX && !this.leap) { this.face = -r.hitX; if (this.state === 'charge') { this.state = 'stun'; this.st = 0.9; G.FX.shake = 4; G.Audio.sfx('slam'); } }
       this.onGround = r.ground;
-      if (Phys.touchesType(this, room, G.TT.SPIKE)) { this.y -= 4; this.vy = -300; this.face *= -1; }
+      if (Phys.touchesType(this, room, G.TT.SPIKE)) { // rebota hacia el suelo firme más cercano (si no, botaría ahí para siempre)
+        const tx = Math.floor((this.x + this.w / 2) / TILE), ty = Math.floor((this.y + this.h - 4) / TILE); let dir = this.face;
+        for (let k = 1; k < 12; k++) { const l = Phys.span(room, tx - k, ty, 1), r = Phys.span(room, tx + k, ty, 1); if (l || r) { dir = r && (!l || this.face > 0) ? 1 : -1; break; } }
+        this.y -= 4; this.vy = -420; this.face = dir; this.leap = dir * 140;
+      }
     }
   }
   contactBox() { return { x: this.x + 3, y: this.y + 3, w: this.w - 6, h: this.h - 4 }; }
@@ -273,7 +314,7 @@ G.updateShots = function (dt, room, p) {
   // zonas de peligro (avisos de jefe)
   for (const z of g.zones) {
     z.t += dt;
-    if (z.t >= z.warn && z.t < z.warn + z.dur && G.overlap(z, p)) p.hurt(z.dmg || 1, z.x + z.w / 2, { parryable: false, unblockable: z.unblock });
+    if (z.t >= z.warn && z.t < z.warn + z.dur && G.overlap(z, p)) p.hurt(z.dmg || 1, z.x + z.w / 2, { parryable: false, unblockable: z.unblock, zone: 1 });
     if (z.t >= z.warn && !z.fired) { z.fired = 1; if (z.onFire) z.onFire(z); }
   }
   g.zones = g.zones.filter(z => z.t < z.warn + z.dur);
@@ -287,6 +328,7 @@ G.drawShots = function (ctx, time) {
   for (const s of g.shots) {
     const col = s.owner === 'player' ? '#fff2b0' : s.col || '#ff8060';
     if (s.kind === 'ring') { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, s.r + Math.sin(s.t * 20) * 2, 0, 7); ctx.stroke(); G.glow(ctx, s.x, s.y, s.r * 2.5, G.rgba(col.length === 7 ? col : '#ffffff', 1), 0.4); continue; }
+    if (s.kind === 'song') { const a = Math.atan2(s.vy, s.vx); ctx.strokeStyle = 'rgba(255,170,220,' + Math.min(1, s.life * 4) + ')'; for (let i = 0; i < 3; i++) { ctx.lineWidth = 3.5 - i; ctx.beginPath(); ctx.arc(s.x - Math.cos(a) * (12 + i * 7), s.y - Math.sin(a) * (12 + i * 7), 15 - i * 3, a - 0.9, a + 0.9); ctx.stroke(); } G.glow(ctx, s.x, s.y, 20, 'rgba(255,150,210,1)', 0.4); continue; }
     if (s.kind === 'wave') { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(s.x - s.r, s.y); ctx.quadraticCurveTo(s.x, s.y - s.h * 2, s.x + s.r, s.y); ctx.fill(); G.glow(ctx, s.x, s.y - 8, 30, 'rgba(255,220,160,1)', 0.5); continue; }
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(s.x - s.r * 0.3, s.y - s.r * 0.3, s.r * 0.4, 0, 7); ctx.fill();

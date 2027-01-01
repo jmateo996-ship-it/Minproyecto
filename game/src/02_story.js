@@ -163,11 +163,21 @@ G.ENDINGS = {
   ]
 };
 
+// Núcleos sonoros del bastón: se consiguen venciendo guardianes y se cambian en cualquier campana.
+// dmg = daño, spd = duración del golpe (más = más lento), wave = onda a distancia, breaks = atraviesa escudos
+G.CLAPPERS = {
+  bronce: { name: 'Núcleo Bronce', why: 'Equilibrado: el de siempre.', dmg: 1, spd: 1, col: '#ffcf5a', size: 1 },
+  ligero: { name: 'Núcleo Rayo', why: 'Golpes mucho más rápidos, con algo menos de daño.', dmg: 0.68, spd: 0.6, col: '#8ffff0', size: 0.85, from: 'V6' },
+  pesado: { name: 'Núcleo Titán', why: 'Lento y demoledor: atraviesa escudos y aturde.', dmg: 1.9, spd: 1.6, col: '#b8b8cc', size: 1.4, from: 'C4', breaks: 1 },
+  cantor: { name: 'Núcleo Onda', why: 'Cada golpe lanza una onda que hiere a distancia.', dmg: 0.6, spd: 1.1, col: '#ff9ad0', size: 1.05, from: 'J4', wave: 0.4 }
+};
+G.hasClapper = id => { const c = G.CLAPPERS[id], s = G.game.save; return !!c && (!c.from || !!(s && s.flags['b:' + c.from])); };
+
 G.SHOP = [
   { id: 'dmg', name: 'Afinar el bastón', desc: '+30% de daño', why: 'Tus golpes hacen un 30% más de daño a enemigos y jefes.', cost: [60, 160, 320], max: 3 },
   { id: 'hp', name: 'Vasija de ámbar', desc: '+1 vida máxima', why: 'Añade un punto de vida para siempre y te cura del todo.', cost: [120, 260], max: 2 },
   { id: 'echo', name: 'Cera de eco', desc: 'El eco dura casi el doble', why: 'El eco dura 8 segundos en vez de 4,5: ves lo invisible más tiempo.', cost: [90], max: 1 },
-  { id: 'parry', name: 'Amuleto del tañido', desc: 'Parar es más fácil', why: 'PARAR te protege más tiempo: es más fácil acertar la parada.', cost: [140], max: 1 },
+  { id: 'parry', name: 'Amuleto del tañido', desc: 'Parar es más fácil', why: 'PARAR te protege más tiempo: es más fácil acertar la parada perfecta.', cost: [140], max: 1 },
   { id: 'heal', name: 'Bálsamo de liquen', desc: 'Curar es más rápido', why: 'Curar tarda 0,45 segundos en vez de 0,75: menos riesgo en combate.', cost: [110], max: 1 }
 ];
 })();
