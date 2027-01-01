@@ -320,7 +320,7 @@ G.updatePickups = function (dt, room, p) {
     const d = G.dist(s.x, s.y, pc.x, pc.y);
     if (s.t > 0.4 && d < 110) { s.vx += (pc.x - s.x) / d * 1400 * dt; s.vy += (pc.y - s.y) / d * 1400 * dt; s.vx *= 0.92; s.vy *= 0.92; s.x += s.vx * dt; s.y += s.vy * dt; }
     else { s.vy += 700 * dt; const e = { x: s.x - 3, y: s.y - 3, w: 6, h: 6, vx: s.vx, vy: s.vy }; Phys.move(e, room, dt); s.x = e.x + 3; s.y = e.y + 3; s.vx = e.vx * 0.96; s.vy = e.vy; }
-    if (d < 16 && s.t > 0.25) { s.dead = 1; g.save.salt += s.v; G.Audio.sfx('salt'); }
+    if (d < 16 && s.t > 0.25) { s.dead = 1; g.save.salt += Math.round(s.v * g.streakMul()); G.Audio.sfx('salt'); }
     if (s.t > 25) s.dead = 1;
   }
   g.pickups = g.pickups.filter(s => !s.dead);

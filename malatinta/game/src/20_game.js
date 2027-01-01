@@ -140,7 +140,7 @@ const g = G.game = {
   snapCam() { this.updateCam(1, true); },
   updateCam(dt, snap) {
     const p = this.player, gen = this.room.gen, W = gen.W * TILE, H = gen.H * TILE;
-    const tx = p.x + p.w / 2 + p.face * 40 + p.vx * 0.15 - G.VW / 2, ty = p.y + p.h / 2 - G.VH * 0.55 + (p.vy > 300 ? 60 : 0);
+    const tx = p.x + p.w / 2 + p.face * (p.runT > 0.45 ? 90 : 40) + p.vx * 0.15 - G.VW / 2, ty = p.y + p.h / 2 - G.VH * 0.55 + (p.vy > 300 ? 60 : 0);
     let tx2 = tx, ty2 = ty;
     if (this.boss && this.boss.alive && this.bossShown) { const b = this.boss, bx = b.cx(), by = b.cy(); if (Math.abs(by - (p.y + p.h / 2)) < 520) ty2 = G.lerp(ty, by - G.VH / 2, 0.4); if (Math.abs(bx - p.x) < G.VW) tx2 = G.lerp(tx, bx - G.VW / 2, 0.25); }
     const k = snap ? 1 : Math.min(1, dt * 6);
@@ -164,9 +164,11 @@ const g = G.game = {
     const go = () => { this.banner = { title: T[0], sub: T[1], t: 0, dur: 2.8, boss: 1 }; this.bossShown = true; G.Audio.sfx('roar'); };
     if (intro) this.playScene(intro, go); else go();
   },
+  addStreak() { this.streak = (this.streak || 0) + 1; this.streakT = 3.2; if (this.streak % 10 === 0) { const p = this.player; G.FX.text(p.x + 8, p.y - 20, 'RACHA x' + this.streak, '#ffd36b'); G.Audio.sfx('salt'); } },
+  streakMul() { return 1 + Math.min(1, (this.streak || 0) * 0.05); },
   onBossDefeated(b) {
     const r = this.room, gen = r.gen;
-    G.FX.hitstop = 0.4; G.FX.shake = 20; G.FX.flash = 1; G.FX.flashCol = '#fff';
+    G.FX.hitstop = 0.4; G.FX.shake = 20; G.FX.flash = 1; G.FX.flashCol = '#fff'; this.slowT = 1.4;
     G.Audio.sfx('boom'); G.Audio.boss = false;
     for (let i = 0; i < 4; i++) G.FX.burst(b.cx(), b.cy(), 30, i % 2 ? '#ffd36b' : '#fff', 380, { glow: 'rgba(255,230,160,1)' });
     for (const e of this.enemies) if (e.add && e.alive) e.die();
@@ -367,7 +369,8 @@ const g = G.game = {
         if (I.pressed('map')) { this.state = 'map'; break; }
         this.save.time += dt;
         if (G.FX.hitstop > 0) { G.FX.hitstop -= dt; G.FX.update(dt * 0.2); break; }
-        this.tickWorld(dt, false);
+        let wdt = dt; if (this.slowT > 0) { this.slowT -= dt; wdt = dt * 0.35; } // tiempo bala
+        this.tickWorld(wdt, false);
         break;
       }
     }
@@ -376,6 +379,7 @@ const g = G.game = {
     if (frozen || dt === 0) { this.updateCam(1 / 60); return; }
     const p = this.player, r = this.room;
     this.roomT += dt;
+    if (this.streakT > 0 && (this.streakT -= dt) <= 0) this.streak = 0;
     if (this.echoT > 0) this.echoT -= dt;
     if (this.windRoom) this.wind = Math.sin(this.t * 0.45) * 280 + Math.sin(this.t * 1.7) * 60; else if (!this.boss) this.wind = 0;
     p.update(dt, r);
@@ -438,7 +442,7 @@ const g = G.game = {
     G.FX.draw(ctx);
     ctx.restore();
     if (!G.lowFx) G.ambient(ctx, r.biome, 1 / 60, this.t, this.wind);
-    G.drawVignette(ctx);
+    G.drawVignette(ctx); G.drawNoir(ctx, this);
     if (this.echoT > 0) { ctx.fillStyle = 'rgba(90,10,30,' + Math.min(0.18, this.echoT * 0.1) + ')'; ctx.fillRect(0, 0, VW, VH); }
     if (G.FX.flash > 0) { ctx.globalAlpha = Math.min(0.7, G.FX.flash); ctx.fillStyle = G.FX.flashCol; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     G.drawHUD(ctx, this, this.t);

@@ -52,3 +52,11 @@ Para Android (`com.malatinta.juego`), dentro de `malatinta/android`, ejecuta `./
 - Pasarelas y peligros dibujados distintos en cada distrito (rejilla, tubería, tablón, raíl, palco, membrana / agua, ácido, vacío, cuchillas, cristales, tinta).
 - Mecánica nueva: Lía se agarra a las paredes, se desliza por ellas y salta de una pared a otra.
 - Modo prueba: despeja la sala si se queda rebotando entre dos salas.
+
+## v1.2.0 — motor propio
+- Carrera con inercia: tras medio segundo corriendo, Lía esprinta (×1,4) y la cámara adelanta la vista.
+- Latigazo cargado: mantener GOLPE y soltar; más alcance, ×2,6 de daño y arrastra al enemigo hacia Lía.
+- Punta de la cadena: el golpe que entra con el extremo hace ×1,5 ("¡PUNTA!").
+- Tiempo bala: tras un bloqueo perfecto y al rematar un jefe; el mundo pierde el color.
+- Racha: cada golpe encadenado sin recibir daño sube el multiplicador de fichas (hasta ×2).
+- Capa noir: grano de película, barras de cine en jefes y tiempo bala, pulso rojo con 1 vida.

@@ -1219,6 +1219,32 @@ G.drawDecor = function (ctx, room, cam, t) { // atrezo urbano de Puerto Carmín
 G.clearRenderCaches = () => { for (const k in tileCache) delete tileCache[k]; for (const k in bgCache) delete bgCache[k]; };
 })();
 
+// ---------- capa noir: grano, barras de cine, tiempo bala y racha ----------
+let grainC = null;
+G.drawNoir = function (ctx, g) {
+  const VW = G.VW, VH = G.VH, p = g.player;
+  if (!G.lowFx) {
+    if (!grainC) { grainC = G.mkCanvas(128, 128); const x = grainC.getContext('2d'), im = x.createImageData(128, 128); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = Math.random() < 0.5 ? 38 : 0; } x.putImageData(im, 0, 0); }
+    const f = Math.floor(g.t * 24), ox = (f * 37) % 128, oy = (f * 61) % 128;
+    ctx.globalAlpha = 0.5; for (let y = -oy; y < VH; y += 128) for (let x = -ox; x < VW; x += 128) ctx.drawImage(grainC, x, y, 128, 128); ctx.globalAlpha = 1;
+  }
+  if (g.slowT > 0) { // tiempo bala: el mundo pierde el color
+    ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = Math.min(1, g.slowT * 2) * 0.85; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, VW, VH); ctx.restore();
+  }
+  const want = (g.boss && g.boss.alive && g.bossShown) || g.slowT > 0 ? 20 : 0;
+  g.bars = (g.bars || 0) + (want - (g.bars || 0)) * 0.12;
+  if (g.bars > 0.5) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, g.bars); ctx.fillRect(0, VH - g.bars, VW, g.bars); }
+  if (p && p.hp <= 1 && !p.dead) { const a = 0.25 + Math.sin(g.t * 6) * 0.12; const gr = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.7); gr.addColorStop(0, 'rgba(120,0,20,0)'); gr.addColorStop(1, 'rgba(160,0,30,' + a + ')'); ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH); }
+  if (g.streak >= 3) {
+    const k = Math.min(1, g.streakT / 3.2);
+    ctx.textAlign = 'center'; ctx.font = 'italic 700 18px Georgia, serif'; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillText('RACHA ×' + g.streak, VW / 2 + 1, 41);
+    ctx.fillStyle = g.streak >= 20 ? '#ffd36b' : '#ff3d6e'; ctx.fillText('RACHA ×' + g.streak, VW / 2, 40);
+    ctx.font = '10px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillText('fichas ×' + g.streakMul().toFixed(2), VW / 2, 53);
+    ctx.fillStyle = 'rgba(255,61,110,0.8)'; ctx.fillRect(VW / 2 - 40, 57, 80 * k, 2); ctx.textAlign = 'left';
+  }
+  if (p && p.charge > 0.15) { const c = Math.min(1, p.charge / 0.42), x = p.x + 8 - g.cam.x, y = p.y - 12 - g.cam.y; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - 14, y, 28, 4); ctx.fillStyle = c >= 1 ? '#ffd36b' : '#ff3d6e'; ctx.fillRect(x - 14, y, 28 * c, 4); }
+};
+
 /* src/12_player.js */
 // MALA TINTA — física compartida y jugadora (Lía)
 (function () {
@@ -1284,6 +1310,7 @@ class Player {
     this.w = 16; this.h = 40; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1;
     this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.canDJ = true; this.airDash = true;
     this.dashT = 0; this.dashCD = 0; this.atkT = 0; this.atkCombo = 0; this.atkChain = 0; this.atkDir = 'f'; this.hitSet = new Set();
+    this.runT = 0; this.charge = 0; this.heavy = false;
     this.parryT = 0; this.parryCD = 0; this.iT = 0; this.hurtT = 0; this.healT = 0; this.echoHold = 0; this.echoCD = 0;
     this.slam = false; this.hook = null; this.hang = null; this.anim = 0; this.land = 0; this.dead = false; this.drop = 0;
     this.lastSafe = null; this.res = 0; this.spikeCD = 0;
@@ -1304,6 +1331,7 @@ class Player {
     if (G.game.auto && !G.Auto.manual) d = Math.min(d, this.hp - 1); // modo prueba: nunca muere
     if (this.parryT > 0 && opts.parryable !== false) { this.parrySuccess(opts.src); return 'parry'; }
     if (this.iT > 0 || (this.dashT > 0 && !opts.unblockable && this.dashT > C.dashT - 0.1)) return false;
+    if (G.game.streak) { G.game.streak = 0; G.game.streakT = 0; }
     this.hp -= d; this.iT = 1.1; this.hurtT = 0.3; this.slam = false; this.hook = null; this.hang = null; this.healT = 0;
     this.vx = (this.x + this.w / 2 < sx ? -1 : 1) * 240; this.vy = -330;
     G.FX.shake = 8; G.FX.hitstop = 0.08; G.FX.flash = 0.4; G.FX.flashCol = '#ff3050';
@@ -1314,7 +1342,7 @@ class Player {
   }
   parrySuccess(src) {
     this.parryT = 0; this.parryCD = 0; this.iT = Math.max(this.iT, 0.35);
-    this.gainRes(25); G.Audio.sfx('parry'); G.FX.hitstop = 0.12; G.FX.shake = 5;
+    this.gainRes(25); G.Audio.sfx('parry'); G.FX.hitstop = 0.12; G.FX.shake = 5; G.game.slowT = 0.9; // tiempo bala
     const c = this.center();
     G.FX.ring(c.x + this.face * 14, c.y, 6, 60, 'rgba(255,240,180,1)', 0.35, 4);
     G.FX.burst(c.x + this.face * 14, c.y, 16, '#fff2b0', 300, { glow: 'rgba(255,230,140,1)', g: 0 });
@@ -1380,7 +1408,20 @@ class Player {
     // ----- ataque -----
     if (this.atkT > 0) this.atkT -= dt;
     if (this.atkChain > 0) this.atkChain -= dt;
+    // latigazo cargado: mantener golpe y soltar
+    if (!locked && I.down('attack') && this.atkT <= 0 && this.dashT <= 0) {
+      this.charge += dt;
+      if (this.charge > 0.42 && !this.chargeFx) { this.chargeFx = 1; G.Audio.sfx('block'); G.FX.ring(this.x + 8, this.y + 20, 4, 30, 'rgba(255,61,110,1)', 0.3, 2); }
+    }
+    if (I.released('attack')) {
+      if (this.charge > 0.42 && !locked && this.dashT <= 0) {
+        this.heavy = true; this.atkDir = 'f'; this.atkCombo = 2; this.atkT = 0.4; this.atkChain = 0; this.hitSet.clear();
+        G.Audio.sfx('swing'); G.FX.shake = 4; if (this.onGround) this.vx = this.face * 160;
+      }
+      this.charge = 0; this.chargeFx = 0;
+    }
     if (!locked && I.pressed('attack') && this.atkT <= 0.06 && this.dashT <= 0) {
+      this.heavy = false;
       this.atkDir = up ? 'u' : (down && !this.onGround ? 'd' : 'f');
       this.atkCombo = (this.atkChain > 0 && this.atkDir === 'f') ? (this.atkCombo + 1) % 3 : 0;
       this.atkT = this.atkCombo === 2 ? 0.34 : 0.26; this.atkChain = 0.45; this.hitSet.clear(); G.Audio.sfx('swing');
@@ -1418,7 +1459,11 @@ class Player {
     if (this.slam) {
       this.vy = 950; this.vx = 0;
     } else if (this.dashT <= 0 && !this.hook) {
-      const target = mx * C.run;
+      // carrera con inercia: tras medio segundo corriendo, Lía esprinta
+      if (this.onGround) { if (mx && Math.sign(this.vx) === mx && Math.abs(this.vx) > C.run * 0.85) this.runT += dt; else if (!mx || Math.sign(this.vx) !== mx) this.runT = 0; }
+      const sprint = this.runT > 0.45;
+      if (sprint && this.onGround && Math.random() < 0.4) G.FX.add({ x: this.x + 8, y: this.y + this.h - 2, vx: -this.face * 60, vy: -20, life: 0.3, max: 0.3, col: 'rgba(200,200,220,0.5)', size: 2, g: 0, drag: 0.9 });
+      const target = mx * C.run * (sprint ? 1.4 : 1);
       const acc = this.onGround ? C.accG : C.accA;
       if (this.atkT > 0 && this.onGround) this.vx = G.approach(this.vx, 0, 1400 * dt);
       else if (this.wallLock > 0) this.wallLock -= dt; // tras el impulso de pared, el mando no frena la patada
@@ -1496,20 +1541,27 @@ class Player {
     const c = this.center(), r = this.reach();
     if (this.atkDir === 'u') return { x: c.x - 30 - r * 4, y: this.y - 54 - r * 12, w: 60 + r * 8, h: 60 + r * 12 };
     if (this.atkDir === 'd') return { x: c.x - 25 - r * 3, y: this.y + this.h - 6, w: 50 + r * 6, h: 50 + r * 10 };
+    if (this.heavy) { const w = 118 + r * 20; return { x: this.face > 0 ? c.x : c.x - w, y: this.y - 10, w, h: 56 }; }
     const w = (this.atkCombo === 2 ? 76 : 66) + r * 16;
     return { x: this.face > 0 ? c.x : c.x - w, y: this.y - 4, w, h: 46 };
   }
   attackHits(room) {
-    const tot = this.atkCombo === 2 ? 0.34 : 0.26, el = tot - this.atkT;
-    if (el < 0.04 || el > 0.17) return;
-    const box = this.attackBox(), g = G.game;
-    let d = this.dmg(); if (this.atkCombo === 2) d = Math.round(d * 1.6);
+    const tot = this.heavy ? 0.4 : this.atkCombo === 2 ? 0.34 : 0.26, el = tot - this.atkT;
+    if (el < (this.heavy ? 0.06 : 0.04) || el > (this.heavy ? 0.22 : 0.17)) return;
+    const box = this.attackBox(), g = G.game, c0 = this.center();
+    let d0 = this.dmg(); if (this.heavy) d0 = Math.round(d0 * 2.6); else if (this.atkCombo === 2) d0 = Math.round(d0 * 1.6);
+    let d = d0;
     for (const e of g.hittables()) {
       if (this.hitSet.has(e) || !e.alive) continue;
       const hb = e.hurtbox(); if (!hb || !G.overlap(box, hb)) continue;
       this.hitSet.add(e);
-      const res = e.takeHit(d, this.atkDir === 'f' ? this.face : 0, this);
+      // punta de la cadena: el golpe que entra con el extremo hace más daño
+      d = d0; const tip = this.atkDir === 'f' && Math.abs(hb.x + hb.w / 2 - c0.x) > box.w * 0.62;
+      if (tip) d = Math.round(d0 * 1.5);
+      const res = e.takeHit(d, this.atkDir === 'f' ? (this.heavy ? -this.face : this.face) : 0, this);
       if (res !== false) {
+        g.addStreak(); if (tip) G.FX.text(hb.x + hb.w / 2, hb.y - 6, '¡PUNTA!', '#ff3d6e');
+        if (this.heavy) { G.FX.hitstop = Math.max(G.FX.hitstop, 0.11); G.FX.shake = 7; }
         this.gainRes(6); G.FX.hitstop = Math.max(G.FX.hitstop, 0.05);
         if (this.atkDir === 'd') { this.vy = -520; this.canDJ = true; this.airDash = true; }
         else if (this.atkDir === 'f') this.vx -= this.face * 60;
@@ -1978,7 +2030,7 @@ G.updatePickups = function (dt, room, p) {
     const d = G.dist(s.x, s.y, pc.x, pc.y);
     if (s.t > 0.4 && d < 110) { s.vx += (pc.x - s.x) / d * 1400 * dt; s.vy += (pc.y - s.y) / d * 1400 * dt; s.vx *= 0.92; s.vy *= 0.92; s.x += s.vx * dt; s.y += s.vy * dt; }
     else { s.vy += 700 * dt; const e = { x: s.x - 3, y: s.y - 3, w: 6, h: 6, vx: s.vx, vy: s.vy }; Phys.move(e, room, dt); s.x = e.x + 3; s.y = e.y + 3; s.vx = e.vx * 0.96; s.vy = e.vy; }
-    if (d < 16 && s.t > 0.25) { s.dead = 1; g.save.salt += s.v; G.Audio.sfx('salt'); }
+    if (d < 16 && s.t > 0.25) { s.dead = 1; g.save.salt += Math.round(s.v * g.streakMul()); G.Audio.sfx('salt'); }
     if (s.t > 25) s.dead = 1;
   }
   g.pickups = g.pickups.filter(s => !s.dead);
@@ -3004,7 +3056,7 @@ const g = G.game = {
   snapCam() { this.updateCam(1, true); },
   updateCam(dt, snap) {
     const p = this.player, gen = this.room.gen, W = gen.W * TILE, H = gen.H * TILE;
-    const tx = p.x + p.w / 2 + p.face * 40 + p.vx * 0.15 - G.VW / 2, ty = p.y + p.h / 2 - G.VH * 0.55 + (p.vy > 300 ? 60 : 0);
+    const tx = p.x + p.w / 2 + p.face * (p.runT > 0.45 ? 90 : 40) + p.vx * 0.15 - G.VW / 2, ty = p.y + p.h / 2 - G.VH * 0.55 + (p.vy > 300 ? 60 : 0);
     let tx2 = tx, ty2 = ty;
     if (this.boss && this.boss.alive && this.bossShown) { const b = this.boss, bx = b.cx(), by = b.cy(); if (Math.abs(by - (p.y + p.h / 2)) < 520) ty2 = G.lerp(ty, by - G.VH / 2, 0.4); if (Math.abs(bx - p.x) < G.VW) tx2 = G.lerp(tx, bx - G.VW / 2, 0.25); }
     const k = snap ? 1 : Math.min(1, dt * 6);
@@ -3028,9 +3080,11 @@ const g = G.game = {
     const go = () => { this.banner = { title: T[0], sub: T[1], t: 0, dur: 2.8, boss: 1 }; this.bossShown = true; G.Audio.sfx('roar'); };
     if (intro) this.playScene(intro, go); else go();
   },
+  addStreak() { this.streak = (this.streak || 0) + 1; this.streakT = 3.2; if (this.streak % 10 === 0) { const p = this.player; G.FX.text(p.x + 8, p.y - 20, 'RACHA x' + this.streak, '#ffd36b'); G.Audio.sfx('salt'); } },
+  streakMul() { return 1 + Math.min(1, (this.streak || 0) * 0.05); },
   onBossDefeated(b) {
     const r = this.room, gen = r.gen;
-    G.FX.hitstop = 0.4; G.FX.shake = 20; G.FX.flash = 1; G.FX.flashCol = '#fff';
+    G.FX.hitstop = 0.4; G.FX.shake = 20; G.FX.flash = 1; G.FX.flashCol = '#fff'; this.slowT = 1.4;
     G.Audio.sfx('boom'); G.Audio.boss = false;
     for (let i = 0; i < 4; i++) G.FX.burst(b.cx(), b.cy(), 30, i % 2 ? '#ffd36b' : '#fff', 380, { glow: 'rgba(255,230,160,1)' });
     for (const e of this.enemies) if (e.add && e.alive) e.die();
@@ -3231,7 +3285,8 @@ const g = G.game = {
         if (I.pressed('map')) { this.state = 'map'; break; }
         this.save.time += dt;
         if (G.FX.hitstop > 0) { G.FX.hitstop -= dt; G.FX.update(dt * 0.2); break; }
-        this.tickWorld(dt, false);
+        let wdt = dt; if (this.slowT > 0) { this.slowT -= dt; wdt = dt * 0.35; } // tiempo bala
+        this.tickWorld(wdt, false);
         break;
       }
     }
@@ -3240,6 +3295,7 @@ const g = G.game = {
     if (frozen || dt === 0) { this.updateCam(1 / 60); return; }
     const p = this.player, r = this.room;
     this.roomT += dt;
+    if (this.streakT > 0 && (this.streakT -= dt) <= 0) this.streak = 0;
     if (this.echoT > 0) this.echoT -= dt;
     if (this.windRoom) this.wind = Math.sin(this.t * 0.45) * 280 + Math.sin(this.t * 1.7) * 60; else if (!this.boss) this.wind = 0;
     p.update(dt, r);
@@ -3302,7 +3358,7 @@ const g = G.game = {
     G.FX.draw(ctx);
     ctx.restore();
     if (!G.lowFx) G.ambient(ctx, r.biome, 1 / 60, this.t, this.wind);
-    G.drawVignette(ctx);
+    G.drawVignette(ctx); G.drawNoir(ctx, this);
     if (this.echoT > 0) { ctx.fillStyle = 'rgba(90,10,30,' + Math.min(0.18, this.echoT * 0.1) + ')'; ctx.fillRect(0, 0, VW, VH); }
     if (G.FX.flash > 0) { ctx.globalAlpha = Math.min(0.7, G.FX.flash); ctx.fillStyle = G.FX.flashCol; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     G.drawHUD(ctx, this, this.t);

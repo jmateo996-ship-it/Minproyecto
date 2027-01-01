@@ -62,6 +62,7 @@ class Player {
     this.w = 16; this.h = 40; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.face = 1;
     this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.canDJ = true; this.airDash = true;
     this.dashT = 0; this.dashCD = 0; this.atkT = 0; this.atkCombo = 0; this.atkChain = 0; this.atkDir = 'f'; this.hitSet = new Set();
+    this.runT = 0; this.charge = 0; this.heavy = false;
     this.parryT = 0; this.parryCD = 0; this.iT = 0; this.hurtT = 0; this.healT = 0; this.echoHold = 0; this.echoCD = 0;
     this.slam = false; this.hook = null; this.hang = null; this.anim = 0; this.land = 0; this.dead = false; this.drop = 0;
     this.lastSafe = null; this.res = 0; this.spikeCD = 0;
@@ -82,6 +83,7 @@ class Player {
     if (G.game.auto && !G.Auto.manual) d = Math.min(d, this.hp - 1); // modo prueba: nunca muere
     if (this.parryT > 0 && opts.parryable !== false) { this.parrySuccess(opts.src); return 'parry'; }
     if (this.iT > 0 || (this.dashT > 0 && !opts.unblockable && this.dashT > C.dashT - 0.1)) return false;
+    if (G.game.streak) { G.game.streak = 0; G.game.streakT = 0; }
     this.hp -= d; this.iT = 1.1; this.hurtT = 0.3; this.slam = false; this.hook = null; this.hang = null; this.healT = 0;
     this.vx = (this.x + this.w / 2 < sx ? -1 : 1) * 240; this.vy = -330;
     G.FX.shake = 8; G.FX.hitstop = 0.08; G.FX.flash = 0.4; G.FX.flashCol = '#ff3050';
@@ -92,7 +94,7 @@ class Player {
   }
   parrySuccess(src) {
     this.parryT = 0; this.parryCD = 0; this.iT = Math.max(this.iT, 0.35);
-    this.gainRes(25); G.Audio.sfx('parry'); G.FX.hitstop = 0.12; G.FX.shake = 5;
+    this.gainRes(25); G.Audio.sfx('parry'); G.FX.hitstop = 0.12; G.FX.shake = 5; G.game.slowT = 0.9; // tiempo bala
     const c = this.center();
     G.FX.ring(c.x + this.face * 14, c.y, 6, 60, 'rgba(255,240,180,1)', 0.35, 4);
     G.FX.burst(c.x + this.face * 14, c.y, 16, '#fff2b0', 300, { glow: 'rgba(255,230,140,1)', g: 0 });
@@ -158,7 +160,20 @@ class Player {
     // ----- ataque -----
     if (this.atkT > 0) this.atkT -= dt;
     if (this.atkChain > 0) this.atkChain -= dt;
+    // latigazo cargado: mantener golpe y soltar
+    if (!locked && I.down('attack') && this.atkT <= 0 && this.dashT <= 0) {
+      this.charge += dt;
+      if (this.charge > 0.42 && !this.chargeFx) { this.chargeFx = 1; G.Audio.sfx('block'); G.FX.ring(this.x + 8, this.y + 20, 4, 30, 'rgba(255,61,110,1)', 0.3, 2); }
+    }
+    if (I.released('attack')) {
+      if (this.charge > 0.42 && !locked && this.dashT <= 0) {
+        this.heavy = true; this.atkDir = 'f'; this.atkCombo = 2; this.atkT = 0.4; this.atkChain = 0; this.hitSet.clear();
+        G.Audio.sfx('swing'); G.FX.shake = 4; if (this.onGround) this.vx = this.face * 160;
+      }
+      this.charge = 0; this.chargeFx = 0;
+    }
     if (!locked && I.pressed('attack') && this.atkT <= 0.06 && this.dashT <= 0) {
+      this.heavy = false;
       this.atkDir = up ? 'u' : (down && !this.onGround ? 'd' : 'f');
       this.atkCombo = (this.atkChain > 0 && this.atkDir === 'f') ? (this.atkCombo + 1) % 3 : 0;
       this.atkT = this.atkCombo === 2 ? 0.34 : 0.26; this.atkChain = 0.45; this.hitSet.clear(); G.Audio.sfx('swing');
@@ -196,7 +211,11 @@ class Player {
     if (this.slam) {
       this.vy = 950; this.vx = 0;
     } else if (this.dashT <= 0 && !this.hook) {
-      const target = mx * C.run;
+      // carrera con inercia: tras medio segundo corriendo, Lía esprinta
+      if (this.onGround) { if (mx && Math.sign(this.vx) === mx && Math.abs(this.vx) > C.run * 0.85) this.runT += dt; else if (!mx || Math.sign(this.vx) !== mx) this.runT = 0; }
+      const sprint = this.runT > 0.45;
+      if (sprint && this.onGround && Math.random() < 0.4) G.FX.add({ x: this.x + 8, y: this.y + this.h - 2, vx: -this.face * 60, vy: -20, life: 0.3, max: 0.3, col: 'rgba(200,200,220,0.5)', size: 2, g: 0, drag: 0.9 });
+      const target = mx * C.run * (sprint ? 1.4 : 1);
       const acc = this.onGround ? C.accG : C.accA;
       if (this.atkT > 0 && this.onGround) this.vx = G.approach(this.vx, 0, 1400 * dt);
       else if (this.wallLock > 0) this.wallLock -= dt; // tras el impulso de pared, el mando no frena la patada
@@ -274,20 +293,27 @@ class Player {
     const c = this.center(), r = this.reach();
     if (this.atkDir === 'u') return { x: c.x - 30 - r * 4, y: this.y - 54 - r * 12, w: 60 + r * 8, h: 60 + r * 12 };
     if (this.atkDir === 'd') return { x: c.x - 25 - r * 3, y: this.y + this.h - 6, w: 50 + r * 6, h: 50 + r * 10 };
+    if (this.heavy) { const w = 118 + r * 20; return { x: this.face > 0 ? c.x : c.x - w, y: this.y - 10, w, h: 56 }; }
     const w = (this.atkCombo === 2 ? 76 : 66) + r * 16;
     return { x: this.face > 0 ? c.x : c.x - w, y: this.y - 4, w, h: 46 };
   }
   attackHits(room) {
-    const tot = this.atkCombo === 2 ? 0.34 : 0.26, el = tot - this.atkT;
-    if (el < 0.04 || el > 0.17) return;
-    const box = this.attackBox(), g = G.game;
-    let d = this.dmg(); if (this.atkCombo === 2) d = Math.round(d * 1.6);
+    const tot = this.heavy ? 0.4 : this.atkCombo === 2 ? 0.34 : 0.26, el = tot - this.atkT;
+    if (el < (this.heavy ? 0.06 : 0.04) || el > (this.heavy ? 0.22 : 0.17)) return;
+    const box = this.attackBox(), g = G.game, c0 = this.center();
+    let d0 = this.dmg(); if (this.heavy) d0 = Math.round(d0 * 2.6); else if (this.atkCombo === 2) d0 = Math.round(d0 * 1.6);
+    let d = d0;
     for (const e of g.hittables()) {
       if (this.hitSet.has(e) || !e.alive) continue;
       const hb = e.hurtbox(); if (!hb || !G.overlap(box, hb)) continue;
       this.hitSet.add(e);
-      const res = e.takeHit(d, this.atkDir === 'f' ? this.face : 0, this);
+      // punta de la cadena: el golpe que entra con el extremo hace más daño
+      d = d0; const tip = this.atkDir === 'f' && Math.abs(hb.x + hb.w / 2 - c0.x) > box.w * 0.62;
+      if (tip) d = Math.round(d0 * 1.5);
+      const res = e.takeHit(d, this.atkDir === 'f' ? (this.heavy ? -this.face : this.face) : 0, this);
       if (res !== false) {
+        g.addStreak(); if (tip) G.FX.text(hb.x + hb.w / 2, hb.y - 6, '¡PUNTA!', '#ff3d6e');
+        if (this.heavy) { G.FX.hitstop = Math.max(G.FX.hitstop, 0.11); G.FX.shake = 7; }
         this.gainRes(6); G.FX.hitstop = Math.max(G.FX.hitstop, 0.05);
         if (this.atkDir === 'd') { this.vy = -520; this.canDJ = true; this.airDash = true; }
         else if (this.atkDir === 'f') this.vx -= this.face * 60;

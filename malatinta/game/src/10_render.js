@@ -393,3 +393,29 @@ G.drawDecor = function (ctx, room, cam, t) { // atrezo urbano de Puerto Carmín
 };
 G.clearRenderCaches = () => { for (const k in tileCache) delete tileCache[k]; for (const k in bgCache) delete bgCache[k]; };
 })();
+
+// ---------- capa noir: grano, barras de cine, tiempo bala y racha ----------
+let grainC = null;
+G.drawNoir = function (ctx, g) {
+  const VW = G.VW, VH = G.VH, p = g.player;
+  if (!G.lowFx) {
+    if (!grainC) { grainC = G.mkCanvas(128, 128); const x = grainC.getContext('2d'), im = x.createImageData(128, 128); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = Math.random() < 0.5 ? 38 : 0; } x.putImageData(im, 0, 0); }
+    const f = Math.floor(g.t * 24), ox = (f * 37) % 128, oy = (f * 61) % 128;
+    ctx.globalAlpha = 0.5; for (let y = -oy; y < VH; y += 128) for (let x = -ox; x < VW; x += 128) ctx.drawImage(grainC, x, y, 128, 128); ctx.globalAlpha = 1;
+  }
+  if (g.slowT > 0) { // tiempo bala: el mundo pierde el color
+    ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = Math.min(1, g.slowT * 2) * 0.85; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, VW, VH); ctx.restore();
+  }
+  const want = (g.boss && g.boss.alive && g.bossShown) || g.slowT > 0 ? 20 : 0;
+  g.bars = (g.bars || 0) + (want - (g.bars || 0)) * 0.12;
+  if (g.bars > 0.5) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, g.bars); ctx.fillRect(0, VH - g.bars, VW, g.bars); }
+  if (p && p.hp <= 1 && !p.dead) { const a = 0.25 + Math.sin(g.t * 6) * 0.12; const gr = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.7); gr.addColorStop(0, 'rgba(120,0,20,0)'); gr.addColorStop(1, 'rgba(160,0,30,' + a + ')'); ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH); }
+  if (g.streak >= 3) {
+    const k = Math.min(1, g.streakT / 3.2);
+    ctx.textAlign = 'center'; ctx.font = 'italic 700 18px Georgia, serif'; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillText('RACHA ×' + g.streak, VW / 2 + 1, 41);
+    ctx.fillStyle = g.streak >= 20 ? '#ffd36b' : '#ff3d6e'; ctx.fillText('RACHA ×' + g.streak, VW / 2, 40);
+    ctx.font = '10px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillText('fichas ×' + g.streakMul().toFixed(2), VW / 2, 53);
+    ctx.fillStyle = 'rgba(255,61,110,0.8)'; ctx.fillRect(VW / 2 - 40, 57, 80 * k, 2); ctx.textAlign = 'left';
+  }
+  if (p && p.charge > 0.15) { const c = Math.min(1, p.charge / 0.42), x = p.x + 8 - g.cam.x, y = p.y - 12 - g.cam.y; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - 14, y, 28, 4); ctx.fillStyle = c >= 1 ? '#ffd36b' : '#ff3d6e'; ctx.fillRect(x - 14, y, 28 * c, 4); }
+};
