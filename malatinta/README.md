@@ -85,3 +85,29 @@ Para Android (`com.malatinta.juego`), dentro de `malatinta/android`, ejecuta `./
 - **Rodar** en vez de parar: rodada con invulnerabilidad; si coincide con el golpe es una esquiva perfecta y activa el tiempo bala.
 - **Trago con botellas**: cada botella cura 2 vidas y se rellenan en las farolas. Los «cuencos» pasan a ser botellas extra.
 - HUD nuevo con placas inclinadas (vida, munición, Mirada, botellas y fichas) y **menú principal moderno** con tarjetas y resumen de la partida.
+
+## v1.5.0 — enemigos y jefes nuevos
+- Enemigos (`19_rivales.js`), cada uno con su propia táctica:
+  - **matón**: puñetazo con aviso, casi no retrocede;
+  - **navajero**: esquiva tus agujas saltando y se lanza con la navaja;
+  - **francotirador**: láser que te sigue, se fija y dispara, y luego cambia de sitio;
+  - **escopetero**: tras una chapa que para los disparos de frente; asoma y dispara perdigones. El tatuaje cargado atraviesa la chapa;
+  - **perros** y **ratas** en jauría;
+  - **dron**: foco de luz; si te ve, da la alarma, los demás enemigos se alertan y dispara una ráfaga;
+  - **molotov**: botellas incendiarias que dejan fuego en el suelo;
+  - **bidón**: borracho que corre a explotar encima de ti; si le disparas de lejos, revienta y daña a los demás;
+  - **cuervo**: cae en picado.
+- Los 12 jefes tienen patrones nuevos (`19_jefes.js`). Casi todos tienen un momento de **punto débil**, marcado con una diana, en el que reciben más daño:
+  - Bruno: barriles incendiarios, y se atonta si choca al embestir.
+  - Rey de las Ratas: se esconde bajo el suelo, asoma debajo de ti y llama a sus ratas.
+  - Padre Anselmo: agua bendita que quema y se teletransporta a tu espalda.
+  - Gemelas: una apunta con láser mientras la otra cruza en tijera.
+  - Mascarón: su boca abierta es el punto débil.
+  - Tenazas: la grúa tira contenedores y la pinza se atasca si falla.
+  - Vaquero de Neón: duelos al desenfundar y lazo alto o bajo.
+  - Despiezador: invisible salvo con la Mirada; sus ganchos te arrastran.
+  - Colgados: péndulos con sogas de luz.
+  - Crupier: ruleta de casillas y un farol que solo rompe el tatuaje.
+  - La Madre: rifle con mira, subasta y guardaespaldas.
+  - Bestia: tentáculos, marea de tinta y mordisco.
+- Herramientas comunes: láseres, caídas de cajas, órbitas y fuego (`G.R`). El piloto automático aprende a rodar ante los avisos.

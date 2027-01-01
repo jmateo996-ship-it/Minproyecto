@@ -294,6 +294,9 @@ const A = G.Auto = {
     if (ty < c.y - 50 && Math.abs(dx) < hb.w / 2 + 70) { if (p.onGround || p.vy < 0) this.hold('jump'); if (ty < c.y - 70) this.hold('up'); }
     if (Math.abs(dx) < hb.w / 2 + 70) this.press('attack');
     for (const s of g.shots) if (s.owner === 'enemy' && G.dist(s.x, s.y, c.x, c.y) < 60) { this.press('parry'); break; }
+    if (b.teleT > 0 && b.teleT < 0.12 && Math.abs(dx) < 170 && p.onGround) this.press('parry');
+    for (const f of G.R ? G.R.fx : []) if (f.kind === 'fall' && !f.hit && f.warn - f.t < 0.35 && Math.abs(f.x - c.x) < f.w / 2 + 14) { this.hold(f.x > c.x ? 'left' : 'right'); if (f.warn - f.t < 0.12 && p.onGround) this.press('parry'); }
+    for (const z of g.zones) if (z.t < z.warn && z.warn - z.t < 0.3 && c.x > z.x - 10 && c.x < z.x + z.w + 10 && c.y > z.y - 20 && z.w < 400) { this.hold(c.x < z.x + z.w / 2 ? 'left' : 'right'); if (z.warn - z.t < 0.12 && p.onGround) this.press('parry'); }
     if (p.res >= 66) this.hold('echo');
     else if (p.hp <= 2 && p.flasks > 0 && p.drinkT <= 0 && p.onGround && Math.abs(dx) > 140 && !this.last.heal) this.press('heal');
     // ayuda del modo prueba: si el jefe no recibe daño en un rato, un eco dirigido lo alcanza

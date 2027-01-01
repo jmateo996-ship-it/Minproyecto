@@ -269,6 +269,7 @@ G.updateShots = function (dt, room, p) {
     if (!s.noclip) {
       const tx = Math.floor(s.x / TILE), ty = Math.floor(s.y / TILE);
       if (Phys.solid(room, tx, ty)) {
+        if (s.onLand) { s.onLand(s); s.life = 0; continue; }
         if (s.kind === 'bomb' || s.kind === 'glob') { s.life = 0; G.FX.burst(s.x, s.y, 10, s.col, 180); if (s.kind === 'bomb') { G.Audio.sfx('boom'); if (G.dist(s.x, s.y, p.x + 8, p.y + 20) < 50) p.hurt(1, s.x, { parryable: false }); G.FX.ring(s.x, s.y, 4, 46, 'rgba(255,170,80,1)', 0.3); } }
         else s.life = 0;
       }
@@ -277,6 +278,8 @@ G.updateShots = function (dt, room, p) {
     if (s.owner === 'enemy') {
       if (G.overlap(box, p) && !p.dead) {
         const r = p.hurt(s.dmg || 1, s.x, { parryable: s.parryable !== false, src: s });
+        if (s.onHitP && r !== 'parry') s.onHitP(s, p);
+        if (r === 'parry' && p.rollT > 0) { s.life = 0; continue; }
         if (r === 'parry' && s.kind !== 'wave' && s.kind !== 'beam') { s.owner = 'player'; const src = s.from; if (src) { const d = Math.hypot(src.x - s.x, src.y - s.y) || 1; s.vx = (src.x + (src.w || 0) / 2 - s.x) / d * 520; s.vy = (src.y + (src.h || 0) / 2 - s.y) / d * 520; } else { s.vx = -s.vx * 1.5; s.vy = -Math.abs(s.vy); } s.grav = 0; s.dmg = Math.round(p.dmg() * 2.5); s.life = 2; s.noclip = 1; }
         else if (r !== false && s.kind !== 'wave' && s.kind !== 'beam') s.life = 0;
       }
@@ -316,6 +319,7 @@ G.drawShots = function (ctx, time) {
       ctx.fillStyle = '#ff3d6e'; ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
       continue;
     }
+    if (s.draw) { s.draw(ctx, s, time); continue; }
     const col = s.owner === 'player' ? '#fff2b0' : s.col || '#ff8060';
     if (s.kind === 'ring') { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, s.r + Math.sin(s.t * 20) * 2, 0, 7); ctx.stroke(); G.glow(ctx, s.x, s.y, s.r * 2.5, G.rgba(col.length === 7 ? col : '#ffffff', 1), 0.4); continue; }
     if (s.kind === 'wave') { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(s.x - s.r, s.y); ctx.quadraticCurveTo(s.x, s.y - s.h * 2, s.x + s.r, s.y); ctx.fill(); G.glow(ctx, s.x, s.y - 8, 30, 'rgba(255,220,160,1)', 0.5); continue; }
