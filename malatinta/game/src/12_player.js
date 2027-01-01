@@ -292,13 +292,18 @@ class Player {
   reach() { const s = G.game.save; return Math.min(G.REACH_MAX, (s && s.reach) || 0); } // eslabones de alcance recogidos
   inkMax() { return 12 + this.reach() * 3; }
   flaskMax() { return 2 + ((this.S && this.S.bowls) || 0); }
-  range() { return 300 + this.reach() * 60; }
+  range() { return 170 + this.reach() * 35; }
   fireNeedle(dir, charged) {
     const g = G.game, c = this.center(), pl = this, base = this.dmg();
-    const ang = dir === 'u' ? -Math.PI / 2 : dir === 'd' ? Math.PI / 2 : (this.face > 0 ? 0 : Math.PI);
+    let ang = dir === 'u' ? -Math.PI / 2 : dir === 'd' ? Math.PI / 2 : (this.face > 0 ? 0 : Math.PI);
+    // puntería asistida: la aguja se inclina hacia el enemigo que tienes delante (ratas, perros y bichos bajos incluidos)
+    if (dir === 'f') { let best = null, bd = 1e9; const rg = this.range();
+      for (const e of g.hittables()) { const hb = e.hurtbox && e.hurtbox(); if (!hb) continue; const ex = hb.x + hb.w / 2, ey = hb.y + hb.h / 2, dx = (ex - c.x) * this.face, dy = ey - (c.y - 4);
+        if (dx < 6 || dx > rg + 20 || Math.abs(dy) > Math.max(70, dx * 0.5)) continue; const lvl = Math.abs(dy) < hb.h / 2, d = dx + (lvl ? 0 : Math.abs(dy) * 2); if (d < bd) { bd = d; best = { dx, dy: lvl ? 0 : dy }; } }
+      if (best) ang = Math.atan2(best.dy, best.dx * this.face); }
     const spd = charged ? 540 : 800, range = charged ? this.range() * 0.9 : this.range();
     this.heavy = charged; this.atkDir = dir; this.atkCombo = 0; this.shotT = 0.08; this.aimT = 0.7; this.inkCD = 0.45; this.fireCD = charged ? 0.3 : 0.14;
-    g.shot({ owner: 'player', kind: charged ? 'tattoo' : 'needle', x: c.x + Math.cos(ang) * 16, y: c.y - 4 + Math.sin(ang) * 16, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+    g.shot({ owner: 'player', kind: charged ? 'tattoo' : 'needle', x: c.x + Math.cos(ang) * 16, y: c.y - 4 + Math.sin(ang) * 16, aimAng: ang, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
       r: charged ? 10 : 4, life: range / spd, pierce: charged, dmg: 1, ang,
       dmgFn(e) {
         let d = Math.round(base * (charged ? 2.2 : 0.55)); const hb = e.hurtbox(), pc = pl.center();

@@ -105,7 +105,7 @@ G.TitleMenu = class {
     });
     // pie
     ctx.font = '500 9px ' + FONT; ctx.fillStyle = 'rgba(244,236,242,0.45)'; ctx.textAlign = 'right';
-    ctx.fillText('v1.5 · +18 · ' + (I.lastDevice === 'touch' ? 'toca una opción' : '↑ ↓ elegir · ENTER aceptar'), W - 12, H - 10);
+    ctx.fillText('v1.5.1 · +18 · ' + (I.lastDevice === 'touch' ? 'toca una opción' : '↑ ↓ elegir · ENTER aceptar'), W - 12, H - 10);
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(255,61,110,0.9)'; ctx.font = '800 10px ' + FONT; ctx.fillText('+18', W - 40, 22);
     ctx.strokeStyle = 'rgba(255,61,110,0.9)'; ctx.lineWidth = 1.5; ctx.strokeRect(W - 45, 11, 30, 15);

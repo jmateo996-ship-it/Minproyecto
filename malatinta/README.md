@@ -111,3 +111,8 @@ Para Android (`com.malatinta.juego`), dentro de `malatinta/android`, ejecuta `./
   - La Madre: rifle con mira, subasta y guardaespaldas.
   - Bestia: tentáculos, marea de tinta y mordisco.
 - Herramientas comunes: láseres, caídas de cajas, órbitas y fuego (`G.R`). El piloto automático aprende a rodar ante los avisos.
+
+## v1.5.1 — ajustes de control
+- En táctil, el botón para hablar o usar aparece justo encima del joystick, resaltado, para pulsarlo con el mismo pulgar.
+- Disparo más corto: 170 px de base y +35 por cada mejora de alcance (antes 300 + 60).
+- Puntería asistida: la aguja se inclina hacia el enemigo que tienes delante. Así se alcanza a ratas, perros y otros enemigos bajos o un poco elevados.

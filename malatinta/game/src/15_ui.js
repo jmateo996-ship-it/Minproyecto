@@ -36,6 +36,8 @@ const Touch = G.Touch = {
     // botones anclados a su esquina y escalados: ocupan menos pantalla
     for (const q of b) { if (q.top) { q.x = W - (W - q.x) * Math.max(k, 0.85); q.r *= Math.max(k, 0.85); q.y *= Math.max(k, 0.85); continue; } q.x = W - (W - q.x) * k - 6 * (1 - k); q.y = H - (H - q.y) * k - 6 * (1 - k); q.r *= k; }
     this.stickR = 50 * k; this.knobR = 18 * k; this.idle = { x: 18 + 62 * k, y: H - 18 - 62 * k, r: 46 * k };
+    // hablar / usar: justo encima del joystick, para pulsarlo con el mismo pulgar
+    const u = b.find(q => q.a === 'use'); if (u) { u.r = Math.max(22, 30 * k); u.x = this.idle.x; u.y = this.idle.y - this.idle.r - u.r - 12; u.left = 1; }
     this.buttons = b.filter(x => !x.need || (s && s.ab[x.need]));
   },
   nearest(p, pad) { let best = null, bd = 1e9; for (const b of this.active()) { const d = G.dist(p.x, p.y, b.x, b.y) - b.r; if (d < pad && d < bd) { bd = d; best = b; } } return best; },
@@ -99,7 +101,8 @@ const Touch = G.Touch = {
     for (const b of this.active()) {
       const on = I.down(b.a);
       let dim = false;
-      if (b.a === 'heal' && p && p.res < 33) dim = true;
+      if (b.a === 'heal' && p && !(p.flasks > 0)) dim = true;
+      if (b.ctx) { ctx.globalAlpha = 1; G.glow(ctx, b.x, b.y, b.r * 2, 'rgba(255,61,110,1)', 0.35 + 0.2 * Math.sin(G.game.t * 6)); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ff3d6e'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 2, 0, 7); ctx.stroke(); }
       ctx.globalAlpha = dim ? 0.18 : (on ? 0.6 : 0.32);
       ctx.fillStyle = on ? '#ffd36b' : '#000'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.globalAlpha = dim ? 0.25 : 0.6; ctx.stroke();
