@@ -272,8 +272,10 @@ G.drawMap = function (ctx, g, time) {
   ctx.textAlign = 'center'; ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 14px ' + FONT_T; ctx.fillText('PUERTO CARMÍN', W / 2, PY + 17);
   ctx.font = '10px ' + FONT; ctx.fillStyle = '#a99cb8'; ctx.textAlign = 'right'; ctx.fillText('✕ cerrar', PX + PW - 10, PY + 16);
   for (const r of G.world.list) {
-    if (!s.visited[r.id]) continue;
+    const rev = !s.visited[r.id] && s.revealed && s.revealed[r.id];
+    if (!s.visited[r.id] && !rev) continue;
     const B = G.BIOMES[r.biome], x = ox + r.x * csx, y = oy + r.y * csy, w = r.w * csx, h = r.h * csy;
+    if (rev) { ctx.strokeStyle = '#ff3d6e'; ctx.setLineDash([3, 3]); ctx.strokeRect(x + 1, y + 1, w - 2, h - 2); ctx.setLineDash([]); ctx.fillStyle = '#8ffff0'; ctx.font = 'bold ' + Math.max(8, cs * 0.6) + 'px ' + FONT; ctx.fillText('?', x + w / 2, y + h / 2 + cs * 0.22); continue; }
     ctx.fillStyle = G.rgba(B.tile, r.id === g.room.id ? 0.95 : 0.65); ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
     ctx.strokeStyle = B.top; ctx.lineWidth = 1; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
     for (const d of r.doors) {

@@ -149,6 +149,14 @@ G.ECHOES = [
   ['Recuerdo: la risa', 'Teo se reía con la boca abierta, como un crío. Es lo que más miedo me da olvidar.']
 ];
 G.ENDINGS = {
+  sangre: [
+    'Lía no perdonó a nadie. Ni a La Madre, ni a sí misma.',
+    'El Casino Ovidia cambió de dueña esa misma noche.',
+    'Las fichas ahora llevan un corazón atravesado por un puñal.',
+    'Rufo dejó de venir a La Aguja. Sor Nieves dejó de rezar por ella.',
+    'La tinta sigue bajando al Fondo. Ahora la vende ella.',
+    'FINAL DE SANGRE — la ciudad tiene nueva Madre.'
+  ],
   normal: [
     'Lía cogió la última botella de La Madre. Le temblaban las manos. Igual que a Teo.',
     '—No quiero acordarme —dijo. Y se tatuó el último.',

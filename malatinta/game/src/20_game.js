@@ -178,12 +178,14 @@ const g = G.game = {
     this.dropSalt(b.cx(), b.cy(), r.o.boss ? 60 : 30);
     this.player.hp = Math.min(this.save.maxHp, this.player.hp + 2);
     const outro = G.SCENES[b.kind + '_out'];
-    const reward = () => {
+    const reward0 = () => {
       const rw = r.o.reward;
+      if (G.addTattoo) G.addTattoo(b.kind);
       if (rw) this.grant(rw);
       this.writeSave();
       if (b.kind === 'campana') this.later(1.5, () => this.startEnding());
     };
+    const reward = () => (r.o.boss && b.kind !== 'campana' && G.moralChoice) ? G.moralChoice(b.kind, reward0) : reward0();
     this.later(0.9, () => { if (outro) this.playScene(outro, reward); else reward(); });
   },
   grant(rw) {
@@ -325,7 +327,7 @@ const g = G.game = {
   },
   startEnding() {
     const ec = Object.keys(this.save.echoes).length;
-    this.endKind = ec >= 16 ? 'true' : 'normal';
+    this.endKind = G.pickEnding ? G.pickEnding() : (ec >= 16 ? 'true' : 'normal');
     this.save.cleared = this.endKind; this.writeSave();
     this.state = 'ending'; this.introI = 0; this.introT = 0; G.Audio.music('title');
   },
@@ -430,6 +432,7 @@ const g = G.game = {
     ctx.save(); ctx.translate(Math.round(-cam.x + sx), Math.round(-cam.y + sy));
     G.drawTiles(ctx, r, cam, this.echoT, this.t);
     G.drawDecor(ctx, r, cam, this.t);
+    if (G.drawExtras) G.drawExtras(ctx, this);
     // anillas
     for (const rg of r.gen.rings) { ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(rg.x, rg.y - 40); ctx.lineTo(rg.x, rg.y - 8); ctx.stroke(); ctx.strokeStyle = this.save.ab.hook ? '#8ffff0' : '#c9a24a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(rg.x, rg.y, 8, 0, 7); ctx.stroke(); if (this.save.ab.hook) G.glow(ctx, rg.x, rg.y, 22, 'rgba(255,90,130,1)', 0.4); }
     for (const it of this.items) this.drawItem(ctx, it);
@@ -440,11 +443,13 @@ const g = G.game = {
     this.player.draw(ctx);
     G.drawShots(ctx, this.t);
     G.FX.draw(ctx);
+    if (G.drawExtrasTop) G.drawExtrasTop(ctx, this);
     ctx.restore();
     if (!G.lowFx) G.ambient(ctx, r.biome, 1 / 60, this.t, this.wind);
     G.drawVignette(ctx); G.drawNoir(ctx, this);
     if (this.echoT > 0) { ctx.fillStyle = 'rgba(90,10,30,' + Math.min(0.18, this.echoT * 0.1) + ')'; ctx.fillRect(0, 0, VW, VH); }
     if (G.FX.flash > 0) { ctx.globalAlpha = Math.min(0.7, G.FX.flash); ctx.fillStyle = G.FX.flashCol; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
+    if (this.photoNoHud) return;
     G.drawHUD(ctx, this, this.t);
     G.Touch.draw(ctx);
     if (this.state === 'dialog' && this.dialog) this.dialog.draw(ctx, this.t);

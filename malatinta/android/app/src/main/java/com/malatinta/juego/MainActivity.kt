@@ -24,6 +24,39 @@ class GameBridge(context: Context) {
     @JavascriptInterface
     fun load(): String = prefs.getString("save", "") ?: ""
 
+    private val app = context.applicationContext
+
+    /** Vibración háptica: "ms" o patrón "a,b,c" (validado y acotado). */
+    @JavascriptInterface
+    fun vibrate(pattern: String) {
+        val parts = pattern.split(',').mapNotNull { it.trim().toLongOrNull() }.map { it.coerceIn(0, 300) }.take(8)
+        if (parts.isEmpty()) return
+        val vib = if (android.os.Build.VERSION.SDK_INT >= 31)
+            (app.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
+        else @Suppress("DEPRECATION") (app.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator)
+        if (!vib.hasVibrator()) return
+        val effect = if (parts.size == 1) android.os.VibrationEffect.createOneShot(parts[0].coerceAtLeast(1), android.os.VibrationEffect.DEFAULT_AMPLITUDE)
+        else android.os.VibrationEffect.createWaveform(longArrayOf(0) + parts.toLongArray(), -1)
+        vib.vibrate(effect)
+    }
+
+    /** Fotomatón: guarda un JPEG (data URL) en Pictures/MalaTinta. */
+    @JavascriptInterface
+    fun savePhoto(dataUrl: String): Boolean {
+        if (!dataUrl.startsWith("data:image/jpeg;base64,") || dataUrl.length > 15_000_000) return false
+        return try {
+            val bytes = android.util.Base64.decode(dataUrl.substringAfter(','), android.util.Base64.DEFAULT)
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "malatinta_${System.currentTimeMillis()}.jpg")
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                if (android.os.Build.VERSION.SDK_INT >= 29) put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/MalaTinta")
+            }
+            val uri = app.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+            app.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return false
+            true
+        } catch (e: Exception) { false }
+    }
+
     @JavascriptInterface
     fun save(data: String) {
         val clean = if (data.length > 200_000) "" else data // validación de entrada

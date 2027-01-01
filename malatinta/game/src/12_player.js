@@ -83,7 +83,7 @@ class Player {
     if (G.game.auto && !G.Auto.manual) d = Math.min(d, this.hp - 1); // modo prueba: nunca muere
     if (this.parryT > 0 && opts.parryable !== false) { this.parrySuccess(opts.src); return 'parry'; }
     if (this.iT > 0 || (this.dashT > 0 && !opts.unblockable && this.dashT > C.dashT - 0.1)) return false;
-    if (G.game.streak) { G.game.streak = 0; G.game.streakT = 0; }
+    if (G.game.loseStreak) G.game.loseStreak();
     this.hp -= d; this.iT = 1.1; this.hurtT = 0.3; this.slam = false; this.hook = null; this.hang = null; this.healT = 0;
     this.vx = (this.x + this.w / 2 < sx ? -1 : 1) * 240; this.vy = -330;
     G.FX.shake = 8; G.FX.hitstop = 0.08; G.FX.flash = 0.4; G.FX.flashCol = '#ff3050';
@@ -163,10 +163,10 @@ class Player {
     // latigazo cargado: mantener golpe y soltar
     if (!locked && I.down('attack') && this.atkT <= 0 && this.dashT <= 0) {
       this.charge += dt;
-      if (this.charge > 0.42 && !this.chargeFx) { this.chargeFx = 1; G.Audio.sfx('block'); G.FX.ring(this.x + 8, this.y + 20, 4, 30, 'rgba(255,61,110,1)', 0.3, 2); }
+      if (this.charge > (this.chargeNeed || 0.42) && !this.chargeFx) { this.chargeFx = 1; G.Audio.sfx('block'); G.FX.ring(this.x + 8, this.y + 20, 4, 30, 'rgba(255,61,110,1)', 0.3, 2); }
     }
     if (I.released('attack')) {
-      if (this.charge > 0.42 && !locked && this.dashT <= 0) {
+      if (this.charge > (this.chargeNeed || 0.42) && !locked && this.dashT <= 0) {
         this.heavy = true; this.atkDir = 'f'; this.atkCombo = 2; this.atkT = 0.4; this.atkChain = 0; this.hitSet.clear();
         G.Audio.sfx('swing'); G.FX.shake = 4; if (this.onGround) this.vx = this.face * 160;
       }
@@ -310,10 +310,11 @@ class Player {
       // punta de la cadena: el golpe que entra con el extremo hace más daño
       d = d0; const tip = this.atkDir === 'f' && Math.abs(hb.x + hb.w / 2 - c0.x) > box.w * 0.62;
       if (tip) d = Math.round(d0 * 1.5);
+      if (g.learnMod) d = g.learnMod(e, this, d);
       const res = e.takeHit(d, this.atkDir === 'f' ? (this.heavy ? -this.face : this.face) : 0, this);
       if (res !== false) {
-        g.addStreak(); if (tip) G.FX.text(hb.x + hb.w / 2, hb.y - 6, '¡PUNTA!', '#ff3d6e');
-        if (this.heavy) { G.FX.hitstop = Math.max(G.FX.hitstop, 0.11); G.FX.shake = 7; }
+        g.addStreak(); if (tip) { G.FX.text(hb.x + hb.w / 2, hb.y - 6, '¡PUNTA!', '#ff3d6e'); G.haptic && G.haptic(22); }
+        if (this.heavy) { G.FX.hitstop = Math.max(G.FX.hitstop, 0.11); G.FX.shake = 7; G.haptic && G.haptic(45); if (!e.alive && g.onHeavyKill) g.onHeavyKill(); }
         this.gainRes(6); G.FX.hitstop = Math.max(G.FX.hitstop, 0.05);
         if (this.atkDir === 'd') { this.vy = -520; this.canDJ = true; this.airDash = true; }
         else if (this.atkDir === 'f') this.vx -= this.face * 60;

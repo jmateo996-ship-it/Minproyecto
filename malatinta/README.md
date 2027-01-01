@@ -60,3 +60,20 @@ Para Android (`com.malatinta.juego`), dentro de `malatinta/android`, ejecuta `./
 - Tiempo bala: tras un bloqueo perfecto y al rematar un jefe; el mundo pierde el color.
 - Racha: cada golpe encadenado sin recibir daño sube el multiplicador de fichas (hasta ×2).
 - Capa noir: grano de película, barras de cine en jefes y tiempo bala, pulso rojo con 1 vida.
+
+## v1.3.0 — 15 novedades (`game/src/17_extras.js`, test `tests/extras.mjs`)
+1. Tatuajes: cada jefe se tatúa en Lía (ventaja pasiva) y hay 4 combinaciones. Pausa → Tatuajes.
+2. Decisiones: perdonar o rematar a los 5 jefes grandes. Rematar da fichas y daño; perdonar hace que te ayuden en El Fondo. Con 3 o más rematados llega el final de sangre (3 finales en total).
+3. La ciudad recuerda: los barrios sin limpiar se llenan de matones élite y la luz cambia con cada capítulo.
+4. Interrogatorios: un matón malherido se puede interrogar (amenazar, sobornar o mentir). Revela salas en el mapa o suelta fichas.
+5. Modo detective: 12 pistas que solo se ven con la Mirada y un tablero de corcho con 4 casos.
+6. Lluvia interactiva: charcos que reflejan a los enemigos y charcos con neón que dan chispazos cada 3 s.
+7. Jefes que aprenden: a partir del 4.º golpe igual seguido, ese golpe hace solo el 30% del daño.
+8. Casino: dados en la Bodega del Casino (T5), con 3 premios únicos, uno cada 3 victorias.
+9. Persecuciones: el incendio de las Azoteas (S2) y la riada de las Cloacas (C2), con la cámara empujada.
+10. Fotomatón: Pausa → Modo foto, con filtros Cómic, Noir y Sangre. En Android guarda en Pictures/MalaTinta.
+11. Desafío del día: sala con la semilla de la fecha y 3 oleadas. Los tiempos se guardan solo en el dispositivo.
+12. Música dinámica: la racha acelera el jazz y le añade capas.
+13. Cómics: 6 historias de 4 viñetas que se desbloquean explorando y cerrando casos.
+14. Nueva partida+: conserva vidas, tatuajes y premios; la noche es permanente y los enemigos son más duros.
+15. Vibración: distinta para racha, punta, latigazo, parada perfecta y daño; se puede desactivar en Opciones.

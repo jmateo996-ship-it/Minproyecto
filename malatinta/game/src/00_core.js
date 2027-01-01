@@ -179,7 +179,8 @@ G.Audio = {
   tick() {
     if (!this.ctx || !this.cur) return;
     const S = SCALES[this.cur] || SCALES.V, c = this.ctx;
-    const spb = 60 / (this.boss ? S.bpm * 1.5 : S.bpm) / 2;
+    const stk = (G.game && G.game.state === 'play' && G.game.streak) || 0; // la racha acelera y ensucia el jazz
+    const spb = 60 / ((this.boss ? S.bpm * 1.5 : S.bpm) * (1 + Math.min(0.3, stk * 0.015))) / 2;
     while (this.next < c.currentTime + 0.3) {
       const t = this.next, st = this.step++;
       const note = (deg, oct) => S.root * Math.pow(2, (S.sc[((deg % S.sc.length) + S.sc.length) % S.sc.length] + 12 * (oct + Math.floor(deg / S.sc.length))) / 12);
@@ -194,6 +195,8 @@ G.Audio = {
         if (st % 16 === 8) this.ep(note(3, 0), t, spb * 6, 0.045, [0, 2, 4]);
         if (Math.random() < 0.16) this.ep(note(Math.floor(Math.random() * 7), 1), T, spb * 2.5, 0.035);
       }
+      if (stk >= 10 && st % 4 === 2) this.osc('sawtooth', note(0, -1), t, spb * 0.7, 0.045, this.mg);
+      if (stk >= 20) this.noise(t, 0.03, 0.05, 8000, 'highpass', this.mg);
       this.next += spb;
     }
   }

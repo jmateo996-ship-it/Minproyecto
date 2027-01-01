@@ -417,5 +417,5 @@ G.drawNoir = function (ctx, g) {
     ctx.font = '10px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillText('fichas ×' + g.streakMul().toFixed(2), VW / 2, 53);
     ctx.fillStyle = 'rgba(255,61,110,0.8)'; ctx.fillRect(VW / 2 - 40, 57, 80 * k, 2); ctx.textAlign = 'left';
   }
-  if (p && p.charge > 0.15) { const c = Math.min(1, p.charge / 0.42), x = p.x + 8 - g.cam.x, y = p.y - 12 - g.cam.y; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - 14, y, 28, 4); ctx.fillStyle = c >= 1 ? '#ffd36b' : '#ff3d6e'; ctx.fillRect(x - 14, y, 28 * c, 4); }
+  if (p && p.charge > 0.15) { const c = Math.min(1, p.charge / (p.chargeNeed || 0.42)), x = p.x + 8 - g.cam.x, y = p.y - 12 - g.cam.y; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - 14, y, 28, 4); ctx.fillStyle = c >= 1 ? '#ffd36b' : '#ff3d6e'; ctx.fillRect(x - 14, y, 28 * c, 4); }
 };
