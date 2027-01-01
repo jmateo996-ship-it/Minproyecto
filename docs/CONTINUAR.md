@@ -89,3 +89,6 @@ Español. Arquitecto senior de juegos móviles: plan por módulos, un cambio por
 
 ### Mala Tinta v1.1.0
 Mapa, generador de niveles y salto de pared propios (ver malatinta/README.md). El modo prueba termina el juego con el final verdadero en unos 37 min simulados. AAB versionCode 2.
+
+### Mala Tinta en Cloudflare
+Worker `malatinta-pruebas` + KV `malatinta-enlaces` (https://malatinta-pruebas.exodo2942.workers.dev), con el mismo sistema de enlaces privados, panel y /privacidad que Eco de Sal. Código en `malatinta/deploy/pruebas/`. Desde `malatinta/`: `node scripts/build.mjs && python3 deploy/pruebas/deploy.py`. Enlaces: `ENLACES_OUT=~/enlaces.txt python3 deploy/pruebas/deploy.py enlaces android 5 10`. Regla permanente en `CLAUDE.md`: todos los juegos van en Cloudflare.
