@@ -254,7 +254,7 @@ g.updateInteract = function () {
   const p = this.player, c = p.center(), s = ensure();
   for (const it of this.items) {
     const d = G.dist(c.x, c.y, it.x, it.y - 20);
-    if (it.kind === 'clue' && !it.taken && this.echoT > 0 && d < 34) { it.taken = 1; s.clues[it.idx] = 1; G.Audio.sfx('pickup'); G.haptic(25); const k = G.CLUES[it.idx]; this.showToast('Pista: ' + k.n, k.t, 4.5); checkCases(); this.writeSave(); }
+    if (it.kind === 'clue' && !it.taken && d < 34) { it.taken = 1; s.clues[it.idx] = 1; G.Audio.sfx('pickup'); G.haptic(25); const k = G.CLUES[it.idx]; this.showToast('Pista: ' + k.n, k.t, 4.5); checkCases(); this.writeSave(); }
     if (it.kind === 'dice' && d < 60 && !this.auto) this.interact = { x: it.x, y: it.y - 40, label: 'Jugar a los dados', act: () => G.diceMenu() };
     if (it.kind === 'chase' && d < 50 && !this.chase && !this.auto) this.interact = { x: it.x, y: it.y - 40, label: 'Persecución', act: startChase };
   }
@@ -299,7 +299,7 @@ g.tickWorld = function (dt, frozen) {
 const baseCam = g.updateCam;
 g.updateCam = function (dt, snap) {
   baseCam.call(this, dt, snap);
-  if (this.chase) { const W = this.room.gen.W * TILE; this.cam.x = G.clamp(Math.max(this.cam.x, this.chase.x - 40), 0, Math.max(0, W - G.VW)); }
+  if (this.chase) { const W = this.room.gen.W * TILE; this.cam.x = G.clamp(Math.max(this.cam.x, this.chase.x - 40), 0, Math.max(0, W - G.VW / (G.ZOOM || 1))); }
 };
 const baseLoad = g.loadRoom;
 g.loadRoom = function (id, a, b) { this.chase = null; return baseLoad.call(this, id, a, b); };
@@ -328,7 +328,7 @@ G.drawExtrasTop = function (ctx, gg) {
 };
 const baseItem = g.drawItem;
 g.drawItem = function (ctx, it) {
-  if (it.kind === 'clue') { if (it.taken || this.echoT <= 0) return; const a = Math.min(1, this.echoT); ctx.globalAlpha = a; G.glow(ctx, it.x, it.y, 22, 'rgba(255,61,110,1)', 0.6); ctx.fillStyle = '#f3efe6'; ctx.fillRect(it.x - 6, it.y - 8, 12, 14); ctx.fillStyle = '#c0182c'; ctx.fillRect(it.x - 2, it.y - 4, 4, 4); ctx.globalAlpha = 1; return; }
+  if (it.kind === 'clue') { if (it.taken) return; const a = 0.55 + 0.35 * Math.sin(this.t * 4); ctx.globalAlpha = a; G.glow(ctx, it.x, it.y, 22, 'rgba(255,61,110,1)', 0.6); ctx.fillStyle = '#f3efe6'; ctx.fillRect(it.x - 6, it.y - 8, 12, 14); ctx.fillStyle = '#c0182c'; ctx.fillRect(it.x - 2, it.y - 4, 4, 4); ctx.globalAlpha = 1; return; }
   if (it.kind === 'dice') { ctx.fillStyle = '#1f5a3a'; ctx.fillRect(it.x - 30, it.y - 24, 60, 8); ctx.fillStyle = '#3a1a10'; ctx.fillRect(it.x - 26, it.y - 16, 4, 16); ctx.fillRect(it.x + 22, it.y - 16, 4, 16); ctx.fillStyle = '#fff'; ctx.fillRect(it.x - 8, it.y - 32, 7, 7); ctx.fillRect(it.x + 2, it.y - 31, 7, 7); ctx.fillStyle = '#111'; ctx.fillRect(it.x - 5, it.y - 29, 2, 2); ctx.fillRect(it.x + 5, it.y - 28, 2, 2); G.glow(ctx, it.x, it.y - 30, 30, 'rgba(255,211,107,1)', 0.3); return; }
   if (it.kind === 'chase') { ctx.fillStyle = '#2a2a30'; ctx.fillRect(it.x - 1, it.y - 34, 3, 34); ctx.fillStyle = '#ff3d6e'; ctx.fillRect(it.x - 12, it.y - 40, 26, 12); ctx.font = 'bold 7px sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('¡CORRE!', it.x + 1, it.y - 31); return; }
   return baseItem.call(this, ctx, it);

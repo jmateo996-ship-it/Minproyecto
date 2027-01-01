@@ -401,7 +401,7 @@ const A = G.Auto = {
     const gates = gateLeft();
     if (gates.length) {
       const q = gates[0], ab = g.save.ab;
-      if (q.type === TT.SALVIVA && ab.deep && G.dist(cx, p.y + 20, q.x * TILE + 16, q.y * TILE + 16) < 180) this.press('echo');
+      if (q.type === TT.SALVIVA && ab.deep && G.dist(cx, p.y + 20, q.x * TILE + 16, q.y * TILE + 16) < 130) { const gy = q.y * TILE + 16 - (p.y + 20); this.inkC = (this.inkC || 0) + dt; if (this.inkC < 0.75) { this.hold('attack'); if (gy < -40) this.hold('up'); else if (Math.sign(q.x * TILE + 16 - cx) !== p.face) this.hold(q.x * TILE + 16 > cx ? 'right' : 'left'); return; } this.inkC = 0; return; }
       if (this.exitT > 3) { g.openGateAt(r, q.x, q.y); G.FX.ring(q.x * TILE + 16, q.y * TILE + 16, 6, 80, 'rgba(255,220,150,1)', 0.5, 4); }
     }
     if (d.side === 'L' || d.side === 'R') {
@@ -452,8 +452,8 @@ const A = G.Auto = {
   draw(ctx) {
     const VW = G.VW, VH = G.VH, gl = this.glide;
     if (g.room && g.state === 'play') {
-      if (gl && gl.ring) { const p = g.player; ctx.strokeStyle = 'rgba(255,110,150,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x + 8 - g.cam.x, p.y + 12 - g.cam.y); ctx.lineTo(gl.ring.x - g.cam.x, gl.ring.y - g.cam.y); ctx.stroke(); }
-      if (this.beam && this.beam.t > 0) { const b = this.beam; b.t -= 1 / 60; ctx.globalAlpha = Math.max(0, b.t / 0.3); ctx.strokeStyle = '#ffd0dc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x0 - g.cam.x, b.y0 - g.cam.y); ctx.lineTo(b.x1 - g.cam.x, b.y1 - g.cam.y); ctx.stroke(); ctx.globalAlpha = 1; }
+      if (gl && gl.ring) { const p = g.player; ctx.strokeStyle = 'rgba(255,110,150,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo((p.x + 8 - g.cam.x) * G.ZOOM, (p.y + 12 - g.cam.y) * G.ZOOM); ctx.lineTo((gl.ring.x - g.cam.x) * G.ZOOM, (gl.ring.y - g.cam.y) * G.ZOOM); ctx.stroke(); }
+      if (this.beam && this.beam.t > 0) { const b = this.beam; b.t -= 1 / 60; ctx.globalAlpha = Math.max(0, b.t / 0.3); ctx.strokeStyle = '#ffd0dc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo((b.x0 - g.cam.x) * G.ZOOM, (b.y0 - g.cam.y) * G.ZOOM); ctx.lineTo((b.x1 - g.cam.x) * G.ZOOM, (b.y1 - g.cam.y) * G.ZOOM); ctx.stroke(); ctx.globalAlpha = 1; }
     }
     if (g.state === 'menu' || g.state === 'map') { this.rects = []; return; } // no tapar menús ni mapa
     const w = Math.min(272, VW - 16), h = 58, x = VW - w - 8, y = 44;

@@ -139,14 +139,14 @@ const g = G.game = {
   },
   snapCam() { this.updateCam(1, true); },
   updateCam(dt, snap) {
-    const p = this.player, gen = this.room.gen, W = gen.W * TILE, H = gen.H * TILE;
-    const tx = p.x + p.w / 2 + p.face * (p.runT > 0.45 ? 90 : 40) + p.vx * 0.15 - G.VW / 2, ty = p.y + p.h / 2 - G.VH * 0.55 + (p.vy > 300 ? 60 : 0);
+    const p = this.player, gen = this.room.gen, W = gen.W * TILE, H = gen.H * TILE, VWz = G.VW / (G.ZOOM || 1), VHz = G.VH / (G.ZOOM || 1);
+    const tx = p.x + p.w / 2 + p.face * (p.runT > 0.45 ? 90 : 40) + p.vx * 0.15 - VWz / 2, ty = p.y + p.h / 2 - VHz * 0.55 + (p.vy > 300 ? 60 : 0);
     let tx2 = tx, ty2 = ty;
-    if (this.boss && this.boss.alive && this.bossShown) { const b = this.boss, bx = b.cx(), by = b.cy(); if (Math.abs(by - (p.y + p.h / 2)) < 520) ty2 = G.lerp(ty, by - G.VH / 2, 0.4); if (Math.abs(bx - p.x) < G.VW) tx2 = G.lerp(tx, bx - G.VW / 2, 0.25); }
+    if (this.boss && this.boss.alive && this.bossShown) { const b = this.boss, bx = b.cx(), by = b.cy(); if (Math.abs(by - (p.y + p.h / 2)) < 520) ty2 = G.lerp(ty, by - VHz / 2, 0.4); if (Math.abs(bx - p.x) < VWz) tx2 = G.lerp(tx, bx - VWz / 2, 0.25); }
     const k = snap ? 1 : Math.min(1, dt * 6);
     this.cam.x += (tx2 - this.cam.x) * k; this.cam.y += (ty2 - this.cam.y) * (snap ? 1 : Math.min(1, dt * 5));
-    if (W <= G.VW) this.cam.x = (W - G.VW) / 2; else this.cam.x = G.clamp(this.cam.x, 0, W - G.VW);
-    if (H <= G.VH) this.cam.y = (H - G.VH) / 2; else this.cam.y = G.clamp(this.cam.y, 0, H - G.VH);
+    if (W <= VWz) this.cam.x = (W - VWz) / 2; else this.cam.x = G.clamp(this.cam.x, 0, W - VWz);
+    if (H <= VHz) this.cam.y = (H - VHz) / 2; else this.cam.y = G.clamp(this.cam.y, 0, H - VHz);
   },
 
   // ---------- jefes ----------
@@ -302,7 +302,7 @@ const g = G.game = {
     const tl = I.lastDevice === 'touch';
     const items = (tl ? [
       ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'Joystick arriba (baja y sube otra vez)'], ['Disparar agujas', 'DISPARO'], ['Tatuaje cargado (marca)', 'Mantén DISPARO y suelta'], ['Disparar arriba / abajo', 'Joystick + DISPARO'],
-      ['Rodar / esquiva perfecta', 'RODAR justo antes del golpe'], ['Dash', 'DASH'], ['Ancla', 'Abajo + DASH (en el aire)'], ['Mirada / Mancha', 'MIRAR (mantén para Mancha)'], ['Trago (botella: +2 vidas)', 'TRAGO'], ['Interactuar', 'Botón que aparece (HABLAR…)']
+      ['Rodar / esquiva perfecta', 'RODAR justo antes del golpe'], ['Dash', 'DASH'], ['Ancla', 'Abajo + DASH (en el aire)'], ['(sin Mirada)', '(mantén para Mancha)'], ['Trago (botella: +2 vidas)', 'TRAGO'], ['Interactuar', 'Botón que aparece (HABLAR…)']
     ] : [
       ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], ['Disparar (mantén: tatuaje)', 'X / J'], ['Rodar', 'Q / I'], ['Dash', 'Shift / C'], ['Ancla', 'Abajo + Dash (aire)'],
       ['Mirada / Mancha', 'E (mantén para Mancha)'], ['Trago (botella)', 'F'], ['Gancho', 'R'], ['Mapa / Pausa', 'M / Esc']
@@ -429,7 +429,7 @@ const g = G.game = {
     const r = this.room, cam = this.cam;
     let sx = 0, sy = 0; if (G.FX.shake > 0) { sx = (Math.random() - 0.5) * G.FX.shake; sy = (Math.random() - 0.5) * G.FX.shake; }
     G.drawBackground(ctx, r.biome, r.x * CW * TILE + cam.x, r.y * CH * TILE + cam.y, this.t);
-    ctx.save(); ctx.translate(Math.round(-cam.x + sx), Math.round(-cam.y + sy));
+    ctx.save(); ctx.scale(G.ZOOM || 1, G.ZOOM || 1); ctx.translate(Math.round(-cam.x + sx), Math.round(-cam.y + sy));
     G.drawTiles(ctx, r, cam, this.echoT, this.t);
     G.drawDecor(ctx, r, cam, this.t);
     if (G.drawExtras) G.drawExtras(ctx, this);

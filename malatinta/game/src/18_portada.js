@@ -22,9 +22,6 @@ G.hudStats = function (ctx, gg, time) {
   const im = p.inkMax(), iw = 150 / im;
   for (let i = 0; i < im; i++) { const k = G.clamp(p.ink - i, 0, 1); ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x0 + 14 + i * iw, y0 + 21, iw - 1.5, 6); if (k > 0) { ctx.fillStyle = k >= 1 ? '#e8e8f0' : 'rgba(232,232,240,0.45)'; ctx.fillRect(x0 + 14 + i * iw, y0 + 21 + 6 * (1 - k), iw - 1.5, 6 * k); } }
   // mirada (resonancia)
-  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x0 + 14, y0 + 31, 150, 3);
-  ctx.fillStyle = '#b07aff'; ctx.fillRect(x0 + 14, y0 + 31, 150 * p.res / 100, 3);
-  ctx.fillStyle = '#08040a'; ctx.fillRect(x0 + 14 + 50, y0 + 31, 1.5, 3); ctx.fillRect(x0 + 14 + 100, y0 + 31, 1.5, 3);
   // botellas y fichas
   let bx = x0 + 14; const by = y0 + 50;
   for (let i = 0; i < p.flaskMax(); i++) { const full = i < p.flasks; ctx.fillStyle = full ? '#d7263d' : 'rgba(255,255,255,0.15)'; ctx.fillRect(bx + 2, by, 6, 9); ctx.fillRect(bx + 3.5, by - 3, 3, 3); ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; ctx.strokeRect(bx + 2, by, 6, 9); bx += 11; }
@@ -105,7 +102,7 @@ G.TitleMenu = class {
     });
     // pie
     ctx.font = '500 9px ' + FONT; ctx.fillStyle = 'rgba(244,236,242,0.45)'; ctx.textAlign = 'right';
-    ctx.fillText('v1.5.1 · +18 · ' + (I.lastDevice === 'touch' ? 'toca una opción' : '↑ ↓ elegir · ENTER aceptar'), W - 12, H - 10);
+    ctx.fillText('v1.6 · +18 · ' + (I.lastDevice === 'touch' ? 'toca una opción' : '↑ ↓ elegir · ENTER aceptar'), W - 12, H - 10);
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(255,61,110,0.9)'; ctx.font = '800 10px ' + FONT; ctx.fillText('+18', W - 40, 22);
     ctx.strokeStyle = 'rgba(255,61,110,0.9)'; ctx.lineWidth = 1.5; ctx.strokeRect(W - 45, 11, 30, 15);

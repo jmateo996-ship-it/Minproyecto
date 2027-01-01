@@ -11,7 +11,7 @@ const Phys = G.Phys = {
     if (v === -1) return !!(who && who.contain);
     return G.isSolidType(v);
   },
-  oneway(room, tx, ty) { const v = this.tile(room, tx, ty); return v === TT.PLAT || (v === TT.SILENT && G.game && G.game.echoT > 0); },
+  oneway(room, tx, ty) { const v = this.tile(room, tx, ty); return v === TT.PLAT || v === TT.SILENT; },
   move(e, room, dt) {
     const r = { hitX: 0, hitY: 0, ground: false, ceil: false };
     // X
@@ -315,7 +315,7 @@ class Player {
       onHit(e, res) {
         if (res === false) return;
         g.addStreak(); pl.gainRes(4); G.FX.hitstop = Math.max(G.FX.hitstop, charged ? 0.09 : 0.03);
-        if (this.close) { G.FX.text(e.x + (e.w || 20) / 2, e.y - 8, '¡A QUEMARROPA!', '#ff3d6e'); G.haptic && G.haptic(22); }
+        if (this.close && g.t - (g.qrT || -9) > 1.2) { g.qrT = g.t; G.FX.text(e.x + (e.w || 20) / 2, e.y - 8, '¡A QUEMARROPA!', '#ff3d6e'); G.haptic && G.haptic(22); }
         if (charged) { e.markUntil = g.t + 6; G.FX.text(e.x + (e.w || 20) / 2, e.y - 18, 'MARCADO', '#ffd36b'); G.FX.shake = 6; G.haptic && G.haptic(45); }
         if (!e.alive && e.markUntil > g.t) { const hb = e.hurtbox ? e.hurtbox() : null, x = hb ? hb.x + hb.w / 2 : e.x, y = hb ? hb.y + hb.h / 2 : e.y; e.markUntil = 0;
           G.FX.ring(x, y, 8, 80, 'rgba(255,61,110,1)', 0.4, 4); G.FX.burst(x, y, 24, '#1a0a14', 260); G.Audio.sfx('boom'); g.areaDamage(x, y, 80, Math.round(base * 1.4), pl); }
@@ -403,7 +403,8 @@ class Player {
 G.Player = Player;
 
 // ---------- dibujo de Iru ----------
-G.drawIru = function (ctx, p) { // Lía "Aguja": abrigo de cuero, coleta, tatuajes y cadena con candado
+G.drawIru = function (ctx, p) { // Lía "Aguja" (el diseño nuevo está en 22_tinta.js)
+  if (G.drawLia) { G.drawLia(ctx, p); G.drawGunArm(ctx, p); return; }
   const f = p.face, cx = p.x + p.w / 2, fy = p.y + p.h, t = p.anim;
   const running = p.onGround && Math.abs(p.vx) > 30 && p.atkT <= 0, air = !p.onGround && !p.hang;
   const ph = t * 13;

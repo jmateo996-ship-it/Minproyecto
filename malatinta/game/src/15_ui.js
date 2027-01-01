@@ -24,11 +24,10 @@ const Touch = G.Touch = {
     const W = G.VW, H = G.VH, s = G.game && G.game.save, k = this.scale();
     const b = [
       { a: 'attack', x: W - 52, y: H - 58, r: 31, label: 'DISPARO' },
-      { a: 'echo', x: W - 122, y: H - 40, r: 28, label: 'MIRAR' },
       { a: 'dash', x: W - 118, y: H - 108, r: 24, label: 'DASH', need: 'dash' },
       { a: 'use', x: W - 50, y: H - 128, r: 24, label: '', ctx: 1 },
-      { a: 'parry', x: W - 186, y: H - 34, r: 22, label: 'RODAR' },
-      { a: 'heal', x: W - 240, y: H - 34, r: 22, label: 'TRAGO' },
+      { a: 'parry', x: W - 124, y: H - 38, r: 26, label: 'RODAR' },
+      { a: 'heal', x: W - 186, y: H - 32, r: 22, label: 'TRAGO' },
       { a: 'hook', x: W - 50, y: H - 190, r: 22, label: 'GANCHO', need: 'hook' },
       { a: 'pause', x: W - 24, y: 22, r: 16, label: 'II', top: 1 },
       { a: 'map', x: W - 64, y: 22, r: 16, label: 'MAPA', top: 1 }
@@ -225,7 +224,7 @@ G.drawHUD = function (ctx, g, time) {
   // aviso de interacción
   if (g.interact) {
     const it = g.interact, a = 0.7 + 0.3 * Math.sin(time * 5);
-    const sx = it.x - g.cam.x, sy = it.y - g.cam.y - 46;
+    const sx = (it.x - g.cam.x) * (G.ZOOM || 1), sy = (it.y - g.cam.y) * (G.ZOOM || 1) - 56;
     ctx.globalAlpha = a; panel(ctx, sx - 50, sy - 12, 100, 20, 0.8); ctx.globalAlpha = 1;
     ctx.fillStyle = '#ffd36b'; ctx.textAlign = 'center'; ctx.font = 'bold 10px ' + FONT;
     ctx.fillText((I.lastDevice === 'touch' ? '' : (I.lastDevice === 'pad' ? '↑ ' : '↑ / W ')) + it.label + (I.lastDevice === 'touch' ? ' ▸' : ''), sx, sy + 2);
@@ -252,10 +251,16 @@ G.drawHUD = function (ctx, g, time) {
   // rótulo de zona / jefe
   if (g.banner) {
     const b = g.banner, k = Math.min(1, b.t * 2, (b.dur - b.t) * 1.5);
-    ctx.globalAlpha = Math.max(0, k); ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, G.VH * 0.32, G.VW, 64);
-    ctx.fillStyle = b.boss ? '#ff8a6a' : '#fff3d8'; ctx.font = 'bold ' + (b.boss ? 24 : 22) + 'px ' + FONT_T; ctx.fillText(b.title, G.VW / 2, G.VH * 0.32 + 30);
-    ctx.fillStyle = '#d8cfe0'; ctx.font = 'italic 12px ' + FONT; ctx.fillText(b.sub, G.VW / 2, G.VH * 0.32 + 50);
+    // cartela de cómic inclinada que entra deslizando
+    const sl = (1 - Math.min(1, b.t * 4)) * -260, W = G.VW, x = W - 30 - 300 + sl * -1, y = b.boss ? G.VH * 0.24 : 60;
+    ctx.globalAlpha = Math.max(0, k); ctx.save(); ctx.translate(b.boss ? W / 2 : x + 150, y); ctx.rotate(-0.05);
+    ctx.font = '900 ' + (b.boss ? 26 : 20) + 'px system-ui, sans-serif'; const tw = Math.max(ctx.measureText(b.title.toUpperCase()).width, 180) + 40;
+    ctx.fillStyle = '#07060a'; ctx.fillRect(-tw / 2 + 5, -20, tw, b.boss ? 66 : 56);
+    ctx.fillStyle = b.boss ? '#d7263d' : '#f2d36b'; ctx.fillRect(-tw / 2, -25, tw, b.boss ? 66 : 56); ctx.strokeStyle = '#07060a'; ctx.lineWidth = 3; ctx.strokeRect(-tw / 2, -25, tw, b.boss ? 66 : 56);
+    ctx.textAlign = 'center'; ctx.fillStyle = b.boss ? '#fff' : '#07060a'; ctx.fillText(b.title.toUpperCase(), 0, b.boss ? 6 : 2);
+    ctx.font = 'italic 600 11px system-ui, sans-serif'; ctx.fillStyle = b.boss ? '#ffe0e6' : '#3a2a10'; ctx.fillText(b.sub, 0, b.boss ? 28 : 21);
+    if (b.boss) { ctx.font = 'italic 900 16px system-ui, sans-serif'; ctx.fillStyle = '#ffd400'; ctx.strokeStyle = '#07060a'; ctx.lineWidth = 4; ctx.strokeText('VS', -tw / 2 - 6, -20); ctx.fillText('VS', -tw / 2 - 6, -20); }
+    ctx.restore();
     ctx.globalAlpha = 1;
   }
   // frase corta (bark)

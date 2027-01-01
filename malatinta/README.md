@@ -116,3 +116,19 @@ Para Android (`com.malatinta.juego`), dentro de `malatinta/android`, ejecuta `./
 - En táctil, el botón para hablar o usar aparece justo encima del joystick, resaltado, para pulsarlo con el mismo pulgar.
 - Disparo más corto: 170 px de base y +35 por cada mejora de alcance (antes 300 + 60).
 - Puntería asistida: la aguja se inclina hacia el enemigo que tienes delante. Así se alcanza a ratas, perros y otros enemigos bajos o un poco elevados.
+
+## v1.6.0 — estilo cómic negro, sin Mirada
+- **Sin Mirada**: se quitan el botón MIRAR, su barra y el «canto».
+  - Los muros de **tinta viva** se disuelven con el tatuaje cargado (hace falta la habilidad «Tinta viva»).
+  - Los andamios (antes ocultos) se ven siempre.
+  - Las pistas se recogen sin Mirada.
+  - Al Despiezador se le ve mientras está marcado.
+- **Nuevo aspecto** (`22_tinta.js`):
+  - cámara más cercana (×1,3);
+  - mundo en siluetas de tinta negra, sin juntas de baldosa, con contorno de neón propio de cada distrito, rayado y ventanas iluminadas;
+  - barreras nuevas: cinta policial, tablones clavados, persiana con candado y muro de tinta con tatuajes;
+  - cristales rotos y alambre de espino en lugar de pinchos;
+  - pasarelas de escalera de incendios;
+  - trama de puntos en el fondo y viñeta de cómic.
+- **Onomatopeyas** (¡BLAM!, ¡CRAC!, ¡BUUM!, ¡AGH!, ¡KO!), **bocadillos** sobre quien habla, cartelas amarillas de narrador y cartelas inclinadas al entrar en un distrito o empezar un jefe («VS»).
+- **Lía rediseñada**: capucha roja bajo chaqueta de cuero con tachuelas, pañuelo de calavera, falda, mallas de rejilla y botas de plataforma. Ya no tiene coleta ni abrigo al viento.
