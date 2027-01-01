@@ -254,7 +254,7 @@ const A = G.Auto = {
     if (this.goal && this.goal.id === r.id && this.goalDone(r)) { this.goal = this.pickGoal(); this.plan = null; }
     // curarse si hace falta y no hay peligro
     const foe = this.nearFoe();
-    if (p.hp <= 2 && p.res >= 33 && !foe && p.onGround) { this.hold('heal'); return; }
+    if (p.hp <= 2 && p.flasks > 0 && p.drinkT <= 0 && !foe && p.onGround && !this.last.heal) { this.press('heal'); return; }
     if (foe && this.fightT < 4) { this.fightT += dt; this.attackFoe(foe); return; }
     if (foe && this.fightT >= 4) { // ayuda del modo prueba: el enemigo que bloquea el paso cae con un eco dirigido
       const c = p.center(); this.beam = { x0: c.x, y0: c.y, x1: foe.x + foe.w / 2, y1: foe.y + foe.h / 2, t: 0.3 };
@@ -295,7 +295,7 @@ const A = G.Auto = {
     if (Math.abs(dx) < hb.w / 2 + 70) this.press('attack');
     for (const s of g.shots) if (s.owner === 'enemy' && G.dist(s.x, s.y, c.x, c.y) < 60) { this.press('parry'); break; }
     if (p.res >= 66) this.hold('echo');
-    else if (p.hp <= 2 && p.res >= 33 && p.onGround && Math.abs(dx) > 140) this.hold('heal');
+    else if (p.hp <= 2 && p.flasks > 0 && p.drinkT <= 0 && p.onGround && Math.abs(dx) > 140 && !this.last.heal) this.press('heal');
     // ayuda del modo prueba: si el jefe no recibe daño en un rato, un eco dirigido lo alcanza
     const hp = b.hittables().reduce((s, h) => s + (h.hp || 0), 0) + (b.hp || 0);
     if (hp < this.bossHp - 0.1) this.bossT = 0; else this.bossT += dt;

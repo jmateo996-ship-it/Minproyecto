@@ -12,7 +12,7 @@ const T = (type, id, lx, ly) => page.evaluate(({ type, id, lx, ly }) => {
   const t = new Touch({ identifier: id, target: c, clientX: r.left + lx / G.VW * r.width, clientY: r.top + ly / G.VH * r.height });
   c.dispatchEvent(new TouchEvent(type, { changedTouches: [t], touches: type === 'touchend' ? [] : [t], cancelable: true, bubbles: true }));
 }, { type, id, lx, ly });
-const st = () => page.evaluate(() => { const p = G.game.player; return { vy: p.vy, ground: p.onGround, atk: p.atkT, x: p.x, echo: G.game.echoT, cur: { ...G.Input.cur } }; });
+const st = () => page.evaluate(() => { const p = G.game.player; return { vy: p.vy, ground: p.onGround, atk: p.shotT + p.atkT, x: p.x, echo: G.game.echoT, cur: { ...G.Input.cur } }; });
 const res = [];
 const W = await page.evaluate(() => G.VW), H = 360;
 const btn = a => page.evaluate(a => { const b = G.Touch.active().find(b => b.a === a); return b && [b.x, b.y]; }, a);
@@ -34,7 +34,7 @@ res.push(['GOLPE donde estaba SALTO (abajo a la derecha)', pos.attack[0] === big
 res.push(['ECO donde estaba GOLPE (a su izquierda, abajo)', pos.echo[0] < pos.attack[0] && pos.echo[1] > pos.attack[1]]);
 res.push(['CURAR antes de PARAR', pos.heal[0] < pos.parry[0] && pos.heal[1] === pos.parry[1]]);
 res.push(['sin botón SALTO', !(await btn('jump'))]);
-await T('touchstart', 3, ...pos.attack); await page.waitForTimeout(60); s = await st(); res.push(['GOLPE ataca', s.atk > 0]); await T('touchend', 3, ...pos.attack);
+await T('touchstart', 3, ...pos.attack); await page.waitForTimeout(60); s = await st(); res.push(['DISPARO dispara', s.atk > 0]); await T('touchend', 3, ...pos.attack);
 await page.waitForTimeout(300);
 await T('touchstart', 4, ...pos.echo); await page.waitForTimeout(100); await T('touchend', 4, ...pos.echo); await page.waitForTimeout(60); s = await st(); res.push(['ECO emite eco', s.echo > 0]);
 // 4) botón contextual junto a la campana; joystick arriba ya NO interactúa

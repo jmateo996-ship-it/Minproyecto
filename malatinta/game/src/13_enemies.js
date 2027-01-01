@@ -283,7 +283,12 @@ G.updateShots = function (dt, room, p) {
     } else {
       for (const e of g.hittables()) {
         if (!e.alive) continue; const hb = e.hurtbox(); if (!hb) continue;
-        if (G.overlap(box, hb)) { e.takeHit(s.dmg, Math.sign(s.vx), { x: s.x, y: s.y }); s.life = 0; break; }
+        if (s.hitSet && s.hitSet.has(e)) continue;
+        if (G.overlap(box, hb)) {
+          const d = s.dmgFn ? s.dmgFn(e) : s.dmg, res = e.takeHit(d, s.kind === 'tattoo' ? 0 : Math.sign(s.vx), { x: s.x - Math.sign(s.vx) * 30, y: s.y });
+          if (s.onHit) s.onHit(e, res);
+          if (s.pierce) (s.hitSet || (s.hitSet = new Set())).add(e); else { s.life = 0; G.FX.burst(s.x, s.y, 5, '#1a0a14', 120, { g: 0, life: 0.25 }); break; }
+        }
       }
     }
   }
@@ -303,6 +308,14 @@ G.drawShots = function (ctx, time) {
     else { const col = z.col || '#ffd0a0'; ctx.fillStyle = col; ctx.globalAlpha = 0.85; if (z.draw) z.draw(ctx, z); else ctx.fillRect(z.x, z.y, z.w, z.h); ctx.globalAlpha = 1; G.glow(ctx, z.x + z.w / 2, z.y + z.h / 2, Math.max(z.w, z.h) * 0.7, 'rgba(255,200,150,1)', 0.4); }
   }
   for (const s of g.shots) {
+    if (s.kind === 'needle' || s.kind === 'tattoo') {
+      const L = s.kind === 'tattoo' ? 18 : 12, ca = Math.cos(s.ang), sa = Math.sin(s.ang);
+      if (s.kind === 'tattoo') { G.glow(ctx, s.x, s.y, 26, 'rgba(255,61,110,1)', 0.7); ctx.fillStyle = '#12060c'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); ctx.strokeStyle = '#ff3d6e'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#ff3d6e'; ctx.fillRect(s.x - 2, s.y - 4, 4, 6); }
+      ctx.strokeStyle = 'rgba(20,6,14,0.6)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(s.x - ca * L * 1.6, s.y - sa * L * 1.6); ctx.lineTo(s.x, s.y); ctx.stroke();
+      ctx.strokeStyle = '#e8e8f0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(s.x - ca * L, s.y - sa * L); ctx.lineTo(s.x, s.y); ctx.stroke();
+      ctx.fillStyle = '#ff3d6e'; ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
+      continue;
+    }
     const col = s.owner === 'player' ? '#fff2b0' : s.col || '#ff8060';
     if (s.kind === 'ring') { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, s.r + Math.sin(s.t * 20) * 2, 0, 7); ctx.stroke(); G.glow(ctx, s.x, s.y, s.r * 2.5, G.rgba(col.length === 7 ? col : '#ffffff', 1), 0.4); continue; }
     if (s.kind === 'wave') { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(s.x - s.r, s.y); ctx.quadraticCurveTo(s.x, s.y - s.h * 2, s.x + s.r, s.y); ctx.fill(); G.glow(ctx, s.x, s.y - 8, 30, 'rgba(255,220,160,1)', 0.5); continue; }

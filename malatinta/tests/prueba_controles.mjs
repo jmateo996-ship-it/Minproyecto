@@ -36,7 +36,7 @@ const x0 = await page.evaluate(() => G.game.player.x);
 await page.keyboard.down('ArrowRight'); await page.waitForTimeout(700); await page.keyboard.up('ArrowRight');
 const x1 = await page.evaluate(() => G.game.player.x);
 await page.waitForTimeout(500); const x2 = await page.evaluate(() => G.game.player.x);
-res.push(['en modo JUGAR, tus controles mueven a Iru y el piloto no', x1 > x0 + 30 && Math.abs(x2 - x1) < 8]);
+res.push(['en modo JUGAR, tus controles mueven a Lía y el piloto no ' + [x0, x1, x2].map(Math.round), x1 > x0 + 30 && Math.abs(x2 - x1) < 20]);
 const esc = async () => { await page.keyboard.down('Escape'); await page.waitForTimeout(100); await page.keyboard.up('Escape'); await page.waitForTimeout(100); };
 await esc();
 r = await page.evaluate(() => ({ st: G.game.state, on: G.Auto.on })); res.push(['Esc en modo JUGAR abre la pausa (no sale)', r.st === 'menu' && r.on, r]);

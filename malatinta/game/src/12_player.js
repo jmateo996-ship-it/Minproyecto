@@ -63,6 +63,7 @@ class Player {
     this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.canDJ = true; this.airDash = true;
     this.dashT = 0; this.dashCD = 0; this.atkT = 0; this.atkCombo = 0; this.atkChain = 0; this.atkDir = 'f'; this.hitSet = new Set();
     this.runT = 0; this.charge = 0; this.heavy = false;
+    this.ink = 12; this.inkCD = 0; this.fireCD = 0; this.shotT = 0; this.aimT = 0; this.aim = 'f'; this.rollT = 0; this.rollCD = 0; this.rollDir = 1; this.drinkT = 0; this.flasks = this.flaskMax();
     this.parryT = 0; this.parryCD = 0; this.iT = 0; this.hurtT = 0; this.healT = 0; this.echoHold = 0; this.echoCD = 0;
     this.slam = false; this.hook = null; this.hang = null; this.anim = 0; this.land = 0; this.dead = false; this.drop = 0;
     this.lastSafe = null; this.res = 0; this.spikeCD = 0;
@@ -98,7 +99,7 @@ class Player {
     const c = this.center();
     G.FX.ring(c.x + this.face * 14, c.y, 6, 60, 'rgba(255,240,180,1)', 0.35, 4);
     G.FX.burst(c.x + this.face * 14, c.y, 16, '#fff2b0', 300, { glow: 'rgba(255,230,140,1)', g: 0 });
-    G.FX.text(c.x, c.y - 30, '¡PARADA!', '#ffe9a0');
+    G.FX.text(c.x, c.y - 30, '¡ESQUIVA PERFECTA!', '#ffe9a0');
     G.game.stats.parries = (G.game.stats.parries || 0) + 1;
     if (src && src.onParried) src.onParried(this);
   }
@@ -129,10 +130,14 @@ class Player {
     }
     if (!locked && I.pressed('hook') && this.has('hook') && !this.hook) this.tryHook(room, null);
 
-    // ----- parada -----
-    if (!locked && I.pressed('parry') && this.parryCD <= 0) {
-      this.parryT = 0.2 + (this.S.up.parry ? 0.08 : 0); this.parryCD = 0.5; G.Audio.sfx('block');
+    // ----- rodada (esquiva): los primeros instantes son esquiva perfecta -----
+    if (this.rollCD > 0) this.rollCD -= dt;
+    if (!locked && I.pressed('parry') && this.rollCD <= 0 && this.onGround && this.rollT <= 0) {
+      this.rollT = 0.3; this.rollCD = 0.55; this.rollDir = mx || this.face; this.face = this.rollDir;
+      this.parryT = 0.14 + (this.S.up.parry ? 0.06 : 0); this.iT = Math.max(this.iT, 0.3); G.Audio.sfx('dash');
+      G.FX.burst(this.x + 8, this.y + this.h, 6, 'rgba(255,255,255,0.4)', 90, { g: 0, life: 0.3 });
     }
+    if (this.rollT > 0) { this.rollT -= dt; this.vx = this.rollDir * 330; this.wallLock = Math.max(this.wallLock || 0, dt * 1.5); }
     // ----- eco / canto -----
     if (!locked && I.down('echo')) {
       this.echoHold += dt;
@@ -141,13 +146,13 @@ class Player {
       if (this.echoHold > 0 && this.echoHold <= 0.5 && this.echoCD <= 0 && !this.cantoDone) { g.echo(this); this.echoCD = 0.7; }
       this.echoHold = 0; this.cantoDone = false;
     }
-    // ----- curar -----
-    if (!locked && I.down('heal') && this.onGround && this.res >= 33 && this.hp < this.S.maxHp && this.dashT <= 0) {
-      this.healT += dt; this.vx *= 0.8;
-      if (Math.random() < 0.4) G.FX.add({ x: this.x + Math.random() * 16, y: this.y + 40, vx: 0, vy: -60, life: 0.6, max: 0.6, col: '#ffc07a', size: 2, g: 0, glow: 'rgba(255,170,90,1)', drag: 1 });
-      if (this.healT >= (this.S.up.heal ? 0.45 : 0.75)) { this.healT = 0; this.res -= 33; this.hp++; G.Audio.sfx('heal'); G.FX.ring(this.x + 8, this.y + 20, 5, 40, 'rgba(255,170,90,1)', 0.5); G.FX.text(this.x + 8, this.y - 10, '+1', '#ffc07a'); }
+    // ----- trago: una botella cura 2 vidas; se rellenan en las farolas -----
+    if (this.drinkT > 0) {
+      this.drinkT -= dt; this.vx *= 0.8;
+      if (this.drinkT <= 0) { this.flasks--; this.hp = Math.min(this.S.maxHp, this.hp + 2); G.Audio.sfx('heal'); G.FX.ring(this.x + 8, this.y + 20, 5, 40, 'rgba(255,61,110,1)', 0.5); G.FX.text(this.x + 8, this.y - 10, '+2 ♥', '#ff3d6e'); G.haptic && G.haptic(30); }
       this.ropes(dt); this.physics(dt, room, 0, false, false); return;
-    } else this.healT = 0;
+    }
+    if (!locked && I.pressed('heal') && this.onGround && this.flasks > 0 && this.hp < this.S.maxHp && this.dashT <= 0) { this.drinkT = this.S.up.heal ? 0.35 : 0.55; G.Audio.sfx('ui'); }
 
     // ----- dash / golpe de campana -----
     if (!locked && I.pressed('dash')) {
@@ -160,26 +165,22 @@ class Player {
     // ----- ataque -----
     if (this.atkT > 0) this.atkT -= dt;
     if (this.atkChain > 0) this.atkChain -= dt;
-    // latigazo cargado: mantener golpe y soltar
-    if (!locked && I.down('attack') && this.atkT <= 0 && this.dashT <= 0) {
+    // ----- máquina de tatuar: agujas de tinta (munición que se recarga) y tatuaje cargado que marca -----
+    if (this.fireCD > 0) this.fireCD -= dt; if (this.shotT > 0) this.shotT -= dt; if (this.aimT > 0) this.aimT -= dt;
+    if (this.inkCD > 0) this.inkCD -= dt; else if (this.ink < this.inkMax()) this.ink = Math.min(this.inkMax(), this.ink + dt * 7);
+    this.aim = up ? 'u' : (down && !this.onGround ? 'd' : 'f');
+    if (!locked && I.pressed('attack') && this.fireCD <= 0 && this.dashT <= 0 && this.rollT <= 0) {
+      if (this.ink >= 1) { this.ink -= 1; this.fireNeedle(this.aim, false); }
+      else if (this.fireCD <= 0) { this.fireCD = 0.25; G.Audio.sfx('block'); G.FX.text(this.x + 8, this.y - 12, 'SIN TINTA', '#a99cb8'); }
+    }
+    if (!locked && I.down('attack') && this.dashT <= 0 && this.rollT <= 0) {
       this.charge += dt;
-      if (this.charge > (this.chargeNeed || 0.42) && !this.chargeFx) { this.chargeFx = 1; G.Audio.sfx('block'); G.FX.ring(this.x + 8, this.y + 20, 4, 30, 'rgba(255,61,110,1)', 0.3, 2); }
+      if (this.charge > (this.chargeNeed || 0.42) + 0.15 && !this.chargeFx) { this.chargeFx = 1; G.Audio.sfx('block'); G.FX.ring(this.x + 8, this.y + 20, 4, 30, 'rgba(255,61,110,1)', 0.3, 2); }
     }
     if (I.released('attack')) {
-      if (this.charge > (this.chargeNeed || 0.42) && !locked && this.dashT <= 0) {
-        this.heavy = true; this.atkDir = 'f'; this.atkCombo = 2; this.atkT = 0.4; this.atkChain = 0; this.hitSet.clear();
-        G.Audio.sfx('swing'); G.FX.shake = 4; if (this.onGround) this.vx = this.face * 160;
-      }
+      if (this.charge > (this.chargeNeed || 0.42) + 0.15 && !locked && this.ink >= 3) { this.ink -= 3; this.fireNeedle(this.aim, true); }
       this.charge = 0; this.chargeFx = 0;
     }
-    if (!locked && I.pressed('attack') && this.atkT <= 0.06 && this.dashT <= 0) {
-      this.heavy = false;
-      this.atkDir = up ? 'u' : (down && !this.onGround ? 'd' : 'f');
-      this.atkCombo = (this.atkChain > 0 && this.atkDir === 'f') ? (this.atkCombo + 1) % 3 : 0;
-      this.atkT = this.atkCombo === 2 ? 0.34 : 0.26; this.atkChain = 0.45; this.hitSet.clear(); G.Audio.sfx('swing');
-      if (this.onGround && this.atkDir === 'f') this.vx = this.face * (this.atkCombo === 2 ? 220 : 90);
-    }
-    if (this.atkT > 0) this.attackHits(room);
 
     if (this.dashT > 0) {
       this.dashT -= dt; this.vx = this.face * C.dashV; this.vy = 0;
@@ -289,6 +290,38 @@ class Player {
     G.game.areaDamage(c.x, this.y + this.h - 10, 80, Math.round(this.dmg() * 1.5), this);
   }
   reach() { const s = G.game.save; return Math.min(G.REACH_MAX, (s && s.reach) || 0); } // eslabones de alcance recogidos
+  inkMax() { return 12 + this.reach() * 3; }
+  flaskMax() { return 2 + ((this.S && this.S.bowls) || 0); }
+  range() { return 300 + this.reach() * 60; }
+  fireNeedle(dir, charged) {
+    const g = G.game, c = this.center(), pl = this, base = this.dmg();
+    const ang = dir === 'u' ? -Math.PI / 2 : dir === 'd' ? Math.PI / 2 : (this.face > 0 ? 0 : Math.PI);
+    const spd = charged ? 540 : 800, range = charged ? this.range() * 0.9 : this.range();
+    this.heavy = charged; this.atkDir = dir; this.atkCombo = 0; this.shotT = 0.08; this.aimT = 0.7; this.inkCD = 0.45; this.fireCD = charged ? 0.3 : 0.14;
+    g.shot({ owner: 'player', kind: charged ? 'tattoo' : 'needle', x: c.x + Math.cos(ang) * 16, y: c.y - 4 + Math.sin(ang) * 16, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      r: charged ? 10 : 4, life: range / spd, pierce: charged, dmg: 1, ang,
+      dmgFn(e) {
+        let d = Math.round(base * (charged ? 2.2 : 0.55)); const hb = e.hurtbox(), pc = pl.center();
+        this.close = hb && G.dist(hb.x + hb.w / 2, hb.y + hb.h / 2, pc.x, pc.y) < 80;
+        if (this.close) d = Math.round(d * 1.5);
+        if (e.markUntil > g.t) d = Math.round(d * 1.6);
+        return g.learnMod ? g.learnMod(e, pl, d) : d;
+      },
+      onHit(e, res) {
+        if (res === false) return;
+        g.addStreak(); pl.gainRes(4); G.FX.hitstop = Math.max(G.FX.hitstop, charged ? 0.09 : 0.03);
+        if (this.close) { G.FX.text(e.x + (e.w || 20) / 2, e.y - 8, '¡A QUEMARROPA!', '#ff3d6e'); G.haptic && G.haptic(22); }
+        if (charged) { e.markUntil = g.t + 6; G.FX.text(e.x + (e.w || 20) / 2, e.y - 18, 'MARCADO', '#ffd36b'); G.FX.shake = 6; G.haptic && G.haptic(45); }
+        if (!e.alive && e.markUntil > g.t) { const hb = e.hurtbox ? e.hurtbox() : null, x = hb ? hb.x + hb.w / 2 : e.x, y = hb ? hb.y + hb.h / 2 : e.y; e.markUntil = 0;
+          G.FX.ring(x, y, 8, 80, 'rgba(255,61,110,1)', 0.4, 4); G.FX.burst(x, y, 24, '#1a0a14', 260); G.Audio.sfx('boom'); g.areaDamage(x, y, 80, Math.round(base * 1.4), pl); }
+        if (charged && !e.alive && g.onHeavyKill) g.onHeavyKill();
+      } });
+    G.Audio.sfx(charged ? 'dash' : 'swing');
+    if (dir === 'd' && !this.onGround) {
+      this.vy = Math.min(this.vy, -230);
+      const tx = Math.floor(c.x / TILE); for (let k = 1; k <= 4; k++) { const v = Phys.tile(G.game.room, tx, Math.floor((this.y + this.h) / TILE) + k - 1); if (v === TT.SPIKE) { this.vy = -480; this.canDJ = true; this.airDash = true; break; } if (v !== TT.EMPTY && v !== -1) break; }
+    } else if (dir === 'f' && this.onGround && !charged) this.vx -= this.face * 30;
+  }
   attackBox() {
     const c = this.center(), r = this.reach();
     if (this.atkDir === 'u') return { x: c.x - 30 - r * 4, y: this.y - 54 - r * 12, w: 60 + r * 8, h: 60 + r * 12 };
@@ -413,49 +446,27 @@ G.drawIru = function (ctx, p) { // Lía "Aguja": abrigo de cuero, coleta, tatuaj
   // ojo con raya negra y cicatriz
   ctx.fillStyle = OUT; ctx.fillRect(hx + f * 3 - 1.5, hy, 3, 1.6);
   ctx.strokeStyle = '#a0504a'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(hx + f * 5, hy - 1); ctx.lineTo(hx + f * 4, hy + 4); ctx.stroke();
-  // brazo con tatuajes y cadena
-  let ang;
-  if (p.atkT > 0) {
-    const tot = p.atkCombo === 2 ? 0.34 : 0.26, k = G.clamp(1 - p.atkT / tot, 0, 1), e = G.easeOut(Math.min(1, k * 1.6));
-    if (p.atkDir === 'u') ang = -Math.PI * 0.95 + e * Math.PI * 0.9 * f;
-    else if (p.atkDir === 'd') ang = Math.PI / 2 + (e - 0.5) * 1.6 * f;
-    else ang = f > 0 ? (-1.9 + e * 2.6) * (p.atkCombo === 1 ? -1 : 1) : (Math.PI + 1.9 - e * 2.6) * (p.atkCombo === 1 ? -1 : 1);
-  } else ang = f > 0 ? 1.2 + (running ? Math.sin(ph) * 0.2 : Math.sin(t * 2) * 0.05) : Math.PI - 1.2 - (running ? Math.sin(ph) * 0.2 : 0);
+  // brazo con tatuajes y la máquina de tatuar (pistola de agujas)
+  const aiming = p.aimT > 0 || p.charge > 0.1 || p.aim !== 'f';
+  let ang = !aiming ? (f > 0 ? 0.95 + (running ? Math.sin(ph) * 0.15 : Math.sin(t * 2) * 0.04) : Math.PI - 0.95 - (running ? Math.sin(ph) * 0.15 : 0))
+    : p.aim === 'u' ? -Math.PI / 2 : p.aim === 'd' ? Math.PI / 2 : (f > 0 ? 0 : Math.PI);
   if (p.hang) ang = -Math.PI / 2;
-  const sx = cx + f * 3, sy = ty + 8, L = 36 + p.reach() * 9, atk = p.atkT > 0;
+  const sx = cx + f * 3 + Math.cos(ang) * 7, sy = ty + 8 + Math.sin(ang) * 5;
   ctx.strokeStyle = OUT; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx + f * 1, ty + 5); ctx.lineTo(sx, sy); ctx.stroke();
   ctx.strokeStyle = SKIN; ctx.lineWidth = 3; ctx.stroke();
-  ctx.fillStyle = INK; ctx.fillRect(sx - 1 - f, sy - 3, 2, 2); // tatuaje en el brazo
-  // cadena: eslabones a lo largo de una curva que cuelga cuando no ataca
-  const ex = sx + Math.cos(ang) * L, ey = sy + Math.sin(ang) * L + (atk ? 0 : 4);
-  const mx = (sx + ex) / 2, my = (sy + ey) / 2 + (atk ? 0 : 6);
-  const n = 7 + p.reach() * 2;
-  for (let i = 1; i <= n; i++) {
-    const u = i / n, ix = (1 - u) * (1 - u) * sx + 2 * u * (1 - u) * mx + u * u * ex, iy = (1 - u) * (1 - u) * sy + 2 * u * (1 - u) * my + u * u * ey;
-    ctx.strokeStyle = OUT; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(ix, iy, 2.6, 1.7, ang + (i % 2) * 1.57, 0, 7); ctx.stroke();
-    ctx.strokeStyle = '#b8bcc8'; ctx.lineWidth = 1.3; ctx.stroke();
-  }
-  // candado al final
-  ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang - Math.PI / 2);
-  ctx.strokeStyle = OUT; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, -3, 3.4, Math.PI, 0); ctx.stroke(); ctx.strokeStyle = '#c9ccd6'; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.fillStyle = '#c9a227'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.6; ctx.fillRect(-5, -3, 10, 9); ctx.strokeRect(-5, -3, 10, 9);
-  ctx.fillStyle = OUT; ctx.fillRect(-1, 0, 2, 3);
+  ctx.fillStyle = INK; ctx.fillRect((cx + sx) / 2 - 1, (ty + 5 + sy) / 2 - 1, 2, 2); // tatuaje en el brazo
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang); if (Math.cos(ang) < -0.01) ctx.scale(1, -1);
+  const kick = p.shotT > 0 ? -2 : 0; ctx.translate(kick, 0);
+  ctx.fillStyle = OUT; ctx.fillRect(-2, -4, 17, 7); ctx.fillRect(1, 2, 4, 6);          // cuerpo y empuñadura
+  ctx.fillStyle = '#3a3a46'; ctx.fillRect(-1, -3, 15, 5); ctx.fillStyle = '#5a5a68'; ctx.fillRect(2, 3, 2, 4);
+  ctx.fillStyle = '#c9a227'; ctx.fillRect(3, -6, 5, 3); ctx.fillRect(3, 2, 5, 2);         // bobinas de latón
+  ctx.fillStyle = '#d8dce6'; ctx.fillRect(14, -1, 7, 1.5);                                 // aguja
+  const inkK = G.clamp(p.ink / p.inkMax(), 0, 1); ctx.fillStyle = OUT; ctx.fillRect(7, -9, 5, 6); ctx.fillStyle = '#1a0a14'; ctx.fillRect(8, -8, 3, 4); ctx.fillStyle = '#d7263d'; ctx.fillRect(8, -8 + 4 * (1 - inkK), 3, 4 * inkK); // tintero
   ctx.restore();
-  if (atk) G.glow(ctx, ex, ey, 14, 'rgba(255,61,110,1)', 0.4);
+  if (p.shotT > 0) { const mx = sx + Math.cos(ang) * 24, my = sy + Math.sin(ang) * 24; G.glow(ctx, mx, my, 12, 'rgba(255,61,110,1)', 0.8); ctx.fillStyle = '#ffd0dc'; ctx.beginPath(); ctx.arc(mx, my, 2.5, 0, 7); ctx.fill(); }
+  if (p.charge > 0.15) { const k = Math.min(1, p.charge / ((p.chargeNeed || 0.42) + 0.15)); G.glow(ctx, sx + Math.cos(ang) * 18, sy + Math.sin(ang) * 18, 8 + k * 14, k >= 1 ? 'rgba(255,211,107,1)' : 'rgba(255,61,110,1)', 0.5 + k * 0.4); }
   ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(sx, sy, 2.6, 0, 7); ctx.fill();
   // ojo tatuado en la palma cuando usa la Mirada
   if (G.game && G.game.echoT > 0) G.glow(ctx, sx, sy, 16, 'rgba(255,61,110,1)', Math.min(0.6, G.game.echoT * 0.3));
-  // estela del ataque
-  if (atk) {
-    const tot = p.atkCombo === 2 ? 0.34 : 0.26, k = 1 - p.atkT / tot;
-    if (k > 0.1 && k < 0.75) {
-      ctx.strokeStyle = 'rgba(255,90,130,' + (0.75 - k) + ')'; ctx.lineWidth = (p.atkCombo === 2 ? 7 : 5) + p.reach();
-      ctx.beginPath();
-      if (p.atkDir === 'f') { const a0 = f > 0 ? -1.6 : Math.PI + 1.6, a1 = f > 0 ? 0.9 : Math.PI - 0.9; ctx.arc(sx, sy, L + 4, Math.min(a0, a1), Math.max(a0, a1)); }
-      else if (p.atkDir === 'u') ctx.arc(sx, sy, L + 4, -Math.PI * 0.95, -Math.PI * 0.05);
-      else ctx.arc(sx, sy, L + 4, Math.PI * 0.1, Math.PI * 0.9);
-      ctx.stroke();
-    }
-  }
 };
 })();

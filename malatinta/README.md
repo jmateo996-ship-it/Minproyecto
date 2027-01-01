@@ -77,3 +77,11 @@ Para Android (`com.malatinta.juego`), dentro de `malatinta/android`, ejecuta `./
 13. Cómics: 6 historias de 4 viñetas que se desbloquean explorando y cerrando casos.
 14. Nueva partida+: conserva vidas, tatuajes y premios; la noche es permanente y los enemigos son más duros.
 15. Vibración: distinta para racha, punta, latigazo, parada perfecta y daño; se puede desactivar en Opciones.
+
+## v1.4.0 — arma, esquiva, curación y menú nuevos
+- Arma: la **máquina de tatuar**, una pistola de agujas de tinta. La munición se recarga sola al dejar de disparar. Dispara adelante, arriba o abajo; el disparo hacia abajo en el aire frena la caída y rebota en los pinchos.
+- Mantener y soltar: **tatuaje**, un proyectil que atraviesa enemigos y los **marca**. Un enemigo marcado recibe ×1,6 y explota al morir, hiriendo a los cercanos.
+- «A quemarropa»: disparar desde cerca hace ×1,5 (sustituye a la punta de la cadena).
+- **Rodar** en vez de parar: rodada con invulnerabilidad; si coincide con el golpe es una esquiva perfecta y activa el tiempo bala.
+- **Trago con botellas**: cada botella cura 2 vidas y se rellenan en las farolas. Los «cuencos» pasan a ser botellas extra.
+- HUD nuevo con placas inclinadas (vida, munición, Mirada, botellas y fichas) y **menú principal moderno** con tarjetas y resumen de la partida.

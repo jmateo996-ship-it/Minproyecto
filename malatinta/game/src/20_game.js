@@ -301,11 +301,11 @@ const g = G.game = {
   controlsHelp(back) {
     const tl = I.lastDevice === 'touch';
     const items = (tl ? [
-      ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'Joystick arriba (baja y sube otra vez)'], ['Atacar (combo x3)', 'GOLPE'], ['Ataque arriba / abajo', 'Joystick + GOLPE'],
-      ['Parada perfecta', 'PARAR justo antes del golpe'], ['Dash', 'DASH'], ['Ancla', 'Abajo + DASH (en el aire)'], ['Mirada / Mancha', 'MIRAR (mantén para Mancha)'], ['Trago (curar)', 'Mantén TRAGO'], ['Interactuar', 'Botón que aparece (HABLAR…)']
+      ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'Joystick arriba (baja y sube otra vez)'], ['Disparar agujas', 'DISPARO'], ['Tatuaje cargado (marca)', 'Mantén DISPARO y suelta'], ['Disparar arriba / abajo', 'Joystick + DISPARO'],
+      ['Rodar / esquiva perfecta', 'RODAR justo antes del golpe'], ['Dash', 'DASH'], ['Ancla', 'Abajo + DASH (en el aire)'], ['Mirada / Mancha', 'MIRAR (mantén para Mancha)'], ['Trago (botella: +2 vidas)', 'TRAGO'], ['Interactuar', 'Botón que aparece (HABLAR…)']
     ] : [
-      ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], ['Atacar', 'X / J'], ['Parada', 'Q / I'], ['Dash', 'Shift / C'], ['Ancla', 'Abajo + Dash (aire)'],
-      ['Mirada / Mancha', 'E (mantén para Mancha)'], ['Trago (curar)', 'Mantén F'], ['Gancho', 'R'], ['Mapa / Pausa', 'M / Esc']
+      ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], ['Disparar (mantén: tatuaje)', 'X / J'], ['Rodar', 'Q / I'], ['Dash', 'Shift / C'], ['Ancla', 'Abajo + Dash (aire)'],
+      ['Mirada / Mancha', 'E (mantén para Mancha)'], ['Trago (botella)', 'F'], ['Gancho', 'R'], ['Mapa / Pausa', 'M / Esc']
     ]).map(([a, b]) => ({ label: a, right: b, action: () => { } }));
     this.menu = new G.Menu('Controles', items, { back, w: 380, ih: 22 });
     this.state = 'menu';
@@ -352,7 +352,7 @@ const g = G.game = {
         if (this.introT > 0.6 && (I.pressed('ok') || I.pressed('jump') || I.pressed('attack') || tap)) {
           this.introI++; this.introT = 0; G.Audio.sfx('echo');
           if (this.introI >= cards.length) {
-            if (this.state === 'intro') { this.respawnAtBell(); this.save.time = 0; this.showToast('Mueve, salta y golpea', I.lastDevice === 'touch' ? 'Joystick: mover y saltar (arriba) · GOLPE · MIRAR' : 'Flechas · Espacio salta · X golpea · E mirada'); }
+            if (this.state === 'intro') { this.respawnAtBell(); this.save.time = 0; this.showToast('Mueve, salta y dispara', I.lastDevice === 'touch' ? 'Joystick: mover y saltar (arriba) · GOLPE · MIRAR' : 'Flechas · Espacio salta · X golpea · E mirada'); }
             else { this.state = 'credits'; this.creditsT = 0; }
           }
         }

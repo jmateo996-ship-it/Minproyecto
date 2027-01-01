@@ -1322,6 +1322,7 @@ class Player {
     this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.canDJ = true; this.airDash = true;
     this.dashT = 0; this.dashCD = 0; this.atkT = 0; this.atkCombo = 0; this.atkChain = 0; this.atkDir = 'f'; this.hitSet = new Set();
     this.runT = 0; this.charge = 0; this.heavy = false;
+    this.ink = 12; this.inkCD = 0; this.fireCD = 0; this.shotT = 0; this.aimT = 0; this.aim = 'f'; this.rollT = 0; this.rollCD = 0; this.rollDir = 1; this.drinkT = 0; this.flasks = this.flaskMax();
     this.parryT = 0; this.parryCD = 0; this.iT = 0; this.hurtT = 0; this.healT = 0; this.echoHold = 0; this.echoCD = 0;
     this.slam = false; this.hook = null; this.hang = null; this.anim = 0; this.land = 0; this.dead = false; this.drop = 0;
     this.lastSafe = null; this.res = 0; this.spikeCD = 0;
@@ -1357,7 +1358,7 @@ class Player {
     const c = this.center();
     G.FX.ring(c.x + this.face * 14, c.y, 6, 60, 'rgba(255,240,180,1)', 0.35, 4);
     G.FX.burst(c.x + this.face * 14, c.y, 16, '#fff2b0', 300, { glow: 'rgba(255,230,140,1)', g: 0 });
-    G.FX.text(c.x, c.y - 30, '¡PARADA!', '#ffe9a0');
+    G.FX.text(c.x, c.y - 30, '¡ESQUIVA PERFECTA!', '#ffe9a0');
     G.game.stats.parries = (G.game.stats.parries || 0) + 1;
     if (src && src.onParried) src.onParried(this);
   }
@@ -1388,10 +1389,14 @@ class Player {
     }
     if (!locked && I.pressed('hook') && this.has('hook') && !this.hook) this.tryHook(room, null);
 
-    // ----- parada -----
-    if (!locked && I.pressed('parry') && this.parryCD <= 0) {
-      this.parryT = 0.2 + (this.S.up.parry ? 0.08 : 0); this.parryCD = 0.5; G.Audio.sfx('block');
+    // ----- rodada (esquiva): los primeros instantes son esquiva perfecta -----
+    if (this.rollCD > 0) this.rollCD -= dt;
+    if (!locked && I.pressed('parry') && this.rollCD <= 0 && this.onGround && this.rollT <= 0) {
+      this.rollT = 0.3; this.rollCD = 0.55; this.rollDir = mx || this.face; this.face = this.rollDir;
+      this.parryT = 0.14 + (this.S.up.parry ? 0.06 : 0); this.iT = Math.max(this.iT, 0.3); G.Audio.sfx('dash');
+      G.FX.burst(this.x + 8, this.y + this.h, 6, 'rgba(255,255,255,0.4)', 90, { g: 0, life: 0.3 });
     }
+    if (this.rollT > 0) { this.rollT -= dt; this.vx = this.rollDir * 330; this.wallLock = Math.max(this.wallLock || 0, dt * 1.5); }
     // ----- eco / canto -----
     if (!locked && I.down('echo')) {
       this.echoHold += dt;
@@ -1400,13 +1405,13 @@ class Player {
       if (this.echoHold > 0 && this.echoHold <= 0.5 && this.echoCD <= 0 && !this.cantoDone) { g.echo(this); this.echoCD = 0.7; }
       this.echoHold = 0; this.cantoDone = false;
     }
-    // ----- curar -----
-    if (!locked && I.down('heal') && this.onGround && this.res >= 33 && this.hp < this.S.maxHp && this.dashT <= 0) {
-      this.healT += dt; this.vx *= 0.8;
-      if (Math.random() < 0.4) G.FX.add({ x: this.x + Math.random() * 16, y: this.y + 40, vx: 0, vy: -60, life: 0.6, max: 0.6, col: '#ffc07a', size: 2, g: 0, glow: 'rgba(255,170,90,1)', drag: 1 });
-      if (this.healT >= (this.S.up.heal ? 0.45 : 0.75)) { this.healT = 0; this.res -= 33; this.hp++; G.Audio.sfx('heal'); G.FX.ring(this.x + 8, this.y + 20, 5, 40, 'rgba(255,170,90,1)', 0.5); G.FX.text(this.x + 8, this.y - 10, '+1', '#ffc07a'); }
+    // ----- trago: una botella cura 2 vidas; se rellenan en las farolas -----
+    if (this.drinkT > 0) {
+      this.drinkT -= dt; this.vx *= 0.8;
+      if (this.drinkT <= 0) { this.flasks--; this.hp = Math.min(this.S.maxHp, this.hp + 2); G.Audio.sfx('heal'); G.FX.ring(this.x + 8, this.y + 20, 5, 40, 'rgba(255,61,110,1)', 0.5); G.FX.text(this.x + 8, this.y - 10, '+2 ♥', '#ff3d6e'); G.haptic && G.haptic(30); }
       this.ropes(dt); this.physics(dt, room, 0, false, false); return;
-    } else this.healT = 0;
+    }
+    if (!locked && I.pressed('heal') && this.onGround && this.flasks > 0 && this.hp < this.S.maxHp && this.dashT <= 0) { this.drinkT = this.S.up.heal ? 0.35 : 0.55; G.Audio.sfx('ui'); }
 
     // ----- dash / golpe de campana -----
     if (!locked && I.pressed('dash')) {
@@ -1419,26 +1424,22 @@ class Player {
     // ----- ataque -----
     if (this.atkT > 0) this.atkT -= dt;
     if (this.atkChain > 0) this.atkChain -= dt;
-    // latigazo cargado: mantener golpe y soltar
-    if (!locked && I.down('attack') && this.atkT <= 0 && this.dashT <= 0) {
+    // ----- máquina de tatuar: agujas de tinta (munición que se recarga) y tatuaje cargado que marca -----
+    if (this.fireCD > 0) this.fireCD -= dt; if (this.shotT > 0) this.shotT -= dt; if (this.aimT > 0) this.aimT -= dt;
+    if (this.inkCD > 0) this.inkCD -= dt; else if (this.ink < this.inkMax()) this.ink = Math.min(this.inkMax(), this.ink + dt * 7);
+    this.aim = up ? 'u' : (down && !this.onGround ? 'd' : 'f');
+    if (!locked && I.pressed('attack') && this.fireCD <= 0 && this.dashT <= 0 && this.rollT <= 0) {
+      if (this.ink >= 1) { this.ink -= 1; this.fireNeedle(this.aim, false); }
+      else if (this.fireCD <= 0) { this.fireCD = 0.25; G.Audio.sfx('block'); G.FX.text(this.x + 8, this.y - 12, 'SIN TINTA', '#a99cb8'); }
+    }
+    if (!locked && I.down('attack') && this.dashT <= 0 && this.rollT <= 0) {
       this.charge += dt;
-      if (this.charge > (this.chargeNeed || 0.42) && !this.chargeFx) { this.chargeFx = 1; G.Audio.sfx('block'); G.FX.ring(this.x + 8, this.y + 20, 4, 30, 'rgba(255,61,110,1)', 0.3, 2); }
+      if (this.charge > (this.chargeNeed || 0.42) + 0.15 && !this.chargeFx) { this.chargeFx = 1; G.Audio.sfx('block'); G.FX.ring(this.x + 8, this.y + 20, 4, 30, 'rgba(255,61,110,1)', 0.3, 2); }
     }
     if (I.released('attack')) {
-      if (this.charge > (this.chargeNeed || 0.42) && !locked && this.dashT <= 0) {
-        this.heavy = true; this.atkDir = 'f'; this.atkCombo = 2; this.atkT = 0.4; this.atkChain = 0; this.hitSet.clear();
-        G.Audio.sfx('swing'); G.FX.shake = 4; if (this.onGround) this.vx = this.face * 160;
-      }
+      if (this.charge > (this.chargeNeed || 0.42) + 0.15 && !locked && this.ink >= 3) { this.ink -= 3; this.fireNeedle(this.aim, true); }
       this.charge = 0; this.chargeFx = 0;
     }
-    if (!locked && I.pressed('attack') && this.atkT <= 0.06 && this.dashT <= 0) {
-      this.heavy = false;
-      this.atkDir = up ? 'u' : (down && !this.onGround ? 'd' : 'f');
-      this.atkCombo = (this.atkChain > 0 && this.atkDir === 'f') ? (this.atkCombo + 1) % 3 : 0;
-      this.atkT = this.atkCombo === 2 ? 0.34 : 0.26; this.atkChain = 0.45; this.hitSet.clear(); G.Audio.sfx('swing');
-      if (this.onGround && this.atkDir === 'f') this.vx = this.face * (this.atkCombo === 2 ? 220 : 90);
-    }
-    if (this.atkT > 0) this.attackHits(room);
 
     if (this.dashT > 0) {
       this.dashT -= dt; this.vx = this.face * C.dashV; this.vy = 0;
@@ -1548,6 +1549,38 @@ class Player {
     G.game.areaDamage(c.x, this.y + this.h - 10, 80, Math.round(this.dmg() * 1.5), this);
   }
   reach() { const s = G.game.save; return Math.min(G.REACH_MAX, (s && s.reach) || 0); } // eslabones de alcance recogidos
+  inkMax() { return 12 + this.reach() * 3; }
+  flaskMax() { return 2 + ((this.S && this.S.bowls) || 0); }
+  range() { return 300 + this.reach() * 60; }
+  fireNeedle(dir, charged) {
+    const g = G.game, c = this.center(), pl = this, base = this.dmg();
+    const ang = dir === 'u' ? -Math.PI / 2 : dir === 'd' ? Math.PI / 2 : (this.face > 0 ? 0 : Math.PI);
+    const spd = charged ? 540 : 800, range = charged ? this.range() * 0.9 : this.range();
+    this.heavy = charged; this.atkDir = dir; this.atkCombo = 0; this.shotT = 0.08; this.aimT = 0.7; this.inkCD = 0.45; this.fireCD = charged ? 0.3 : 0.14;
+    g.shot({ owner: 'player', kind: charged ? 'tattoo' : 'needle', x: c.x + Math.cos(ang) * 16, y: c.y - 4 + Math.sin(ang) * 16, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      r: charged ? 10 : 4, life: range / spd, pierce: charged, dmg: 1, ang,
+      dmgFn(e) {
+        let d = Math.round(base * (charged ? 2.2 : 0.55)); const hb = e.hurtbox(), pc = pl.center();
+        this.close = hb && G.dist(hb.x + hb.w / 2, hb.y + hb.h / 2, pc.x, pc.y) < 80;
+        if (this.close) d = Math.round(d * 1.5);
+        if (e.markUntil > g.t) d = Math.round(d * 1.6);
+        return g.learnMod ? g.learnMod(e, pl, d) : d;
+      },
+      onHit(e, res) {
+        if (res === false) return;
+        g.addStreak(); pl.gainRes(4); G.FX.hitstop = Math.max(G.FX.hitstop, charged ? 0.09 : 0.03);
+        if (this.close) { G.FX.text(e.x + (e.w || 20) / 2, e.y - 8, '¡A QUEMARROPA!', '#ff3d6e'); G.haptic && G.haptic(22); }
+        if (charged) { e.markUntil = g.t + 6; G.FX.text(e.x + (e.w || 20) / 2, e.y - 18, 'MARCADO', '#ffd36b'); G.FX.shake = 6; G.haptic && G.haptic(45); }
+        if (!e.alive && e.markUntil > g.t) { const hb = e.hurtbox ? e.hurtbox() : null, x = hb ? hb.x + hb.w / 2 : e.x, y = hb ? hb.y + hb.h / 2 : e.y; e.markUntil = 0;
+          G.FX.ring(x, y, 8, 80, 'rgba(255,61,110,1)', 0.4, 4); G.FX.burst(x, y, 24, '#1a0a14', 260); G.Audio.sfx('boom'); g.areaDamage(x, y, 80, Math.round(base * 1.4), pl); }
+        if (charged && !e.alive && g.onHeavyKill) g.onHeavyKill();
+      } });
+    G.Audio.sfx(charged ? 'dash' : 'swing');
+    if (dir === 'd' && !this.onGround) {
+      this.vy = Math.min(this.vy, -230);
+      const tx = Math.floor(c.x / TILE); for (let k = 1; k <= 4; k++) { const v = Phys.tile(G.game.room, tx, Math.floor((this.y + this.h) / TILE) + k - 1); if (v === TT.SPIKE) { this.vy = -480; this.canDJ = true; this.airDash = true; break; } if (v !== TT.EMPTY && v !== -1) break; }
+    } else if (dir === 'f' && this.onGround && !charged) this.vx -= this.face * 30;
+  }
   attackBox() {
     const c = this.center(), r = this.reach();
     if (this.atkDir === 'u') return { x: c.x - 30 - r * 4, y: this.y - 54 - r * 12, w: 60 + r * 8, h: 60 + r * 12 };
@@ -1672,50 +1705,28 @@ G.drawIru = function (ctx, p) { // Lía "Aguja": abrigo de cuero, coleta, tatuaj
   // ojo con raya negra y cicatriz
   ctx.fillStyle = OUT; ctx.fillRect(hx + f * 3 - 1.5, hy, 3, 1.6);
   ctx.strokeStyle = '#a0504a'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(hx + f * 5, hy - 1); ctx.lineTo(hx + f * 4, hy + 4); ctx.stroke();
-  // brazo con tatuajes y cadena
-  let ang;
-  if (p.atkT > 0) {
-    const tot = p.atkCombo === 2 ? 0.34 : 0.26, k = G.clamp(1 - p.atkT / tot, 0, 1), e = G.easeOut(Math.min(1, k * 1.6));
-    if (p.atkDir === 'u') ang = -Math.PI * 0.95 + e * Math.PI * 0.9 * f;
-    else if (p.atkDir === 'd') ang = Math.PI / 2 + (e - 0.5) * 1.6 * f;
-    else ang = f > 0 ? (-1.9 + e * 2.6) * (p.atkCombo === 1 ? -1 : 1) : (Math.PI + 1.9 - e * 2.6) * (p.atkCombo === 1 ? -1 : 1);
-  } else ang = f > 0 ? 1.2 + (running ? Math.sin(ph) * 0.2 : Math.sin(t * 2) * 0.05) : Math.PI - 1.2 - (running ? Math.sin(ph) * 0.2 : 0);
+  // brazo con tatuajes y la máquina de tatuar (pistola de agujas)
+  const aiming = p.aimT > 0 || p.charge > 0.1 || p.aim !== 'f';
+  let ang = !aiming ? (f > 0 ? 0.95 + (running ? Math.sin(ph) * 0.15 : Math.sin(t * 2) * 0.04) : Math.PI - 0.95 - (running ? Math.sin(ph) * 0.15 : 0))
+    : p.aim === 'u' ? -Math.PI / 2 : p.aim === 'd' ? Math.PI / 2 : (f > 0 ? 0 : Math.PI);
   if (p.hang) ang = -Math.PI / 2;
-  const sx = cx + f * 3, sy = ty + 8, L = 36 + p.reach() * 9, atk = p.atkT > 0;
+  const sx = cx + f * 3 + Math.cos(ang) * 7, sy = ty + 8 + Math.sin(ang) * 5;
   ctx.strokeStyle = OUT; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx + f * 1, ty + 5); ctx.lineTo(sx, sy); ctx.stroke();
   ctx.strokeStyle = SKIN; ctx.lineWidth = 3; ctx.stroke();
-  ctx.fillStyle = INK; ctx.fillRect(sx - 1 - f, sy - 3, 2, 2); // tatuaje en el brazo
-  // cadena: eslabones a lo largo de una curva que cuelga cuando no ataca
-  const ex = sx + Math.cos(ang) * L, ey = sy + Math.sin(ang) * L + (atk ? 0 : 4);
-  const mx = (sx + ex) / 2, my = (sy + ey) / 2 + (atk ? 0 : 6);
-  const n = 7 + p.reach() * 2;
-  for (let i = 1; i <= n; i++) {
-    const u = i / n, ix = (1 - u) * (1 - u) * sx + 2 * u * (1 - u) * mx + u * u * ex, iy = (1 - u) * (1 - u) * sy + 2 * u * (1 - u) * my + u * u * ey;
-    ctx.strokeStyle = OUT; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(ix, iy, 2.6, 1.7, ang + (i % 2) * 1.57, 0, 7); ctx.stroke();
-    ctx.strokeStyle = '#b8bcc8'; ctx.lineWidth = 1.3; ctx.stroke();
-  }
-  // candado al final
-  ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang - Math.PI / 2);
-  ctx.strokeStyle = OUT; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, -3, 3.4, Math.PI, 0); ctx.stroke(); ctx.strokeStyle = '#c9ccd6'; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.fillStyle = '#c9a227'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.6; ctx.fillRect(-5, -3, 10, 9); ctx.strokeRect(-5, -3, 10, 9);
-  ctx.fillStyle = OUT; ctx.fillRect(-1, 0, 2, 3);
+  ctx.fillStyle = INK; ctx.fillRect((cx + sx) / 2 - 1, (ty + 5 + sy) / 2 - 1, 2, 2); // tatuaje en el brazo
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang); if (Math.cos(ang) < -0.01) ctx.scale(1, -1);
+  const kick = p.shotT > 0 ? -2 : 0; ctx.translate(kick, 0);
+  ctx.fillStyle = OUT; ctx.fillRect(-2, -4, 17, 7); ctx.fillRect(1, 2, 4, 6);          // cuerpo y empuñadura
+  ctx.fillStyle = '#3a3a46'; ctx.fillRect(-1, -3, 15, 5); ctx.fillStyle = '#5a5a68'; ctx.fillRect(2, 3, 2, 4);
+  ctx.fillStyle = '#c9a227'; ctx.fillRect(3, -6, 5, 3); ctx.fillRect(3, 2, 5, 2);         // bobinas de latón
+  ctx.fillStyle = '#d8dce6'; ctx.fillRect(14, -1, 7, 1.5);                                 // aguja
+  const inkK = G.clamp(p.ink / p.inkMax(), 0, 1); ctx.fillStyle = OUT; ctx.fillRect(7, -9, 5, 6); ctx.fillStyle = '#1a0a14'; ctx.fillRect(8, -8, 3, 4); ctx.fillStyle = '#d7263d'; ctx.fillRect(8, -8 + 4 * (1 - inkK), 3, 4 * inkK); // tintero
   ctx.restore();
-  if (atk) G.glow(ctx, ex, ey, 14, 'rgba(255,61,110,1)', 0.4);
+  if (p.shotT > 0) { const mx = sx + Math.cos(ang) * 24, my = sy + Math.sin(ang) * 24; G.glow(ctx, mx, my, 12, 'rgba(255,61,110,1)', 0.8); ctx.fillStyle = '#ffd0dc'; ctx.beginPath(); ctx.arc(mx, my, 2.5, 0, 7); ctx.fill(); }
+  if (p.charge > 0.15) { const k = Math.min(1, p.charge / ((p.chargeNeed || 0.42) + 0.15)); G.glow(ctx, sx + Math.cos(ang) * 18, sy + Math.sin(ang) * 18, 8 + k * 14, k >= 1 ? 'rgba(255,211,107,1)' : 'rgba(255,61,110,1)', 0.5 + k * 0.4); }
   ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(sx, sy, 2.6, 0, 7); ctx.fill();
   // ojo tatuado en la palma cuando usa la Mirada
   if (G.game && G.game.echoT > 0) G.glow(ctx, sx, sy, 16, 'rgba(255,61,110,1)', Math.min(0.6, G.game.echoT * 0.3));
-  // estela del ataque
-  if (atk) {
-    const tot = p.atkCombo === 2 ? 0.34 : 0.26, k = 1 - p.atkT / tot;
-    if (k > 0.1 && k < 0.75) {
-      ctx.strokeStyle = 'rgba(255,90,130,' + (0.75 - k) + ')'; ctx.lineWidth = (p.atkCombo === 2 ? 7 : 5) + p.reach();
-      ctx.beginPath();
-      if (p.atkDir === 'f') { const a0 = f > 0 ? -1.6 : Math.PI + 1.6, a1 = f > 0 ? 0.9 : Math.PI - 0.9; ctx.arc(sx, sy, L + 4, Math.min(a0, a1), Math.max(a0, a1)); }
-      else if (p.atkDir === 'u') ctx.arc(sx, sy, L + 4, -Math.PI * 0.95, -Math.PI * 0.05);
-      else ctx.arc(sx, sy, L + 4, Math.PI * 0.1, Math.PI * 0.9);
-      ctx.stroke();
-    }
-  }
 };
 })();
 
@@ -2005,7 +2016,12 @@ G.updateShots = function (dt, room, p) {
     } else {
       for (const e of g.hittables()) {
         if (!e.alive) continue; const hb = e.hurtbox(); if (!hb) continue;
-        if (G.overlap(box, hb)) { e.takeHit(s.dmg, Math.sign(s.vx), { x: s.x, y: s.y }); s.life = 0; break; }
+        if (s.hitSet && s.hitSet.has(e)) continue;
+        if (G.overlap(box, hb)) {
+          const d = s.dmgFn ? s.dmgFn(e) : s.dmg, res = e.takeHit(d, s.kind === 'tattoo' ? 0 : Math.sign(s.vx), { x: s.x - Math.sign(s.vx) * 30, y: s.y });
+          if (s.onHit) s.onHit(e, res);
+          if (s.pierce) (s.hitSet || (s.hitSet = new Set())).add(e); else { s.life = 0; G.FX.burst(s.x, s.y, 5, '#1a0a14', 120, { g: 0, life: 0.25 }); break; }
+        }
       }
     }
   }
@@ -2025,6 +2041,14 @@ G.drawShots = function (ctx, time) {
     else { const col = z.col || '#ffd0a0'; ctx.fillStyle = col; ctx.globalAlpha = 0.85; if (z.draw) z.draw(ctx, z); else ctx.fillRect(z.x, z.y, z.w, z.h); ctx.globalAlpha = 1; G.glow(ctx, z.x + z.w / 2, z.y + z.h / 2, Math.max(z.w, z.h) * 0.7, 'rgba(255,200,150,1)', 0.4); }
   }
   for (const s of g.shots) {
+    if (s.kind === 'needle' || s.kind === 'tattoo') {
+      const L = s.kind === 'tattoo' ? 18 : 12, ca = Math.cos(s.ang), sa = Math.sin(s.ang);
+      if (s.kind === 'tattoo') { G.glow(ctx, s.x, s.y, 26, 'rgba(255,61,110,1)', 0.7); ctx.fillStyle = '#12060c'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); ctx.strokeStyle = '#ff3d6e'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#ff3d6e'; ctx.fillRect(s.x - 2, s.y - 4, 4, 6); }
+      ctx.strokeStyle = 'rgba(20,6,14,0.6)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(s.x - ca * L * 1.6, s.y - sa * L * 1.6); ctx.lineTo(s.x, s.y); ctx.stroke();
+      ctx.strokeStyle = '#e8e8f0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(s.x - ca * L, s.y - sa * L); ctx.lineTo(s.x, s.y); ctx.stroke();
+      ctx.fillStyle = '#ff3d6e'; ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
+      continue;
+    }
     const col = s.owner === 'player' ? '#fff2b0' : s.col || '#ff8060';
     if (s.kind === 'ring') { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, s.r + Math.sin(s.t * 20) * 2, 0, 7); ctx.stroke(); G.glow(ctx, s.x, s.y, s.r * 2.5, G.rgba(col.length === 7 ? col : '#ffffff', 1), 0.4); continue; }
     if (s.kind === 'wave') { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(s.x - s.r, s.y); ctx.quadraticCurveTo(s.x, s.y - s.h * 2, s.x + s.r, s.y); ctx.fill(); G.glow(ctx, s.x, s.y - 8, 30, 'rgba(255,220,160,1)', 0.5); continue; }
@@ -2649,11 +2673,11 @@ const Touch = G.Touch = {
   layout() {
     const W = G.VW, H = G.VH, s = G.game && G.game.save, k = this.scale();
     const b = [
-      { a: 'attack', x: W - 52, y: H - 58, r: 31, label: 'GOLPE' },
+      { a: 'attack', x: W - 52, y: H - 58, r: 31, label: 'DISPARO' },
       { a: 'echo', x: W - 122, y: H - 40, r: 28, label: 'MIRAR' },
       { a: 'dash', x: W - 118, y: H - 108, r: 24, label: 'DASH', need: 'dash' },
       { a: 'use', x: W - 50, y: H - 128, r: 24, label: '', ctx: 1 },
-      { a: 'parry', x: W - 186, y: H - 34, r: 22, label: 'PARAR' },
+      { a: 'parry', x: W - 186, y: H - 34, r: 22, label: 'RODAR' },
       { a: 'heal', x: W - 240, y: H - 34, r: 22, label: 'TRAGO' },
       { a: 'hook', x: W - 50, y: H - 190, r: 22, label: 'GANCHO', need: 'hook' },
       { a: 'pause', x: W - 24, y: 22, r: 16, label: 'II', top: 1 },
@@ -2824,6 +2848,7 @@ G.Dialog = class {
 // ---------- HUD ----------
 G.drawHUD = function (ctx, g, time) {
   const p = g.player, s = g.save;
+  if (!(G.hudStats && G.hudStats(ctx, g, time))) {
   // vidas (campanitas)
   const hs = Math.min(17, 300 / Math.max(1, s.maxHp));
   for (let i = 0; i < Math.min(s.maxHp, 40); i++) {
@@ -2843,6 +2868,7 @@ G.drawHUD = function (ctx, g, time) {
   ctx.font = 'bold 11px ' + FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#e8f6ff';
   ctx.fillStyle = '#d7263d'; ctx.strokeStyle = '#f2e2a8'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(bx + 5, by + 19, 4.5, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#f2e2a8';
   ctx.fillText(String(s.salt), bx + 14, by + 23);
+  }
   // aviso de interacción
   if (g.interact) {
     const it = g.interact, a = 0.7 + 0.3 * Math.sin(time * 5);
@@ -3231,11 +3257,11 @@ const g = G.game = {
   controlsHelp(back) {
     const tl = I.lastDevice === 'touch';
     const items = (tl ? [
-      ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'Joystick arriba (baja y sube otra vez)'], ['Atacar (combo x3)', 'GOLPE'], ['Ataque arriba / abajo', 'Joystick + GOLPE'],
-      ['Parada perfecta', 'PARAR justo antes del golpe'], ['Dash', 'DASH'], ['Ancla', 'Abajo + DASH (en el aire)'], ['Mirada / Mancha', 'MIRAR (mantén para Mancha)'], ['Trago (curar)', 'Mantén TRAGO'], ['Interactuar', 'Botón que aparece (HABLAR…)']
+      ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'Joystick arriba (baja y sube otra vez)'], ['Disparar agujas', 'DISPARO'], ['Tatuaje cargado (marca)', 'Mantén DISPARO y suelta'], ['Disparar arriba / abajo', 'Joystick + DISPARO'],
+      ['Rodar / esquiva perfecta', 'RODAR justo antes del golpe'], ['Dash', 'DASH'], ['Ancla', 'Abajo + DASH (en el aire)'], ['Mirada / Mancha', 'MIRAR (mantén para Mancha)'], ['Trago (botella: +2 vidas)', 'TRAGO'], ['Interactuar', 'Botón que aparece (HABLAR…)']
     ] : [
-      ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], ['Atacar', 'X / J'], ['Parada', 'Q / I'], ['Dash', 'Shift / C'], ['Ancla', 'Abajo + Dash (aire)'],
-      ['Mirada / Mancha', 'E (mantén para Mancha)'], ['Trago (curar)', 'Mantén F'], ['Gancho', 'R'], ['Mapa / Pausa', 'M / Esc']
+      ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], ['Disparar (mantén: tatuaje)', 'X / J'], ['Rodar', 'Q / I'], ['Dash', 'Shift / C'], ['Ancla', 'Abajo + Dash (aire)'],
+      ['Mirada / Mancha', 'E (mantén para Mancha)'], ['Trago (botella)', 'F'], ['Gancho', 'R'], ['Mapa / Pausa', 'M / Esc']
     ]).map(([a, b]) => ({ label: a, right: b, action: () => { } }));
     this.menu = new G.Menu('Controles', items, { back, w: 380, ih: 22 });
     this.state = 'menu';
@@ -3282,7 +3308,7 @@ const g = G.game = {
         if (this.introT > 0.6 && (I.pressed('ok') || I.pressed('jump') || I.pressed('attack') || tap)) {
           this.introI++; this.introT = 0; G.Audio.sfx('echo');
           if (this.introI >= cards.length) {
-            if (this.state === 'intro') { this.respawnAtBell(); this.save.time = 0; this.showToast('Mueve, salta y golpea', I.lastDevice === 'touch' ? 'Joystick: mover y saltar (arriba) · GOLPE · MIRAR' : 'Flechas · Espacio salta · X golpea · E mirada'); }
+            if (this.state === 'intro') { this.respawnAtBell(); this.save.time = 0; this.showToast('Mueve, salta y dispara', I.lastDevice === 'touch' ? 'Joystick: mover y saltar (arriba) · GOLPE · MIRAR' : 'Flechas · Espacio salta · X golpea · E mirada'); }
             else { this.state = 'credits'; this.creditsT = 0; }
           }
         }
@@ -4472,6 +4498,130 @@ g.optionsMenu = function (back) {
 };
 })();
 
+/* src/18_portada.js */
+// MALA TINTA — HUD de la máquina de tatuar, botellas, rodada y menú principal moderno.
+(function () {
+'use strict';
+const g = G.game, I = G.Input, FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const skew = (ctx, x, y, w, h, k) => { ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + w + k, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); };
+
+// ---------------- HUD ----------------
+G.hudStats = function (ctx, gg, time) {
+  const p = gg.player, s = gg.save; if (!p || !s) return false;
+  const x0 = 10, y0 = 10;
+  // placa
+  ctx.fillStyle = 'rgba(8,4,10,0.72)'; skew(ctx, x0, y0, 178, 44, 8); ctx.fill();
+  ctx.fillStyle = '#d7263d'; ctx.fillRect(x0 + 2, y0, 3, 44);
+  // vida: segmentos inclinados
+  const n = s.maxHp, sw = Math.min(16, 150 / n);
+  for (let i = 0; i < n; i++) {
+    const full = i < p.hp, x = x0 + 14 + i * sw;
+    ctx.fillStyle = full ? (p.hp <= 1 ? '#ff3d6e' : '#d7263d') : 'rgba(255,255,255,0.12)'; skew(ctx, x, y0 + 7, sw - 3, 9, 3); ctx.fill();
+    if (full) { ctx.fillStyle = 'rgba(255,200,210,0.5)'; ctx.fillRect(x + 3, y0 + 8, sw - 6, 2); }
+  }
+  // tinta de la máquina (munición): barras finas
+  const im = p.inkMax(), iw = 150 / im;
+  for (let i = 0; i < im; i++) { const k = G.clamp(p.ink - i, 0, 1); ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x0 + 14 + i * iw, y0 + 21, iw - 1.5, 6); if (k > 0) { ctx.fillStyle = k >= 1 ? '#e8e8f0' : 'rgba(232,232,240,0.45)'; ctx.fillRect(x0 + 14 + i * iw, y0 + 21 + 6 * (1 - k), iw - 1.5, 6 * k); } }
+  // mirada (resonancia)
+  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x0 + 14, y0 + 31, 150, 3);
+  ctx.fillStyle = '#b07aff'; ctx.fillRect(x0 + 14, y0 + 31, 150 * p.res / 100, 3);
+  ctx.fillStyle = '#08040a'; ctx.fillRect(x0 + 14 + 50, y0 + 31, 1.5, 3); ctx.fillRect(x0 + 14 + 100, y0 + 31, 1.5, 3);
+  // botellas y fichas
+  let bx = x0 + 14; const by = y0 + 50;
+  for (let i = 0; i < p.flaskMax(); i++) { const full = i < p.flasks; ctx.fillStyle = full ? '#d7263d' : 'rgba(255,255,255,0.15)'; ctx.fillRect(bx + 2, by, 6, 9); ctx.fillRect(bx + 3.5, by - 3, 3, 3); ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; ctx.strokeRect(bx + 2, by, 6, 9); bx += 11; }
+  ctx.font = 'bold 11px ' + FONT; ctx.textAlign = 'left';
+  ctx.fillStyle = '#d7263d'; ctx.beginPath(); ctx.arc(bx + 10, by + 4.5, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#f2e2a8'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#f2e2a8'; ctx.fillText(String(s.salt), bx + 18, by + 9);
+  return true;
+};
+
+// ---------------- botellas: se rellenan al descansar ----------------
+const refill = () => { const p = g.player; if (p) p.flasks = p.flaskMax(); };
+const baseResp = g.respawnAtBell; g.respawnAtBell = function () { baseResp.call(this); refill(); };
+const baseRest = g.restMenu; g.restMenu = function () { baseRest.call(this); refill(); };
+const baseGrant = g.grant; g.grant = function (rw) { baseGrant.call(this, rw); if (rw === 'bowl') refill(); };
+G.ABILITY_INFO.bowl = Object.assign({}, G.ABILITY_INFO.bowl, { name: 'BOTELLA EXTRA', desc: 'Una botella más de Trago. Se rellenan en las farolas.' });
+
+// ---------------- rodada y marcas ----------------
+const baseIru = G.drawIru;
+G.drawIru = function (ctx, p) {
+  if (p.rollT > 0) { const c = p.center(), k = 1 - p.rollT / 0.3; ctx.save(); ctx.translate(c.x, c.y + 8); ctx.rotate(k * Math.PI * 2 * p.rollDir); ctx.scale(0.85, 0.85); ctx.translate(-c.x, -c.y - 8); baseIru(ctx, p); ctx.restore(); return; }
+  baseIru(ctx, p);
+};
+const baseEDraw = G.Enemy.prototype.draw;
+G.Enemy.prototype.draw = function (ctx, t) {
+  baseEDraw.call(this, ctx, t);
+  if (this.alive && this.markUntil > g.t) { const x = this.x + this.w / 2, y = this.y - 10 + Math.sin(t * 5) * 2; G.glow(ctx, x, y, 12, 'rgba(255,61,110,1)', 0.6); ctx.fillStyle = '#d7263d'; ctx.beginPath(); ctx.moveTo(x, y + 5); ctx.bezierCurveTo(x - 7, y, x - 5, y - 5, x, y - 2); ctx.bezierCurveTo(x + 5, y - 5, x + 7, y, x, y + 5); ctx.fill(); ctx.strokeStyle = '#e8e8f0'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.stroke(); }
+};
+
+// ---------------- menú principal moderno ----------------
+const ICON = { 'Continuar': '▶', 'Nueva partida': '✚', 'Desafío del día': '◷', 'Modo prueba (juega solo)': '◉', 'Opciones': '⚙', 'Créditos': '✦' };
+const SUB = { 'Nueva partida': 'Empieza la historia de Lía', 'Desafío del día': 'El mismo reto para todos, hoy', 'Modo prueba (juega solo)': 'Mira cómo se pasa el juego', 'Opciones': 'Sonido, vibración, controles', 'Créditos': 'Quién hay detrás' };
+G.TitleMenu = class {
+  constructor(items) { this.items = items; this.sel = 0; this.opts = {}; this.rects = []; this.modern = true; this.t = 0; this.anim = items.map(() => 0); this.title = ''; }
+  act(i) { const it = this.items[i]; if (it && !it.disabled) { G.Audio.sfx('ui'); G.haptic && G.haptic(15); it.action && it.action(); } }
+  update() {
+    const n = this.items.length; this.t += 1 / 60;
+    if (I.pressed('down')) { this.sel = (this.sel + 1) % n; G.Audio.sfx('ui'); }
+    if (I.pressed('up')) { this.sel = (this.sel + n - 1) % n; G.Audio.sfx('ui'); }
+    if (I.pressed('ok') || I.pressed('jump') || I.pressed('attack')) return this.act(this.sel);
+    let tap; while ((tap = G.Touch.takeTap())) { const r = this.rects.find(r => tap.x >= r.x && tap.x <= r.x + r.w && tap.y >= r.y && tap.y <= r.y + r.h); if (r) { this.sel = r.i; return this.act(r.i); } }
+  }
+  info() {
+    const s = G.Save.load(); if (!s || !s.bell) return null;
+    const room = G.world && G.world.rooms[s.bell], pct = Math.round(Object.keys(s.visited || {}).length / G.world.list.length * 100);
+    const t = Math.floor(s.time || 0), hh = Math.floor(t / 3600), mm = String(Math.floor(t / 60) % 60).padStart(2, '0');
+    return (room ? room.name : '') + '  ·  ' + hh + 'h ' + mm + 'm  ·  ' + pct + '%  ·  ' + Object.keys(s.tats || {}).length + ' tatuajes' + (s.ngp ? '  ·  NG+' + s.ngp : '');
+  }
+  draw(ctx) { this.drawFull(ctx, g.t); }
+  drawFull(ctx, t) {
+    const W = G.VW, H = G.VH;
+    // oscurece la izquierda para que se lea el menú
+    const gr = ctx.createLinearGradient(0, 0, W * 0.75, 0); gr.addColorStop(0, 'rgba(6,2,8,0.92)'); gr.addColorStop(0.55, 'rgba(6,2,8,0.6)'); gr.addColorStop(1, 'rgba(6,2,8,0)');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    // título: MALA / TINTA con parpadeo de neón
+    const x0 = 28, fl = Math.sin(t * 23) > 0.96 ? 0.55 : 1;
+    ctx.textAlign = 'left';
+    ctx.font = '900 44px ' + FONT; ctx.fillStyle = '#f4ecf2'; ctx.fillText('MALA', x0, 62);
+    ctx.save(); ctx.globalAlpha = fl; ctx.shadowColor = '#ff3d6e'; ctx.shadowBlur = 18; ctx.fillStyle = '#ff3d6e'; ctx.fillText('TINTA', x0, 104); ctx.restore();
+    ctx.fillStyle = '#ff3d6e'; ctx.fillRect(x0, 114, 46, 3);
+    ctx.font = '600 10px ' + FONT; ctx.fillStyle = 'rgba(244,236,242,0.75)'; ctx.fillText('UN NOIR DE PUERTO CARMÍN', x0 + 54, 118);
+    // tarjetas
+    const cw = Math.min(300, W * 0.42), chS = 36, ch = 26, gap = 5; let y = 134; this.rects = [];
+    const inf = this.info();
+    this.items.forEach((it, i) => {
+      const on = i === this.sel; this.anim[i] += ((on ? 1 : 0) - this.anim[i]) * 0.25; const a = this.anim[i];
+      const big = it.label === 'Continuar' && inf, h = big ? chS + 6 : (on ? chS : ch) ;
+      const x = x0 + a * 8;
+      ctx.fillStyle = on ? 'rgba(215,38,61,0.92)' : 'rgba(255,255,255,0.06)'; skew(ctx, x, y, cw, h, 6); ctx.fill();
+      if (!on) { ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; skew(ctx, x, y, cw, h, 6); ctx.stroke(); }
+      const lbl = it.label.startsWith('Nueva partida+') ? it.label : it.label, ic = ICON[it.label] || (it.label.startsWith('Nueva partida+') ? '✚' : '•');
+      ctx.font = '700 14px ' + FONT; ctx.fillStyle = on ? '#fff' : 'rgba(244,236,242,0.6)'; ctx.fillText(ic, x + 12, y + (big || on ? 17 : 17));
+      ctx.font = (on ? '800 ' : '600 ') + '13px ' + FONT; ctx.fillStyle = on ? '#fff' : 'rgba(244,236,242,0.85)'; ctx.fillText(lbl.toUpperCase(), x + 32, y + 17);
+      const sub = big ? inf : (on ? (SUB[it.label] || (it.label.startsWith('Nueva partida+') ? 'Conservas tatuajes y premios. La noche no acaba' : '')) : '');
+      if (sub && (on || big)) { ctx.font = '500 9px ' + FONT; ctx.fillStyle = on ? 'rgba(255,255,255,0.85)' : 'rgba(244,236,242,0.55)'; ctx.fillText(sub, x + 32, y + 30); }
+      if (on) { ctx.font = '800 14px ' + FONT; ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText('›', x + cw - 8, y + 18); ctx.textAlign = 'left'; }
+      this.rects.push({ x, y, w: cw + 6, h, i });
+      y += h + gap;
+    });
+    // pie
+    ctx.font = '500 9px ' + FONT; ctx.fillStyle = 'rgba(244,236,242,0.45)'; ctx.textAlign = 'right';
+    ctx.fillText('v1.4 · +18 · ' + (I.lastDevice === 'touch' ? 'toca una opción' : '↑ ↓ elegir · ENTER aceptar'), W - 12, H - 10);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,61,110,0.9)'; ctx.font = '800 10px ' + FONT; ctx.fillText('+18', W - 40, 22);
+    ctx.strokeStyle = 'rgba(255,61,110,0.9)'; ctx.lineWidth = 1.5; ctx.strokeRect(W - 45, 11, 30, 15);
+  }
+};
+const baseTitle = g.toTitle;
+g.toTitle = function () { baseTitle.call(this); if (this.menu && !this.menu.modern && this.state === 'title') this.menu = new G.TitleMenu(this.menu.items); };
+const baseCards = g.renderCards;
+g.renderCards = function (ctx) {
+  if (this.state === 'title' && this.menu && this.menu.modern) { G.drawTitleScene(ctx, this.t, false); if (G.drawNoir && !G.lowFx) { } this.menu.drawFull(ctx, this.t); return; }
+  if (this.state === 'title' && this.menu) { G.drawTitleScene(ctx, this.t, false); ctx.fillStyle = 'rgba(6,2,8,0.6)'; ctx.fillRect(0, 0, G.VW, G.VH); this.menu.opts.noBg = false; this.menu.draw(ctx); return; }
+  return baseCards.call(this, ctx);
+};
+})();
+
 /* src/21_auto.js */
 // MALA TINTA — MODO PRUEBA: el juego se juega solo.
 // Piloto automático con la física real: elige el siguiente jefe u objeto, traza la ruta entre salas,
@@ -4729,7 +4879,7 @@ const A = G.Auto = {
     if (this.goal && this.goal.id === r.id && this.goalDone(r)) { this.goal = this.pickGoal(); this.plan = null; }
     // curarse si hace falta y no hay peligro
     const foe = this.nearFoe();
-    if (p.hp <= 2 && p.res >= 33 && !foe && p.onGround) { this.hold('heal'); return; }
+    if (p.hp <= 2 && p.flasks > 0 && p.drinkT <= 0 && !foe && p.onGround && !this.last.heal) { this.press('heal'); return; }
     if (foe && this.fightT < 4) { this.fightT += dt; this.attackFoe(foe); return; }
     if (foe && this.fightT >= 4) { // ayuda del modo prueba: el enemigo que bloquea el paso cae con un eco dirigido
       const c = p.center(); this.beam = { x0: c.x, y0: c.y, x1: foe.x + foe.w / 2, y1: foe.y + foe.h / 2, t: 0.3 };
@@ -4770,7 +4920,7 @@ const A = G.Auto = {
     if (Math.abs(dx) < hb.w / 2 + 70) this.press('attack');
     for (const s of g.shots) if (s.owner === 'enemy' && G.dist(s.x, s.y, c.x, c.y) < 60) { this.press('parry'); break; }
     if (p.res >= 66) this.hold('echo');
-    else if (p.hp <= 2 && p.res >= 33 && p.onGround && Math.abs(dx) > 140) this.hold('heal');
+    else if (p.hp <= 2 && p.flasks > 0 && p.drinkT <= 0 && p.onGround && Math.abs(dx) > 140 && !this.last.heal) this.press('heal');
     // ayuda del modo prueba: si el jefe no recibe daño en un rato, un eco dirigido lo alcanza
     const hp = b.hittables().reduce((s, h) => s + (h.hp || 0), 0) + (b.hp || 0);
     if (hp < this.bossHp - 0.1) this.bossT = 0; else this.bossT += dt;

@@ -23,11 +23,11 @@ const Touch = G.Touch = {
   layout() {
     const W = G.VW, H = G.VH, s = G.game && G.game.save, k = this.scale();
     const b = [
-      { a: 'attack', x: W - 52, y: H - 58, r: 31, label: 'GOLPE' },
+      { a: 'attack', x: W - 52, y: H - 58, r: 31, label: 'DISPARO' },
       { a: 'echo', x: W - 122, y: H - 40, r: 28, label: 'MIRAR' },
       { a: 'dash', x: W - 118, y: H - 108, r: 24, label: 'DASH', need: 'dash' },
       { a: 'use', x: W - 50, y: H - 128, r: 24, label: '', ctx: 1 },
-      { a: 'parry', x: W - 186, y: H - 34, r: 22, label: 'PARAR' },
+      { a: 'parry', x: W - 186, y: H - 34, r: 22, label: 'RODAR' },
       { a: 'heal', x: W - 240, y: H - 34, r: 22, label: 'TRAGO' },
       { a: 'hook', x: W - 50, y: H - 190, r: 22, label: 'GANCHO', need: 'hook' },
       { a: 'pause', x: W - 24, y: 22, r: 16, label: 'II', top: 1 },
@@ -198,6 +198,7 @@ G.Dialog = class {
 // ---------- HUD ----------
 G.drawHUD = function (ctx, g, time) {
   const p = g.player, s = g.save;
+  if (!(G.hudStats && G.hudStats(ctx, g, time))) {
   // vidas (campanitas)
   const hs = Math.min(17, 300 / Math.max(1, s.maxHp));
   for (let i = 0; i < Math.min(s.maxHp, 40); i++) {
@@ -217,6 +218,7 @@ G.drawHUD = function (ctx, g, time) {
   ctx.font = 'bold 11px ' + FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#e8f6ff';
   ctx.fillStyle = '#d7263d'; ctx.strokeStyle = '#f2e2a8'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(bx + 5, by + 19, 4.5, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#f2e2a8';
   ctx.fillText(String(s.salt), bx + 14, by + 23);
+  }
   // aviso de interacción
   if (g.interact) {
     const it = g.interact, a = 0.7 + 0.3 * Math.sin(time * 5);

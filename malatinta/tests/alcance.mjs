@@ -9,7 +9,7 @@ const r = await page.evaluate(() => {
   const g = G.game, out = { rooms: [], widths: [], toasts: [] };
   g.save = G.newSave(); g.stats = {}; g.startPlay(false); g.writeSave = () => {};
   const p = () => g.player;
-  const box = () => { const pl = p(); pl.atkDir = 'f'; pl.atkCombo = 0; return pl.attackBox().w; };
+  const box = () => p().range();
   out.widths.push(box());
   for (const id of ['V4', 'C6', 'S6']) {
     g.loadRoom(id); const it = g.items.find(i => i.kind === 'reach'); out.rooms.push(id + ':' + !!it);
@@ -22,5 +22,5 @@ const r = await page.evaluate(() => {
   out.reach = g.save.reach; return out;
 });
 console.log(JSON.stringify(r));
-const ok = r.reach === 3 && r.widths.join() === '66,82,98,114' && r.rooms.filter(x => x.endsWith('true')).length === 3 && !r.rooms.some(x => x.includes('tras') && x.endsWith('true')) && !errs.length;
+const ok = r.reach === 3 && r.widths.join() === '300,360,420,480' && r.rooms.filter(x => x.endsWith('true')).length === 3 && !r.rooms.some(x => x.includes('tras') && x.endsWith('true')) && !errs.length;
 console.log(ok ? 'OK alcance' : 'FALLO', errs.join('\n')); await b.close(); process.exit(ok ? 0 : 1);
