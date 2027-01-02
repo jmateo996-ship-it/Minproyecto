@@ -202,12 +202,12 @@ S.oyama.brain = function* (b) { yield* madre(b, 1); };
 S.campana.brain = function* (b) {
   if (b.phase === 3) { yield* madre(b, 2); return; }
   while (true) {
-    for (let t = 0; t < 1.6;) { const dt = yield; t += dt; b.x += (G.clamp(P(b).x, b.ax0 + 160, b.ax1 - 160) - b.cx()) * dt * 1.2; b.y = b.floorY - 470 + Math.sin(b.t * 1.5) * 20; b.swing = Math.sin(b.t * 2.4) * 0.25; }
+    for (let t = 0; t < 1.6;) { const dt = yield; t += dt; b.x += (G.clamp(P(b).x, b.ax0 + 160, b.ax1 - 160) - b.cx()) * dt * 1.2; b.y = b.floorY - 360 + Math.sin(b.t * 1.5) * 20; b.swing = Math.sin(b.t * 2.4) * 0.25; }
     const r = Math.random();
     if (r < 0.3) { const px = P(b).x, n = b.phase > 1 ? 6 : 4; for (let i = 0; i < n; i++) b.zone({ x: px - 30 + (i - (n - 1) / 2) * 90, y: b.floorY - 150, w: 46, h: 150, warn: 0.8 + (i % 2) * 0.25, dur: 0.45, col: '#2a0a3a' }); yield* b.wait(1.5); }
     else if (r < 0.5) { G.FX.text(b.cx(), b.y + b.h + 10, '¡SUBE! ¡LA MAREA!', '#b07aff'); b.zone({ x: b.ax0 - 64, y: b.floorY - 22, w: b.ax1 - b.ax0 + 128, h: 22, warn: 1.1, dur: 0.5, col: '#1a0a2a' }); yield* b.wait(1.8); }
     else if (r < 0.8) { yield* b.tele(0.4); const n = b.phase > 1 ? 40 : 26; for (let i = 0; i < n; i++) { const a = i * 0.42 + b.t; b.shot({ x: b.cx(), y: b.y + b.h * 0.6, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, r: 6, col: '#b07aff', noclip: 1, life: 4 }); if (b.phase > 1) b.shot({ x: b.cx(), y: b.y + b.h * 0.6, vx: Math.cos(a + 3.14) * 170, vy: Math.sin(a + 3.14) * 170, r: 6, col: '#ff6ad5', noclip: 1, life: 4 }); yield* b.wait(0.06); } yield* b.wait(0.4); }
-    else { yield* b.tele(0.6); const p = P(b); yield* b.moveTo(p.x, b.floorY - b.h / 2 - 10, 520, 20); G.FX.shake = 12; G.Audio.sfx('slam'); R.ring(b, b.cx(), b.floorY - 10, 12, 200, 0, { col: '#b07aff' }); weak(b, 1.2, '¡EL OJO! ¡DISPARA!'); yield* b.wait(0.1); yield* b.moveTo(b.cx(), b.floorY - 400, 300, 20); }
+    else { yield* b.tele(0.6); const p = P(b); yield* b.moveTo(p.x, b.floorY - b.h / 2 - 10, 520, 20); G.FX.shake = 12; G.Audio.sfx('slam'); R.ring(b, b.cx(), b.floorY - 10, 12, 200, 0, { col: '#b07aff' }); weak(b, 1.2, '¡EL OJO! ¡DISPARA!'); yield* b.wait(0.1); yield* b.moveTo(b.cx(), b.floorY - 300, 300, 20); }
   }
 };
 
@@ -215,4 +215,5 @@ S.campana.brain = function* (b) {
 for (const k in S) { const d = S[k].draw; S[k].draw = function (ctx, b, t) { if (b.hidden) return; d(ctx, b, t); if (b.stagger > 0) { const x = b.cx(), y = b.cy(), r = 16 + Math.sin(t * 10) * 3; ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.moveTo(x - r - 6, y); ctx.lineTo(x - r + 4, y); ctx.moveTo(x + r - 4, y); ctx.lineTo(x + r + 6, y); ctx.moveTo(x, y - r - 6); ctx.lineTo(x, y - r + 4); ctx.moveTo(x, y + r - 4); ctx.lineTo(x, y + r + 6); ctx.stroke(); } }; }
 // al morir un jefe, sus refuerzos se retiran
 const baseDef = g.onBossDefeated; g.onBossDefeated = function (b) { for (const e of g.enemies) if (e.add && e.alive) { e.alive = false; G.FX.burst(e.x + e.w / 2, e.y + e.h / 2, 10, '#a99cb8', 150); } R.fx = []; return baseDef.call(this, b); };
+S.campana.hp = 1500; // sin disparo hacia arriba la pelea final se alargaba demasiado
 })();

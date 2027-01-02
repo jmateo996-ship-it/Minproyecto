@@ -124,6 +124,7 @@ PP.hurt = function (d, fx, o) { const h0 = this.hp, r = baseHurt.call(this, d, f
 const baseFire = PP.fireNeedle;
 PP.fireNeedle = function (dir, charged) {
   baseFire.call(this, dir, charged);
+  if (charged && g.save && g.save.ab.deep) { const c = this.center(), gen = g.room.gen; for (const gt of gen.gates) if (gt.type === TT.SALVIVA && gen.t[gt.y * gen.W + gt.x] === TT.SALVIVA && G.dist(c.x, c.y, gt.x * TILE + 16, gt.y * TILE + 16) < 90) { g.openGateAt(g.room, gt.x, gt.y); ONO.add(gt.x * TILE + 16, gt.y * TILE + 16, '¡SSSHH!', '#ff3d6e'); break; } }
   if (charged) { const c = this.center(); ONO.add(c.x + this.face * 26, c.y - 14, '¡BLAM!', '#ff3d6e'); const s = g.shots[g.shots.length - 1]; if (s && s.kind === 'tattoo') s.onLand = sh => inkHit(sh); }
 };
 const baseBossDef = g.onBossDefeated; g.onBossDefeated = function (b) { ONO.add(b.cx(), b.y, '¡KO!', '#ffd400'); return baseBossDef.call(this, b); };

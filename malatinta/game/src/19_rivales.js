@@ -125,7 +125,7 @@ const AI = {
     else if (e.state === 'lunge') { e.vx = e.face * 430; const box = { x: e.face > 0 ? e.x + e.w - 4 : e.x - 18, y: e.y + 10, w: 22, h: 14 }; if (G.overlap(box, p)) p.hurt(1, e.x + e.w / 2, { src: e }); if ((e.st -= dt) <= 0) { e.state = 'idle'; e.t = 0; e.vx *= 0.3; } }
   },
   francotirador(e, dt, room, p, dx, dy) { // mira láser que te sigue, se fija y dispara; luego cambia de sitio
-    if (e.state === 'idle') { e.vx = G.approach(e.vx, 0, 600 * dt); if (e.t > 1.6 && e.canSee(p, 560)) { e.face = Math.sign(dx) || 1; e.state = 'aim'; e.laser = R.laser(e, { aim: 1.0, lock: 0.3, origin: () => ({ x: e.x + e.w / 2 + e.face * 14, y: e.y + 12 }), onFire: () => { e.state = 'move'; e.st = 0.9; e.face = Math.random() < 0.5 ? 1 : -1; } }); } }
+    if (e.state === 'idle') { e.vx = G.approach(e.vx, 0, 600 * dt); if (e.t > 1.6 && e.canSee(p, 400)) { e.face = Math.sign(dx) || 1; e.state = 'aim'; e.laser = R.laser(e, { aim: 1.0, lock: 0.3, origin: () => ({ x: e.x + e.w / 2 + e.face * 14, y: e.y + 12 }), onFire: () => { e.state = 'move'; e.st = 0.9; e.face = Math.random() < 0.5 ? 1 : -1; } }); } }
     else if (e.state === 'aim') { e.vx = 0; e.face = Math.sign(dx) || e.face; if (!R.fx.includes(e.laser)) { e.state = 'move'; e.st = 0.6; } }
     else if (e.state === 'move') { if (e.onGround) { e.vx = e.face * spd(e) * 1.6; if (!Phys.groundAhead(e, room, e.face)) e.face *= -1; } if ((e.st -= dt) <= 0) { e.state = 'idle'; e.t = 0; } }
   },
@@ -180,10 +180,10 @@ E.update = function (dt, room, p) {
   this.anim += dt; this.t += dt; if (this.flash > 0) this.flash -= dt; if (this.alertT > 0) this.alertT -= dt;
   if (this.stun > 0) { this.stun -= dt; this.vx *= 0.9; if (!this.c.fly) { this.vy += 1600 * dt; Phys.move(this, room, dt); } else { this.x += this.vx * dt; this.y += this.vy * dt; this.vy *= 0.9; } return; }
   const pc = p.center(), dx = pc.x - (this.x + this.w / 2), dy = pc.y - (this.y + this.h / 2);
-  ai(this, dt, room, p, dx, dy);
+  const SLOW = 0.7; ai(this, this.c.fly ? dt * SLOW : dt * 0.85, room, p, dx, dy);
   if (!this.c.fly) {
     this.vy = Math.min(700, this.vy + 1600 * dt);
-    const r = Phys.move(this, room, dt); if (r.hitX) this.face = -this.face; this.onGround = r.ground;
+    const vx0 = this.vx; this.vx *= SLOW; const r = Phys.move(this, room, dt); this.vx = this.vx === 0 ? 0 : vx0; if (r.hitX) this.face = -this.face; this.onGround = r.ground;
     if (Phys.touchesType(this, room, G.TT.SPIKE)) { this.y -= 4; this.vy = -300; this.face *= -1; }
   }
 };
@@ -288,6 +288,7 @@ E.draw = function (ctx, t) {
 // ---------------- enganches con el juego ----------------
 const baseUS = G.updateShots; G.updateShots = function (dt, room, p) { baseUS(dt, room, p); R.update(dt); };
 const baseDS = G.drawShots; G.drawShots = function (ctx, time) { baseDS(ctx, time); R.draw(ctx, time); };
+const baseShot = g.shot; g.shot = function (o) { if (o && o.owner !== 'player' && o.vx !== undefined) { o.vx *= 0.8; o.vy *= 0.8; if (o.grav) o.grav *= 0.64; } return baseShot.call(this, o); };
 const baseLR = g.loadRoom; g.loadRoom = function () { R.fx = []; return baseLR.apply(this, arguments); };
 R.spawnAdd = function (type, x, y, max) { const alive = g.enemies.filter(e => e.alive && e.add).length; if (alive >= (max || 3)) return null; const e = new G.Enemy(type, x, y, g.room.biome); e.add = 1; e.alertT = 6; g.enemies.push(e); G.FX.burst(x, y - 10, 10, '#a99cb8', 160); return e; };
 })();

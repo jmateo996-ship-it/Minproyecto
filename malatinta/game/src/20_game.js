@@ -301,7 +301,7 @@ const g = G.game = {
   controlsHelp(back) {
     const tl = I.lastDevice === 'touch';
     const items = (tl ? [
-      ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'Joystick arriba (baja y sube otra vez)'], ['Disparar agujas', 'DISPARO'], ['Tatuaje cargado (marca)', 'Mantén DISPARO y suelta'], ['Disparar arriba / abajo', 'Joystick + DISPARO'],
+      ['Mover', 'Joystick izquierdo'], ['Saltar / doble salto', 'Joystick arriba (baja y sube otra vez)'], ['Disparar agujas', 'DISPARO'], ['Tatuaje cargado (marca)', 'Mantén DISPARO y suelta'], ['Disparar hacia abajo', 'En el aire: abajo + DISPARO'],
       ['Rodar / esquiva perfecta', 'RODAR justo antes del golpe'], ['Dash', 'DASH'], ['Ancla', 'Abajo + DASH (en el aire)'], ['(sin Mirada)', '(mantén para Mancha)'], ['Trago (botella: +2 vidas)', 'TRAGO'], ['Interactuar', 'Botón que aparece (HABLAR…)']
     ] : [
       ['Mover', 'Flechas / WASD'], ['Saltar', 'Espacio / Z'], ['Disparar (mantén: tatuaje)', 'X / J'], ['Rodar', 'Q / I'], ['Dash', 'Shift / C'], ['Ancla', 'Abajo + Dash (aire)'],

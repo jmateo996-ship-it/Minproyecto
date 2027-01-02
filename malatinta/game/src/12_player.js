@@ -54,7 +54,7 @@ const Phys = G.Phys = {
 };
 
 // ---------- jugadora ----------
-const C = { run: 205, accG: 2600, accA: 1700, grav: 1750, maxFall: 720, jumpV: 645, djV: 590, dashV: 560, dashT: 0.17, dashCD: 0.42, coyote: 0.1, buffer: 0.13 };
+const C = { run: 160, accG: 2600, accA: 1700, grav: 1750, maxFall: 720, jumpV: 645, djV: 590, dashV: 560, dashT: 0.17, dashCD: 0.42, coyote: 0.1, buffer: 0.13 };
 G.PCONST = C;
 
 class Player {
@@ -168,7 +168,7 @@ class Player {
     // ----- máquina de tatuar: agujas de tinta (munición que se recarga) y tatuaje cargado que marca -----
     if (this.fireCD > 0) this.fireCD -= dt; if (this.shotT > 0) this.shotT -= dt; if (this.aimT > 0) this.aimT -= dt;
     if (this.inkCD > 0) this.inkCD -= dt; else if (this.ink < this.inkMax()) this.ink = Math.min(this.inkMax(), this.ink + dt * 7);
-    this.aim = up ? 'u' : (down && !this.onGround ? 'd' : 'f');
+    this.aim = down && !this.onGround ? 'd' : 'f'; // sin disparo hacia arriba
     if (!locked && I.pressed('attack') && this.fireCD <= 0 && this.dashT <= 0 && this.rollT <= 0) {
       if (this.ink >= 1) { this.ink -= 1; this.fireNeedle(this.aim, false); }
       else if (this.fireCD <= 0) { this.fireCD = 0.25; G.Audio.sfx('block'); G.FX.text(this.x + 8, this.y - 12, 'SIN TINTA', '#a99cb8'); }
@@ -216,7 +216,7 @@ class Player {
       if (this.onGround) { if (mx && Math.sign(this.vx) === mx && Math.abs(this.vx) > C.run * 0.85) this.runT += dt; else if (!mx || Math.sign(this.vx) !== mx) this.runT = 0; }
       const sprint = this.runT > 0.45;
       if (sprint && this.onGround && Math.random() < 0.4) G.FX.add({ x: this.x + 8, y: this.y + this.h - 2, vx: -this.face * 60, vy: -20, life: 0.3, max: 0.3, col: 'rgba(200,200,220,0.5)', size: 2, g: 0, drag: 0.9 });
-      const target = mx * C.run * (sprint ? 1.4 : 1);
+      const target = mx * C.run * (sprint ? 1.25 : 1);
       const acc = this.onGround ? C.accG : C.accA;
       if (this.atkT > 0 && this.onGround) this.vx = G.approach(this.vx, 0, 1400 * dt);
       else if (this.wallLock > 0) this.wallLock -= dt; // tras el impulso de pared, el mando no frena la patada
@@ -299,7 +299,7 @@ class Player {
     // puntería asistida: la aguja se inclina hacia el enemigo que tienes delante (ratas, perros y bichos bajos incluidos)
     if (dir === 'f') { let best = null, bd = 1e9; const rg = this.range();
       for (const e of g.hittables()) { const hb = e.hurtbox && e.hurtbox(); if (!hb) continue; const ex = hb.x + hb.w / 2, ey = hb.y + hb.h / 2, dx = (ex - c.x) * this.face, dy = ey - (c.y - 4);
-        if (dx < 6 || dx > rg + 20 || Math.abs(dy) > Math.max(70, dx * 0.5)) continue; const lvl = Math.abs(dy) < hb.h / 2, d = dx + (lvl ? 0 : Math.abs(dy) * 2); if (d < bd) { bd = d; best = { dx, dy: lvl ? 0 : dy }; } }
+        if (dx < 6 || dx > rg + 20 || Math.abs(dy) > Math.max(70, dx * (e.spec || e.boss ? 0.8 : 0.5))) continue; const lvl = Math.abs(dy) < hb.h / 2, d = dx + (lvl ? 0 : Math.abs(dy) * 2); if (d < bd) { bd = d; best = { dx, dy: lvl ? 0 : dy }; } }
       if (best) ang = Math.atan2(best.dy, best.dx * this.face); }
     const spd = charged ? 540 : 800, range = charged ? this.range() * 0.9 : this.range();
     this.heavy = charged; this.atkDir = dir; this.atkCombo = 0; this.shotT = 0.08; this.aimT = 0.7; this.inkCD = 0.45; this.fireCD = charged ? 0.3 : 0.14;

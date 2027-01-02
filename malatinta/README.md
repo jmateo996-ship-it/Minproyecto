@@ -132,3 +132,10 @@ Para Android (`com.malatinta.juego`), dentro de `malatinta/android`, ejecuta `./
   - trama de puntos en el fondo y viñeta de cómic.
 - **Onomatopeyas** (¡BLAM!, ¡CRAC!, ¡BUUM!, ¡AGH!, ¡KO!), **bocadillos** sobre quien habla, cartelas amarillas de narrador y cartelas inclinadas al entrar en un distrito o empezar un jefe («VS»).
 - **Lía rediseñada**: capucha roja bajo chaqueta de cuero con tachuelas, pañuelo de calavera, falda, mallas de rejilla y botas de plataforma. Ya no tiene coleta ni abrigo al viento.
+
+## v1.7.0 — menú nuevo y ritmo más pausado
+- Arreglado el cuelgue del menú: al abrir Opciones desde la portada sin partida cargada, el juego intentaba dibujar un escenario inexistente. Además hay una red de seguridad: cualquier menú abierto sin partida se dibuja sobre la portada.
+- Menú principal con **pestañas** (JUGAR · MODOS · MÁS), tarjetas grandes y **Lía grande en una azotea** bajo un neón «TATTOO», que de vez en cuando dispara.
+- Lía más lenta: corre a 160 (antes 205) y esprinta a ×1,25 (antes ×1,4).
+- Enemigos más lentos: avanzan al 70 % y piensan algo más despacio; todas las balas enemigas van al 80 %; el francotirador ve a 400 (antes 560).
+- **No se dispara hacia arriba** (solo hacia delante, y hacia abajo en el aire). El tatuaje cargado abre la tinta viva cercana aunque esté en el techo. Contra jefes, la puntería asistida se inclina algo más. La Bestia vuela más baja y tiene 1500 de vida.
